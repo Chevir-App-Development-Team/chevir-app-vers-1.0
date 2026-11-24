@@ -28,9 +28,9 @@ createLenis()
 
 const navbarEl = document.querySelector('[data-navbar]')
 initScrollShadow(navbarEl)
-// teknofest tünd fondur (daxil edilmir) - bax Home-un eyni siyahısı
-// (hero.js LIGHT_SECTION_SELECTOR), bakuid orda da işıqlıdır.
-initNavbarSectionMode(navbarEl, { lightSelector: '.ugurlar-head, .bakuid' })
+// ugurlar-head və teknofest tünddür (daxil edilmir) - bax Home-un eyni
+// siyahısı (hero.js LIGHT_SECTION_SELECTOR), bakuid orda da işıqlıdır.
+initNavbarSectionMode(navbarEl, { lightSelector: '.bakuid' })
 
 setupReveal()
 

@@ -1,10 +1,13 @@
 /* ---------- /ugurlar: kompakt başlıq ---------- */
-/* team-head ilə eyni naxış (bax team.css) - sərt açıq fon, naviqasiyanın
-   altında dərhal məzmun görünür, tam-ekran haqqimizda başlığından fərqli. */
+/* Tünd (Midnight) fon - teknofest bölməsi ilə eyni fon rəngini paylaşır ki,
+   ikisi arasında rəngli ayırıcı olmasın, tək tünd blok kimi axsın (bax
+   mockup wins_d). team-head/ugurlar-head-dən fərqli olaraq BU başlıq tünd -
+   komanda/haqqimizda-nın açıq kompakt başlığı ilə eyni struktur, yalnız
+   rəng tərsinə çevrilib. */
 
 .ugurlar-head {
-  background: var(--cloud);
-  color: var(--ink-on-light);
+  background: var(--midnight);
+  color: var(--ink-on-dark);
   text-align: center;
   padding: clamp(2.25rem, 5.5vw, 4rem) var(--page-pad-x);
   padding-top: max(clamp(2.25rem, 5.5vw, 4rem), var(--navbar-h));
@@ -21,20 +24,23 @@
   font-size: var(--t-page);
 }
 
+/* Teknofest.css-dəki eyni cüt (--heading/--heading-line--bold) kimi literal
+   hex - tünd fonda nazik/qalın kontrastı üçün (bax CLAUDE.md rəng qaydası -
+   bu konkret dəyər tapşırıqda açıq göstərilib). */
 .ugurlar-head__title-light {
   font-weight: 300;
-  color: var(--ink-on-light-muted);
+  color: #8fa6cf;
 }
 
 .ugurlar-head__title-bold {
   font-weight: 700;
-  color: var(--bridge-blue);
+  color: #fff;
 }
 
 .ugurlar-head__lead {
   margin: 1rem auto 0;
   max-width: 34rem;
-  color: var(--ink-on-light-muted);
-  font-size: var(--fs-body);
+  color: var(--ink-on-dark-muted);
+  font-size: var(--t-body);
   line-height: 1.55;
 }
