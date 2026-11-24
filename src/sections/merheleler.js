@@ -10,7 +10,7 @@ const EXT_ICON_MARKUP = `<svg class="merheleler-card__link-icon" viewBox="0 0 11
 const DICTIONARY_SAMPLE_WORDS = ['abidə', 'abituriyent', 'abonent', 'abort', 'absurd', 'abzas', 'addım', 'adaptasiya']
 
 export const merhelelerHeadMarkup = `
-<section class="merheleler-head" aria-labelledby="merheleler-head-heading">
+<section class="merheleler-head page-head" aria-labelledby="merheleler-head-heading">
   <div class="reveal">
     <h1 id="merheleler-head-heading" class="merheleler-head__title">
       <span class="merheleler-head__title-light">${t('merheleler.head.title.line1')}</span>
