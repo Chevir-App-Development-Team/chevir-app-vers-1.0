@@ -85,12 +85,24 @@
 .usecases__heading,
 .results__heading,
 .roadmap__heading,
-.team__heading,
-.next__heading {
+.team__heading {
   font-size: var(--fs-h2);
   font-weight: 600;
   letter-spacing: -0.01em;
   max-width: 34rem;
+  scroll-margin-top: var(--navbar-h);
+}
+
+/* --t-section - bu bölmə yeni ölçü şkalasına keçib (bax type-scale.css).
+   max-width YOXDUR qəsdən - yuxarıdakı 34rem məhdudiyyəti "Chevir-i
+   yaxından tanı" mətnini 2 sətrə salırdı (bax mockup 01-ana-sehife.png,
+   başlıq tək sətirdədir). */
+.next__heading {
+  margin: 0;
+  font-size: var(--t-section);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
   scroll-margin-top: var(--navbar-h);
 }
 
@@ -781,7 +793,7 @@
 }
 
 .next__grid {
-  margin-top: 1.5rem;
+  margin-top: 3rem;
   display: grid;
   grid-template-columns: 1fr;
   gap: 1.5rem;
@@ -836,7 +848,7 @@
 
 .next__item-title {
   display: block;
-  font-size: var(--fs-h3);
+  font-size: var(--t-item);
   font-weight: 600;
   letter-spacing: -0.01em;
   color: var(--ink-on-light-muted);
@@ -894,8 +906,8 @@
 
 .next__item-desc {
   color: var(--ink-on-light-muted);
-  font-size: var(--fs-body);
-  line-height: 1.55;
+  font-size: var(--t-body);
+  line-height: 1.6;
 }
 
 .next__cta {

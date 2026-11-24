@@ -1,0 +1,15 @@
+/* Yeni səhifələrin ölçü şkalası (bax CLAUDE.md "Yeni səhifələr üçün ayrı
+   ölçü şkalası") - base.css-dəki --fs-h1/--fs-h2/--fs-h3/--fs-small Home-un
+   hero-su və köhnə bölmələrinə məxsusdur (böyük, bəzən tam-ekran başlıqlar
+   üçün hesablanıb), ona TOXUNULMUR. Bu tokenlər YALNIZ yeni/dəyişdirilən
+   komponentlərdə (komanda, haqqimizda başlığı, Home-un "yaxından tanı"
+   bölməsi, ugurlar, merheleler) işlədilir. */
+
+:root {
+  --t-page: clamp(2.4rem, 4.4vw, 4rem);
+  --t-section: clamp(1.75rem, 2.8vw, 2.5rem);
+  --t-item: 1.25rem;
+  --t-item-lg: 1.5rem;
+  --t-body: 1rem;
+  --t-small: 0.875rem;
+}
