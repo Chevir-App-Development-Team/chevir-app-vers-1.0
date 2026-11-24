@@ -5,8 +5,6 @@ import './styles/sections/splash.css'
 import './styles/sections/hero.css'
 import './styles/sections/statement.css'
 import './styles/sections/content.css'
-import './styles/sections/teknofest.css'
-import './styles/sections/bakuid.css'
 
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import './lib/gsapSetup.js'

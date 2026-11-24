@@ -14,7 +14,7 @@ const BASE = import.meta.env.BASE_URL
 // buradan silinib. .next (Chevir-i yaxından tanı) `--cloud` fonludur (bax
 // content.css) - siyahıya əlavə olunmasa naviqasiya bu bölmənin üzərində
 // səhvən tünd qalır.
-const LIGHT_SECTION_SELECTOR = '.hero, .statement, .roadmap, .team, .bakuid, .next'
+const LIGHT_SECTION_SELECTOR = '.hero, .statement, .roadmap, .next'
 
 // public/wordmark.svg-nin dəyişməz kopyası (currentColor - hero.css-də rəngi təyin olunur).
 const WORDMARK_MARKUP = `
