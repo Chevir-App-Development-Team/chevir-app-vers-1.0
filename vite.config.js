@@ -5,7 +5,7 @@ import { i18nHtmlPlugin } from './src/i18n/html-plugin.js'
 // /tercume, /nsosyal, /en (slash-sız) → slash-lı: Vite-in SPA fallback-i
 // slash-sız ünvanda ana səhifəni qaytarır. Production-da eyni yönləndirmə
 // vercel.json-dadır.
-const PAGES = ['/tercume', '/nsosyal', '/en', '/rey', '/qeyd', '/danis', '/haqqimizda', '/komanda', '/ugurlar', '/merheleler']
+const PAGES = ['/tercume', '/nsosyal', '/en', '/ru', '/rey', '/qeyd', '/danis', '/haqqimizda', '/komanda', '/ugurlar', '/merheleler']
 function redirectPages(req, res, next) {
   const [path, query] = req.url.split('?')
   if (!PAGES.includes(path)) return next()
@@ -55,6 +55,7 @@ export default defineConfig({
       input: {
         main: resolve(import.meta.dirname, 'index.html'),
         en: resolve(import.meta.dirname, 'en/index.html'),
+        ru: resolve(import.meta.dirname, 'ru/index.html'),
         tercume: resolve(import.meta.dirname, 'tercume/index.html'),
         danis: resolve(import.meta.dirname, 'danis/index.html'),
         nsosyal: resolve(import.meta.dirname, 'nsosyal/index.html'),
@@ -63,12 +64,16 @@ export default defineConfig({
         qeyd: resolve(import.meta.dirname, 'qeyd/index.html'),
         haqqimizda: resolve(import.meta.dirname, 'haqqimizda/index.html'),
         haqqimizdaEn: resolve(import.meta.dirname, 'en/haqqimizda/index.html'),
+        haqqimizdaRu: resolve(import.meta.dirname, 'ru/haqqimizda/index.html'),
         komanda: resolve(import.meta.dirname, 'komanda/index.html'),
         komandaEn: resolve(import.meta.dirname, 'en/komanda/index.html'),
+        komandaRu: resolve(import.meta.dirname, 'ru/komanda/index.html'),
         ugurlar: resolve(import.meta.dirname, 'ugurlar/index.html'),
         ugurlarEn: resolve(import.meta.dirname, 'en/ugurlar/index.html'),
+        ugurlarRu: resolve(import.meta.dirname, 'ru/ugurlar/index.html'),
         merheleler: resolve(import.meta.dirname, 'merheleler/index.html'),
         merhelelerEn: resolve(import.meta.dirname, 'en/merheleler/index.html'),
+        merhelelerRu: resolve(import.meta.dirname, 'ru/merheleler/index.html'),
       },
     },
   },

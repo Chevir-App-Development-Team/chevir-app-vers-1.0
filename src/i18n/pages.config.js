@@ -28,12 +28,17 @@ export const NAMESPACES_BY_PAGE = {
 export const HTML_ENTRIES = {
   'index.html': { page: 'home', lang: 'az', path: '/' },
   'en/index.html': { page: 'home', lang: 'en', path: '/en/' },
+  'ru/index.html': { page: 'home', lang: 'ru', path: '/ru/' },
   'haqqimizda/index.html': { page: 'haqqimizda', lang: 'az', path: '/haqqimizda/' },
   'en/haqqimizda/index.html': { page: 'haqqimizda', lang: 'en', path: '/en/haqqimizda/' },
+  'ru/haqqimizda/index.html': { page: 'haqqimizda', lang: 'ru', path: '/ru/haqqimizda/' },
   'komanda/index.html': { page: 'komanda', lang: 'az', path: '/komanda/' },
   'en/komanda/index.html': { page: 'komanda', lang: 'en', path: '/en/komanda/' },
+  'ru/komanda/index.html': { page: 'komanda', lang: 'ru', path: '/ru/komanda/' },
   'ugurlar/index.html': { page: 'ugurlar', lang: 'az', path: '/ugurlar/' },
   'en/ugurlar/index.html': { page: 'ugurlar', lang: 'en', path: '/en/ugurlar/' },
+  'ru/ugurlar/index.html': { page: 'ugurlar', lang: 'ru', path: '/ru/ugurlar/' },
   'merheleler/index.html': { page: 'merheleler', lang: 'az', path: '/merheleler/' },
   'en/merheleler/index.html': { page: 'merheleler', lang: 'en', path: '/en/merheleler/' },
+  'ru/merheleler/index.html': { page: 'merheleler', lang: 'ru', path: '/ru/merheleler/' },
 }

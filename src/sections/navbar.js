@@ -19,10 +19,11 @@ const INVESTORS_URL = 'https://bakuid.seeder.so/r/bakuid-2026/s/chevir'
 const MENU_ENABLED_PAGES = ['home', 'tercume', 'nsosyal', 'haqqimizda', 'komanda', 'ugurlar', 'merheleler']
 
 // Səhifənin EN/RU qarşılığı. Qarşılığı olmayan səhifədə həmin dil düyməsi
-// "tezliklə" bildirişinə düşür (bax langSwitchMarkup). RU hələ heç bir
-// səhifədə yoxdur - PAGE_RU_PATH boş qalır, hamısı "tezliklə".
+// "tezliklə" bildirişinə düşür (bax langSwitchMarkup). RU-nu bir yerdə
+// söndürmək üçün bu xəritəni boş obyektə ({}) qaytarmaq kifayətdir - hamısı
+// avtomatik "tezliklə" vəziyyətinə düşər.
 const PAGE_EN_PATH = { home: 'en/', komanda: 'en/komanda/', ugurlar: 'en/ugurlar/', merheleler: 'en/merheleler/' }
-const PAGE_RU_PATH = {}
+const PAGE_RU_PATH = { home: 'ru/', haqqimizda: 'ru/haqqimizda/', komanda: 'ru/komanda/', ugurlar: 'ru/ugurlar/', merheleler: 'ru/merheleler/' }
 
 // /tercume-ə xas tema (dark/light) keçid düyməsi - yalnız bu səhifənin
 // navbar-ına əlavə olunur (bax navbarMarkup-dakı `page === 'tercume'` şərti),
@@ -163,7 +164,7 @@ function langSwitchMarkup(page, modifierClass = '') {
   const blocks = LOCALES.map(({ code, pathMap }) => {
     const label = t(`common.nav.lang.${code}`)
     if (code === 'az') {
-      const isActive = currentLang !== 'en'
+      const isActive = currentLang === 'az'
       return `<a class="navbar__lang-link${isActive ? ' is-active' : ''}" href="${azHref}" lang="az" hreflang="az"${isActive ? ' aria-current="page"' : ''}>${label}</a>`
     }
     const path = pathMap?.[page]

@@ -10,11 +10,18 @@ import enHaqqimizda from '../i18n/en/haqqimizda.json'
 import enKomanda from '../i18n/en/komanda.json'
 import enUgurlar from '../i18n/en/ugurlar.json'
 import enMerheleler from '../i18n/en/merheleler.json'
+import ruCommon from '../i18n/ru/common.json'
+import ruHome from '../i18n/ru/home.json'
+import ruHaqqimizda from '../i18n/ru/haqqimizda.json'
+import ruKomanda from '../i18n/ru/komanda.json'
+import ruUgurlar from '../i18n/ru/ugurlar.json'
+import ruMerheleler from '../i18n/ru/merheleler.json'
 import { NAMESPACES_BY_PAGE } from '../i18n/pages.config.js'
 
 const NAMESPACE_FILES = {
   az: { common: azCommon, home: azHome, haqqimizda: azHaqqimizda, komanda: azKomanda, ugurlar: azUgurlar, merheleler: azMerheleler },
   en: { common: enCommon, home: enHome, haqqimizda: enHaqqimizda, komanda: enKomanda, ugurlar: enUgurlar, merheleler: enMerheleler },
+  ru: { common: ruCommon, home: ruHome, haqqimizda: ruHaqqimizda, komanda: ruKomanda, ugurlar: ruUgurlar, merheleler: ruMerheleler },
 }
 
 function buildDict(lang, namespaces) {
@@ -28,10 +35,11 @@ function buildDict(lang, namespaces) {
   return dict
 }
 
-// `<html lang>` statik HTML-də (index.html / en/index.html) artıq doğru
-// qoyulub - bu modul yüklənəndə element çoxdan parse olunub, ona görə burda
-// sinxron oxumaq təhlükəsizdir (DOMContentLoaded gözləmək lazım deyil).
-export const currentLang = document.documentElement.lang === 'en' ? 'en' : 'az'
+// `<html lang>` statik HTML-də (index.html / en/index.html / ru/index.html)
+// artıq doğru qoyulub - bu modul yüklənəndə element çoxdan parse olunub, ona
+// görə burda sinxron oxumaq təhlükəsizdir (DOMContentLoaded gözləmək lazım deyil).
+const htmlLang = document.documentElement.lang
+export const currentLang = htmlLang === 'en' || htmlLang === 'ru' ? htmlLang : 'az'
 
 // `<html data-page>` statik HTML-də artıq doğru qoyulub (bax pages.config.js
 // şərhi) - tercume/nsosyal kimi öz namespace-i olmayan səhifələr yalnız
