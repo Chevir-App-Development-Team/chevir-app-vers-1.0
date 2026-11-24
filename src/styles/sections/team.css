@@ -74,10 +74,14 @@
   }
 }
 
-/* ≥1200px: qalan 6 nəfər tək sətirdə (bax design-ref/mockups/04-komanda.png) -
-   planşetdə 3 sütun/2 sətir qalır (yuxarıdakı qayda), yalnız masaüstündə
-   genişlənir. */
-@media (min-width: 1200px) {
+/* ≥1340px: qalan 6 nəfər tək sətirdə (bax design-ref/mockups/04-komanda.png) -
+   1200-1339px aralığında (əvvəlki hədd) sütun eni "Məhəmməd Ələkbərli"/"Sevinc
+   Abdullayeva" kimi uzun adları bir sətirdə saxlamağa kifayət etmirdi (ölçülüb:
+   184px nəzəri maksimum sütun eni sıfır gap-la, ad 180.6px - 1.5rem gap-la
+   mümkün deyildi). Planşetdə 3 sütun/2 sətir qalır (yuxarıdakı qayda), yalnız
+   bu həddən sonra genişlənir - 1366/1440px-də sütun eni (≈189/201px) adı
+   rahat tək sətirdə saxlayır. */
+@media (min-width: 1340px) {
   .team-members {
     grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: 2rem 1.5rem;
@@ -171,7 +175,7 @@
      (öz böyük font-size-ına görə hesablanan) sıfırlayır, əks halda ad və
      vəzifə arasında gözlənilməz boşluq qalırdı. */
   margin: 1.125rem 0 0;
-  font-size: var(--t-item);
+  font-size: var(--t-item-sm);
   font-weight: 600;
   letter-spacing: -0.01em;
   line-height: 1.3;

@@ -9,6 +9,7 @@
   --t-page: clamp(2.4rem, 4.4vw, 4rem);
   --t-section: clamp(1.75rem, 2.8vw, 2.5rem);
   --t-item: 1.25rem;
+  --t-item-sm: 1.05rem;
   --t-item-lg: 1.5rem;
   --t-body: 1rem;
   --t-small: 0.875rem;
