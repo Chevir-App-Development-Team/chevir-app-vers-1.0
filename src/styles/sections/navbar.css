@@ -453,7 +453,9 @@
   position: relative;
   color: var(--ink-on-dark);
   font-size: var(--fs-small);
-  font-weight: 400;
+  font-weight: 500;
+  letter-spacing: normal;
+  line-height: 1.5;
   text-decoration: none;
   opacity: 0.82;
   transform-origin: center;
@@ -501,14 +503,18 @@
   opacity: 1;
 }
 
-/* EN qarşılığı olmayan səhifədə (bax PAGE_EN_PATH, navbar.js) EN artıq
+/* EN qarşılığı olmayan səhifədə (bax PAGE_EN_PATH, navbar.js) EN/RU artıq
    <button>-dir, heç yerə aparmır - görünüşü `.navbar__lang-link`-dən irsən
-   alır, burada yalnız native button görünüşü sıfırlanır. */
+   alır, burada yalnız native button görünüşü sıfırlanır. `font-family:
+   inherit` TƏKCƏ ailəni normallaşdırır - `font: inherit` İSTİFADƏ OLUNMUR,
+   çünki (navbar__link--trigger-dəki eyni bağ, bax yuxarıda) shorthand kimi
+   font-size/weight/letter-spacing/line-height-i də əhatəliyinə alıb RU-nu
+   AZ/EN-dən gözlə görünən dərəcədə böyük edirdi. */
 .navbar__lang-link--soon {
   background: none;
   border: none;
   padding: 0;
-  font: inherit;
+  font-family: inherit;
   cursor: pointer;
 }
 
