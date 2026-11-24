@@ -27,5 +27,6 @@ export const HTML_ENTRIES = {
   'index.html': { page: 'home', lang: 'az', path: '/' },
   'en/index.html': { page: 'home', lang: 'en', path: '/en/' },
   'haqqimizda/index.html': { page: 'haqqimizda', lang: 'az', path: '/haqqimizda/' },
+  'en/haqqimizda/index.html': { page: 'haqqimizda', lang: 'en', path: '/en/haqqimizda/' },
   'komanda/index.html': { page: 'komanda', lang: 'az', path: '/komanda/' },
 }
