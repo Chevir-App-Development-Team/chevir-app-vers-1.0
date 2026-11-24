@@ -3,6 +3,7 @@ import '../styles/sections/navbar.css'
 import '../styles/sections/aboutHead.css'
 import '../styles/sections/pipeline.css'
 import '../styles/sections/loop.css'
+import '../styles/sections/statement.css'
 import '../styles/sections/content.css'
 
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
