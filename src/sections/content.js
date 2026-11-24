@@ -1,6 +1,5 @@
 import {
   setupReveal,
-  setupResultsVideos,
   setupSectionBackgrounds,
   setupFullBleedBackgrounds,
 } from '../lib/sectionEffects.js'
@@ -8,34 +7,22 @@ import { teknofestMarkup } from './teknofest.js'
 import { bakuidMarkup } from './bakuid.js'
 import { nextMarkup, initNext } from './next.js'
 import {
-  problemMarkup,
-  differenceMarkup,
   valuesMarkup,
-  usecasesMarkup,
-  resultsMarkup,
-  impactMarkup,
   roadmapMarkup,
   trustMarkup,
   teamMarkup,
   footerMarkup,
 } from './contentSections.js'
 
+// Problem/Pipeline/Loop/Fərqimiz/Harada işləyir/Hazırkı nəticələr/Təsir
+// /haqqimizda səhifəsinə köçürülüb (bax contentSections.js, src/haqqimizda/
+// main.js) - Home artıq bunları göstərmir, markup TƏKRAR yaradılmır.
 export const contentMarkup = `
-${problemMarkup}
-
-${differenceMarkup}
-
 ${valuesMarkup}
-
-${usecasesMarkup}
-
-${resultsMarkup}
 
 ${teknofestMarkup}
 
 ${bakuidMarkup}
-
-${impactMarkup}
 
 ${roadmapMarkup}
 
@@ -50,7 +37,6 @@ ${footerMarkup}
 
 export function initContent() {
   setupReveal()
-  setupResultsVideos()
   setupSectionBackgrounds()
   setupFullBleedBackgrounds()
   initNext()
