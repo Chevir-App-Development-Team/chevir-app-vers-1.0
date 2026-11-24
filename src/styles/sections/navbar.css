@@ -138,7 +138,9 @@
   position: relative;
   color: var(--ink-on-dark);
   font-size: var(--fs-small);
-  font-weight: 400;
+  font-weight: 500;
+  letter-spacing: normal;
+  line-height: 1.5;
   text-decoration: none;
   opacity: 0.82;
   transform-origin: center;
@@ -178,11 +180,17 @@
   position: relative;
 }
 
+/* `font-family: inherit` TƏKCƏ ailəni normallaşdırır (düymələr defolt UA
+   şrifti işlədir) - `font: inherit` İSTİFADƏ OLUNMUR, çünki bu, shorthand
+   kimi font-size/weight/letter-spacing/line-height-i də əhatəliyinə alıb
+   `.navbar__link`-in (eyni elementdə olan) həmin dəyərlərini öz ambient
+   (nav konteynerindən miras) ölçüsü ilə əvəz edirdi - trigger düymələri
+   Komanda/Uğurlar kimi sadə linklərdən gözlə görünən dərəcədə böyük idi. */
 .navbar__link--trigger {
   background: none;
   border: none;
   padding: 0;
-  font: inherit;
+  font-family: inherit;
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -931,22 +939,10 @@ html[data-theme='light'] body.tercume [data-navbar] .navbar__lang-soon {
   opacity: 1;
 }
 
-/* CTA: açıq bölmə üzərində gradient pill əvəzinə tünd-mətnli tərsi (midnight
-   pill + cloud mətn), digər is-light rənglərlə eyni mənbə. */
-.navbar.is-light .navbar__cta {
-  background: var(--midnight);
-  color: var(--cloud);
-}
-
-/* İSTİSNA: hero üzərində CTA tərs OLUNMUR - əsas pilot-müraciət düyməsi
-   bütün səhifədə (hero daxil) eyni gradient/ağ-mətn görünüşündə qalır,
-   yalnız loqo/mətn rəngi digər açıq bölmələrlə eyni qaydaya tabedir (bax
-   hero.js updateNavbarMode/.is-over-hero). Specificity (3 sinif) yuxarıdakı
-   `.is-light .navbar__cta` (2 sinif) qaydasını qəsdən üstələyir. */
-.navbar.is-light.is-over-hero .navbar__cta {
-  background: var(--brand-gradient);
-  color: #ffffff;
-}
+/* CTA: hər iki temada, hər fonda (tünd/açıq, hero üstündə də) eyni gradient
+   pill + ağ mətn qalır - is-light override YOXDUR (qəsdən, bax base.css
+   "Pilot tərəfdaş olun" qərarı). Yalnız loqo/mətn rəngi digər is-light
+   elementlərlə eyni qaydaya tabedir. */
 
 /* Hamburger: açıq bölmədə ağ dairə + incə mavi kontur, xətlər Bridge Blue
    (bax yuxarıda ---------- Mobil hamburger menyusu ----------, default tünd

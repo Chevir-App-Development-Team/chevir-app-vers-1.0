@@ -1,6 +1,7 @@
 {
   "brand.name": "Chevir",
   "nav.ariaLabel": "Main navigation",
+  "nav.footerAriaLabel": "Page links",
   "nav.tercume": "Try the system",
   "nav.nsosyal": "NSosyal",
   "nav.investors": "For investors",
