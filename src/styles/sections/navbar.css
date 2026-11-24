@@ -176,8 +176,18 @@
    yalnız native button sıfırlanması + chevron düzülüşü əlavə olunur. Açılıb-
    bağlanma JS-dən (navbar.js: hover+klik+Esc+kənara klik+focusout) idarə
    olunur, CSS yalnız `.is-open` sinfinin vizual nəticəsini göstərir. */
+/* `display: inline-flex` + `align-items: center` olmasa bu div adi inline
+   axında yerləşən tək uşağını (trigger düyməsini) BASELINE-ə görə
+   düzürdü - naviqasiyanın miras aldığı (daha iri) body şrift ölçüsünə görə
+   hesablanan canlı sətir qutusu (~30px) düymənin öz hündürlüyündən
+   (~22.8px) böyük olduğu üçün bu, düyməni mərkəzdən 2px aşağı itələyirdi
+   (Komanda/Uğurlar kimi sadə linklər isə `.navbar__link`-in öz
+   font-size-i ilə BİRBAŞA flex elementi olduğu üçün bu problemi yaşamır).
+   Flex + mərkəz düzülüşü wrapper-i öz düyməsinin ölçüsünə endirir. */
 .navbar__item--dropdown {
   position: relative;
+  display: inline-flex;
+  align-items: center;
 }
 
 /* `font-family: inherit` TƏKCƏ ailəni normallaşdırır (düymələr defolt UA

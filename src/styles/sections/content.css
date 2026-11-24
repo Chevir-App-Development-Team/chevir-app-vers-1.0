@@ -849,14 +849,12 @@
 
 /* Grid-rows 0fr → 1fr: hündürlük keçidini layout-u köçürmədən (height:auto
    transition OLUNA bilmir) animasiya etmənin yeganə transform/opacity-dən
-   kənar yolu. Açılan/bağlanan İKİ kartın cəmi hündürlüyü keçid boyu sabit
-   qalsın deyə iki şərt lazımdır: (1) eyni müddət/easing hər ikisində (bu
-   qayda, .is-active İLƏ EYNİ seçicidə), (2) üç kartın da açıq hündürlüyü
-   BİR-BİRİNƏ BƏRABƏR olsun (bax .next__item-body-inner-dəki sabit `height`
-   - ən uzun mətnə görə seçilib, AZ/EN hər ikisində ölçülüb). `min-height: 0`
-   grid-item-in defolt `min-height: auto` döşəməsini (content-ə görə) ləğv
-   edir - bu OLMASA 0fr heç vaxt HƏQİQƏTƏN sıfıra enmir, keçidin sonunda
-   "sıçrayış" yaranırdı. */
+   kənar yolu. Açılan/bağlanan iki kart EYNİ anda, eyni müddət/easing-lə
+   gedir (bu qayda, .is-active İLƏ EYNİ seçicidə) - kartın özü öz
+   məzmununun hündürlüyündə qalır (bərabərləşdirmə YOXDUR, qəsdən - boş
+   sahə yaratmamaq üçün). `min-height: 0` grid-item-in defolt
+   `min-height: auto` döşəməsini (content-ə görə) ləğv edir - bu OLMASA
+   0fr heç vaxt HƏQİQƏTƏN sıfıra enmir, keçidin sonunda "sıçrayış" yaranırdı. */
 .next__item-body {
   display: grid;
   grid-template-rows: 0fr;
@@ -870,12 +868,6 @@
 .next__item-body-inner {
   min-height: 0;
   overflow: hidden;
-  /* Üç bəndin də AZ/EN mətni, 390px-dən 1536px-ə qədər bir neçə enlikdə
-     ölçülüb (EN "Necə işləyir"/"Sistemi sına" həmişə ən uzunu - dar
-     enlərdə 3 sətirə qədər, bax next.js). Ən pis hal (mobil, EN, ~236px)
-     + bufer - geniş masaüstündə bir qədər boş sahə qalır, amma üç kart da
-     HƏR enlikdə bərabər qalır (bircə sabit qırılma nöqtəsinə görə yox). */
-  height: 15rem;
   padding: 0 1.35rem 1.35rem;
 }
 

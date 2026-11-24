@@ -10,8 +10,10 @@ const BASE = import.meta.env.BASE_URL
 // bölmələrin "açıq" olduğu TƏK yerdə (burda) qərarlaşdırılsın. .hero da
 // buradadır (indi açıq fondur, bax hero.css). .trust bilərəkdən bu
 // siyahıda deyil (tünd qalır) - əks halda usecases-dən team-ə qədər 5
-// ardıcıl açıq bölmə yaranardı.
-const LIGHT_SECTION_SELECTOR = '.hero, .statement, .difference, .usecases, .results, .roadmap, .team, .bakuid'
+// ardıcıl açıq bölmə yaranardı. .next (Chevir-i yaxından tanı) `--cloud`
+// fonludur (bax content.css) - siyahıya əlavə olunmasa naviqasiya bu
+// bölmənin üzərində səhvən tünd qalır.
+const LIGHT_SECTION_SELECTOR = '.hero, .statement, .difference, .usecases, .results, .roadmap, .team, .bakuid, .next'
 
 // public/wordmark.svg-nin dəyişməz kopyası (currentColor - hero.css-də rəngi təyin olunur).
 const WORDMARK_MARKUP = `
