@@ -56,17 +56,7 @@ const EXT_ICON_MARKUP = `<svg class="navbar__ext-icon" viewBox="0 0 11 11" aria-
 // "Tezliklə" nişanı), ext (xarici keçid, yeni pəncərə + ↗ ikon).
 function buildMenu() {
   return [
-    {
-      key: 'about',
-      label: t('common.nav.menu.about.label'),
-      type: 'dropdown',
-      items: [
-        { label: t('common.nav.menu.about.items.0'), href: `${BASE}haqqimizda/#neca-isleyir` },
-        { label: t('common.nav.menu.about.items.1'), href: `${BASE}haqqimizda/#ferqimiz` },
-        { label: t('common.nav.menu.about.items.2'), href: `${BASE}haqqimizda/#harada-isleyir` },
-        { label: t('common.nav.menu.about.items.3'), href: `${BASE}haqqimizda/#neticeler` },
-      ],
-    },
+    { key: 'about', label: t('common.nav.menu.about.label'), type: 'link', href: `${BASE}haqqimizda/` },
     {
       key: 'tools',
       label: t('common.nav.menu.tools.label'),
@@ -211,7 +201,7 @@ export function footerLinksMarkup() {
   const wins = menu.find((e) => e.key === 'wins')
   const next = menu.find((e) => e.key === 'next')
   const items = [
-    { label: about.label, href: `${BASE}haqqimizda/` },
+    about,
     ...tools.items,
     ...community.items,
     team,

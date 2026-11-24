@@ -16,10 +16,6 @@
   "nav.externalHint": "(external link, opens in a new tab)",
 
   "nav.menu.about.label": "About",
-  "nav.menu.about.items.0": "How it works",
-  "nav.menu.about.items.1": "What's different",
-  "nav.menu.about.items.2": "Where it's used",
-  "nav.menu.about.items.3": "Current results",
 
   "nav.menu.tools.label": "Tools",
   "nav.menu.tools.items.0.desc": "Try sign-to-text and text-to-sign translation in your browser",
