@@ -50,6 +50,51 @@
   line-gap-override: 10.26%;
 }
 
+/* Poppins-də kiril yoxdur (bax CLAUDE.md Tipoqrafiya) - RU üçün yalnız
+   kiril alt çoxluğu (@fontsource/montserrat-dan çıxarılıb, CDN YOX) və
+   Poppins-ə ölçücə yaxınlaşdırmaq üçün size-adjust. Latın hərf/rəqəmlər
+   RU-da da Poppins ilə qalır (bax --sans override aşağıda) - bu font
+   yalnız U+0400-04FF aralığında işə düşür. */
+@font-face {
+  font-family: 'Montserrat Cyr';
+  src: url('/fonts/Montserrat-Cyr-400.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0400-04FF;
+  size-adjust: 94%;
+}
+
+@font-face {
+  font-family: 'Montserrat Cyr';
+  src: url('/fonts/Montserrat-Cyr-500.woff2') format('woff2');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0400-04FF;
+  size-adjust: 94%;
+}
+
+@font-face {
+  font-family: 'Montserrat Cyr';
+  src: url('/fonts/Montserrat-Cyr-600.woff2') format('woff2');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0400-04FF;
+  size-adjust: 94%;
+}
+
+@font-face {
+  font-family: 'Montserrat Cyr';
+  src: url('/fonts/Montserrat-Cyr-700.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0400-04FF;
+  size-adjust: 94%;
+}
+
 :root {
   --chevir-blue: #0071ef;
   --bridge-blue: #0021bf;
@@ -125,6 +170,12 @@
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+/* RU-ya xas font stack - yalnız bu dildə render olunan səhifələrə təsir
+   edir, AZ/EN `--sans`-ı yuxarıdaki :root-dan dəyişmədən alır. */
+html[lang='ru'] {
+  --sans: 'Poppins', 'Montserrat Cyr', sans-serif;
 }
 
 *,
