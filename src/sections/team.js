@@ -40,7 +40,7 @@ function cardMarkup(ns, index, avatarData) {
 // about-head-indən FƏRQLİ olaraq KOMPAKT (bax design-ref/mockups/04-komanda.png):
 // bir sətirlik başlıq, dərhal altında komanda şəbəkəsi görünür.
 export const teamHeadMarkup = `
-<section class="team-head" aria-labelledby="team-head-heading">
+<section class="team-head page-head" aria-labelledby="team-head-heading">
   <div class="reveal">
     <h1 id="team-head-heading" class="team-head__title">
       <span class="team-head__title-light">${t('komanda.head.title.line1')}</span>

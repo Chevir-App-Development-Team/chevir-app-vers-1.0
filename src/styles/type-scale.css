@@ -13,4 +13,11 @@
   --t-item-lg: 1.5rem;
   --t-body: 1rem;
   --t-small: 0.875rem;
+
+  /* Kompakt səhifə başlıqlarının (komanda/ugurlar/merheleler, gələcək icma)
+     şaquli ritmi - bax base.css .page-head. --navbar-h (navbar.css) ÜSTÜNƏ
+     əlavə boşluq verir ki, başlıq naviqasiyanın bitdiyi xətdən dərhal
+     başlamasın (ölçülüb: mockup-da navbar-dan sonra ~88px boşluq). */
+  --page-head-pt: calc(var(--navbar-h) + clamp(3.5rem, 7vw, 5.5rem));
+  --page-head-pb: clamp(2.5rem, 5vw, 4rem);
 }

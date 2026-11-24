@@ -201,3 +201,15 @@ button {
   white-space: nowrap;
   border: 0;
 }
+
+/* Kompakt səhifə başlıqlarının (team-head/ugurlar-head/merheleler-head,
+   gələcək icma-head) öz xüsusi sinfi ilə BİRLİKDƏ işlədilir (məs.
+   class="team-head page-head") - fon/rəng/üfüqi padding səhifəyə məxsus
+   CSS-də qalır, YALNIZ şaquli ritm (--page-head-pt/--page-head-pb, bax
+   type-scale.css) bura çıxarılıb. haqqimizda-nın tam-ekran about-head-i
+   İSTİSNADIR - mərkəzləşmiş düzülüşü var(--navbar-h) ilə onsuz da düzgün
+   boşluq verir, bu sinfi işlətmir. */
+.page-head {
+  padding-top: var(--page-head-pt);
+  padding-bottom: var(--page-head-pb);
+}
