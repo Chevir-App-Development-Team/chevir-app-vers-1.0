@@ -9,8 +9,7 @@
   background: var(--midnight);
   color: var(--ink-on-dark);
   text-align: center;
-  padding: clamp(2.25rem, 5.5vw, 4rem) var(--page-pad-x);
-  padding-top: max(clamp(2.25rem, 5.5vw, 4rem), var(--navbar-h));
+  padding-inline: var(--page-pad-x);
 }
 
 .ugurlar-head__title {
