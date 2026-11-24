@@ -16,12 +16,12 @@ const INVESTORS_URL = 'https://bakuid.seeder.so/r/bakuid-2026/s/chevir'
 // Bütün səhifələrdə eyni mobil/planşet hamburger davranışı (bax navbar.css
 // breakpoint bloku - selektorlar `[data-nav-menu]`-a bağlıdır, səhifə adına
 // yox, ona görə bura səhifə əlavə etmək CSS-ə TOXUNMADAN kifayətdir).
-const MENU_ENABLED_PAGES = ['home', 'tercume', 'nsosyal', 'haqqimizda', 'komanda', 'ugurlar']
+const MENU_ENABLED_PAGES = ['home', 'tercume', 'nsosyal', 'haqqimizda', 'komanda', 'ugurlar', 'merheleler']
 
 // Səhifənin EN/RU qarşılığı. Qarşılığı olmayan səhifədə həmin dil düyməsi
 // "tezliklə" bildirişinə düşür (bax langSwitchMarkup). RU hələ heç bir
 // səhifədə yoxdur - PAGE_RU_PATH boş qalır, hamısı "tezliklə".
-const PAGE_EN_PATH = { home: 'en/', komanda: 'en/komanda/', ugurlar: 'en/ugurlar/' }
+const PAGE_EN_PATH = { home: 'en/', komanda: 'en/komanda/', ugurlar: 'en/ugurlar/', merheleler: 'en/merheleler/' }
 const PAGE_RU_PATH = {}
 
 // /tercume-ə xas tema (dark/light) keçid düyməsi - yalnız bu səhifənin
@@ -86,8 +86,7 @@ function buildMenu() {
       label: t('common.nav.menu.next.label'),
       type: 'dropdown',
       items: [
-        // TODO: /merheleler/ hazır olanda href yenilə
-        { label: t('common.nav.menu.next.items.0.label'), desc: t('common.nav.menu.next.items.0.desc'), href: '#', todo: true },
+        { label: t('common.nav.menu.next.items.0.label'), desc: t('common.nav.menu.next.items.0.desc'), href: `${BASE}merheleler/` },
         { label: t('common.nav.menu.next.items.1.label'), desc: t('common.nav.menu.next.items.1.desc'), soon: true },
         { label: t('common.nav.investors'), desc: t('common.nav.menu.next.items.2.desc'), href: INVESTORS_URL, ext: true },
       ],

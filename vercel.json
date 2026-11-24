@@ -8,6 +8,7 @@
     { "source": "/danis", "destination": "/danis/", "permanent": true },
     { "source": "/haqqimizda", "destination": "/haqqimizda/", "permanent": true },
     { "source": "/komanda", "destination": "/komanda/", "permanent": true },
-    { "source": "/ugurlar", "destination": "/ugurlar/", "permanent": true }
+    { "source": "/ugurlar", "destination": "/ugurlar/", "permanent": true },
+    { "source": "/merheleler", "destination": "/merheleler/", "permanent": true }
   ]
 }

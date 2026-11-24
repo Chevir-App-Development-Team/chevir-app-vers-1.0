@@ -20,6 +20,7 @@ export const NAMESPACES_BY_PAGE = {
   haqqimizda: ['common', 'home', 'haqqimizda'],
   komanda: ['common', 'home', 'komanda'],
   ugurlar: ['common', 'home', 'ugurlar'],
+  merheleler: ['common', 'home', 'merheleler'],
 }
 
 // HTML giriş nöqtəsi (layihə kökündən nisbi yol, vite.config.js-dəki
@@ -33,4 +34,6 @@ export const HTML_ENTRIES = {
   'en/komanda/index.html': { page: 'komanda', lang: 'en', path: '/en/komanda/' },
   'ugurlar/index.html': { page: 'ugurlar', lang: 'az', path: '/ugurlar/' },
   'en/ugurlar/index.html': { page: 'ugurlar', lang: 'en', path: '/en/ugurlar/' },
+  'merheleler/index.html': { page: 'merheleler', lang: 'az', path: '/merheleler/' },
+  'en/merheleler/index.html': { page: 'merheleler', lang: 'en', path: '/en/merheleler/' },
 }

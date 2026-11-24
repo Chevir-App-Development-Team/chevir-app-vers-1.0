@@ -5,7 +5,7 @@ import { i18nHtmlPlugin } from './src/i18n/html-plugin.js'
 // /tercume, /nsosyal, /en (slash-sız) → slash-lı: Vite-in SPA fallback-i
 // slash-sız ünvanda ana səhifəni qaytarır. Production-da eyni yönləndirmə
 // vercel.json-dadır.
-const PAGES = ['/tercume', '/nsosyal', '/en', '/rey', '/qeyd', '/danis', '/haqqimizda', '/komanda', '/ugurlar']
+const PAGES = ['/tercume', '/nsosyal', '/en', '/rey', '/qeyd', '/danis', '/haqqimizda', '/komanda', '/ugurlar', '/merheleler']
 function redirectPages(req, res, next) {
   const [path, query] = req.url.split('?')
   if (!PAGES.includes(path)) return next()
@@ -67,6 +67,8 @@ export default defineConfig({
         komandaEn: resolve(import.meta.dirname, 'en/komanda/index.html'),
         ugurlar: resolve(import.meta.dirname, 'ugurlar/index.html'),
         ugurlarEn: resolve(import.meta.dirname, 'en/ugurlar/index.html'),
+        merheleler: resolve(import.meta.dirname, 'merheleler/index.html'),
+        merhelelerEn: resolve(import.meta.dirname, 'en/merheleler/index.html'),
       },
     },
   },

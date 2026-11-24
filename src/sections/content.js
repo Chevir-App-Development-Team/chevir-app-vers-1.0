@@ -6,7 +6,6 @@ import {
 import { nextMarkup, initNext } from './next.js'
 import {
   valuesMarkup,
-  roadmapMarkup,
   footerMarkup,
 } from './contentSections.js'
 
@@ -19,10 +18,11 @@ import {
 // Teknofest/Bakuid /ugurlar səhifəsinə köçürülüb (bax teknofest.js/bakuid.js,
 // src/ugurlar/main.js) - eyni qayda, markup/CSS qalır, bura yalnız
 // çağırış/import silinib.
+// Roadmap (Mərhələlər) /merheleler səhifəsinə köçürülüb (bax merheleler.js,
+// src/merheleler/main.js) - eyni qayda, contentSections.js-dəki
+// roadmapMarkup eksportu qalır, bura yalnız çağırış/import silinib.
 export const contentMarkup = `
 ${valuesMarkup}
-
-${roadmapMarkup}
 
 ${nextMarkup}
 

@@ -1,0 +1,24 @@
+{
+  "meta.title": "What's next for Chevir",
+  "meta.description": "Chevir's roadmap for the API, mobile app and dataset expansion.",
+  "meta.ogImage": "https://chevirapp.com/og-image-en-v2.png",
+  "meta.ogImageAlt": "Chevir logo with the tagline \"Sign language, made audible.\"",
+
+  "head.title.line1": "What's next",
+  "head.title.line2": "for Chevir.",
+
+  "row.0.label": "Now",
+  "row.0.exampleLabel": "example",
+  "row.1.label": "Next",
+  "row.1.statusLabel": "In progress",
+  "row.1.visualAlt": "Chevir avatar on a phone screen - in progress",
+  "row.2.label": "Later",
+  "row.2.wordCount": "3173 words",
+
+  "card.0.heading": "Join the community",
+  "card.0.desc": "Learn sign language with us, try new tools before anyone else.",
+  "card.0.cta": "Join",
+  "card.1.heading": "For investors",
+  "card.1.desc": "Chevir's page on Seeder: team, results and the investment opportunity.",
+  "card.1.cta": "See on Seeder"
+}
