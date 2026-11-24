@@ -14,9 +14,13 @@ const IMG_H = 1000
 // sına" elementi. Buna görə onun şəkli eager yüklənir, digər ikisi lazy.
 const DEFAULT_ACTIVE_INDEX = 1
 
-// Hover ilə sətirlər arasında keçəndə yanıb-sönməni önləyən gecikmə (həm açılış,
-// həm bağlanış üçün eyni taymer - bax initNext aşağıda).
-const HOVER_INTENT_DELAY = 80
+// Hover-intent gecikmələri - açılış demək olar ki, dərhaldır (sətirlər arası
+// keçiddə mikro-yanıb-sönmənin qarşısını almaq üçün yalnız 30ms), bağlanış
+// isə YALNIZ bütün siyahıdan çıxanda (bax initNext-dəki list-level
+// mouseleave) 120ms gözləyir - sətirlər arasında keçid heç vaxt bağlanışı
+// tətikləmir (mouseleave item-lərdə DEYİL, `.next__list`-in özündədir).
+const HOVER_OPEN_DELAY = 30
+const HOVER_CLOSE_DELAY = 120
 
 const ITEMS = [
   {
@@ -55,8 +59,10 @@ function itemMarkup(item, index) {
         </button>
         <div class="next__item-body" id="${panelId}" role="region" aria-labelledby="${triggerId}">
           <div class="next__item-body-inner">
-            <p class="next__item-desc">${t(`home.next.item.${index}.desc`)}</p>
-            <a class="next__cta" href="${item.href}">${t(`home.next.item.${index}.cta`)}</a>
+            <div class="next__item-content">
+              <p class="next__item-desc">${t(`home.next.item.${index}.desc`)}</p>
+              <a class="next__cta" href="${item.href}">${t(`home.next.item.${index}.cta`)}</a>
+            </div>
           </div>
         </div>
       </li>`
@@ -92,6 +98,11 @@ export const nextMarkup = `
 </section>
 `
 
+// Transition büdcəsindən bir az geniş təhlükəsizlik payı - will-change-i
+// animasiya bitəndən sonra təmizləmək üçün (bax flagAnimating aşağıda).
+// Ən uzun ssenar: açılış - 240ms grid-rows + 80ms gecikmə + 160ms mətn fade.
+const ANIMATION_BUDGET = 500
+
 // Qarşılaşdırılan iki vəziyyət: `pinnedIndex` (klik/Enter/Space ilə
 // sabitlənmiş, maus/klaviatura çıxanda geri qayıdılan default) və
 // `previewIndex` (hover/fokus ilə müvəqqəti göstərilən, heç biri yoxdursa
@@ -102,9 +113,11 @@ export function initNext() {
   const section = document.querySelector('.next')
   if (!section) return
 
+  const list = section.querySelector('.next__list')
   const items = Array.from(section.querySelectorAll('.next__item'))
   const triggers = Array.from(section.querySelectorAll('[data-next-trigger]'))
   const images = Array.from(section.querySelectorAll('[data-next-img]'))
+  const bodies = items.map((item) => item.querySelector('.next__item-body'))
 
   // (hover: none) toxunma/mobil cihazlarda hover preview YOXDUR - yalnız
   // klik/toxunma ilə sabitlənir (bax CLAUDE.md tapşırığı). Bu, səhifə
@@ -114,46 +127,69 @@ export function initNext() {
 
   let pinnedIndex = DEFAULT_ACTIVE_INDEX
   let previewIndex = null
-  let hoveredIndex = null
-  let hoverTimer = null
+  let activeIndex = DEFAULT_ACTIVE_INDEX
+  let openTimer = null
+  let closeTimer = null
+
+  // Yalnız HƏQİQƏTƏN dəyişən iki element (köhnə/yeni aktiv) keçid müddətincə
+  // `will-change` alır, sonra təmizlənir - daimi will-change hər kartda
+  // lazımsız kompozit qat yaradardı (CLAUDE.md: yalnız animasiya zamanı).
+  function flagAnimating(index) {
+    const body = bodies[index]
+    const img = images[index]
+    body.style.willChange = 'grid-template-rows'
+    img.style.willChange = 'opacity, transform'
+    setTimeout(() => {
+      body.style.willChange = ''
+      img.style.willChange = ''
+    }, ANIMATION_BUDGET)
+  }
 
   function render() {
-    const activeIndex = previewIndex ?? pinnedIndex
+    const nextActive = previewIndex ?? pinnedIndex
+    if (nextActive !== activeIndex) {
+      flagAnimating(activeIndex)
+      flagAnimating(nextActive)
+      activeIndex = nextActive
+    }
     items.forEach((item, i) => item.classList.toggle('is-active', i === activeIndex))
     triggers.forEach((trigger, i) => trigger.setAttribute('aria-expanded', String(i === activeIndex)))
     images.forEach((img, i) => img.classList.toggle('is-active', i === activeIndex))
   }
 
-  // Tək paylaşılan taymer - həm açılışı, həm bağlanışı eyni 80ms-lik
-  // gecikməyə tabe edir. Sətirlər arasında sürətli keçiddə hər mouseenter/
-  // mouseleave əvvəlki gözləyən dəyişikliyi ləğv edir, ona görə tranzit
-  // zamanı yanıb-sönmə olmur - yalnız mausun HƏQİQƏTƏN dayandığı sətir
-  // fiksasiya olunur.
-  function scheduleHoverCommit() {
-    clearTimeout(hoverTimer)
-    hoverTimer = setTimeout(() => {
-      previewIndex = hoveredIndex
-      render()
-    }, HOVER_INTENT_DELAY)
+  if (hoverCapable) {
+    items.forEach((item, index) => {
+      item.addEventListener('mouseenter', () => {
+        clearTimeout(closeTimer)
+        clearTimeout(openTimer)
+        openTimer = setTimeout(() => {
+          previewIndex = index
+          render()
+        }, HOVER_OPEN_DELAY)
+      })
+    })
+
+    // Bağlanış TƏK list konteynerinə bağlıdır (item-lərə yox) - `mouseleave`
+    // uşaqlar arasında keçiddə TƏTİKLƏNMİR, yalnız siyahının bütöv
+    // sərhədindən həqiqətən çıxanda. Ona görə sətirlər arası keçid heç vaxt
+    // bağlanış taymerini işə salmır, yalnız açılış taymeri yenilənir.
+    list.addEventListener('mouseleave', () => {
+      clearTimeout(openTimer)
+      closeTimer = setTimeout(() => {
+        previewIndex = null
+        render()
+      }, HOVER_CLOSE_DELAY)
+    })
   }
 
   items.forEach((item, index) => {
-    if (hoverCapable) {
-      item.addEventListener('mouseenter', () => {
-        hoveredIndex = index
-        scheduleHoverCommit()
-      })
-      item.addEventListener('mouseleave', () => {
-        hoveredIndex = null
-        scheduleHoverCommit()
-      })
-    }
-
     const trigger = triggers[index]
 
     // Klaviatura: fokus özü hover kimi dərhal açır (sürücü gecikməsi
     // lazım deyil - Tab diskret addımdır, siçan "sweep"i deyil).
     trigger.addEventListener('focusin', () => {
+      clearTimeout(openTimer)
+      clearTimeout(closeTimer)
       previewIndex = index
       render()
     })
@@ -165,6 +201,8 @@ export function initNext() {
     // Klik VƏ Enter/Space (native <button> hər ikisini 'click' kimi
     // göndərir) - seçimi sabitləyir, preview-u təmizləyir.
     trigger.addEventListener('click', () => {
+      clearTimeout(openTimer)
+      clearTimeout(closeTimer)
       pinnedIndex = index
       previewIndex = null
       render()
