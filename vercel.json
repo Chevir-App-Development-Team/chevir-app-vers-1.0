@@ -6,6 +6,7 @@
     { "source": "/rey", "destination": "/rey/", "permanent": true },
     { "source": "/qeyd", "destination": "/qeyd/", "permanent": true },
     { "source": "/danis", "destination": "/danis/", "permanent": true },
-    { "source": "/haqqimizda", "destination": "/haqqimizda/", "permanent": true }
+    { "source": "/haqqimizda", "destination": "/haqqimizda/", "permanent": true },
+    { "source": "/komanda", "destination": "/komanda/", "permanent": true }
   ]
 }

@@ -21,7 +21,7 @@ const MENU_ENABLED_PAGES = ['home', 'tercume', 'nsosyal', 'haqqimizda', 'komanda
 // Səhifənin EN/RU qarşılığı. Qarşılığı olmayan səhifədə həmin dil düyməsi
 // "tezliklə" bildirişinə düşür (bax langSwitchMarkup). RU hələ heç bir
 // səhifədə yoxdur - PAGE_RU_PATH boş qalır, hamısı "tezliklə".
-const PAGE_EN_PATH = { home: 'en/' }
+const PAGE_EN_PATH = { home: 'en/', komanda: 'en/komanda/' }
 const PAGE_RU_PATH = {}
 
 // /tercume-ə xas tema (dark/light) keçid düyməsi - yalnız bu səhifənin
