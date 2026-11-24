@@ -22,9 +22,9 @@
   flex-wrap: wrap;
   justify-content: center;
   column-gap: 0.32em;
-  line-height: 1.08;
+  line-height: 1.1;
   letter-spacing: -0.03em;
-  font-size: clamp(2.6rem, 6vw, 5.5rem);
+  font-size: var(--t-page);
 }
 
 .about-head__title-light {

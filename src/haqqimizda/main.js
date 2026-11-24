@@ -1,4 +1,5 @@
 import '../styles/base.css'
+import '../styles/type-scale.css'
 import '../styles/sections/navbar.css'
 import '../styles/sections/aboutHead.css'
 import '../styles/sections/pipeline.css'

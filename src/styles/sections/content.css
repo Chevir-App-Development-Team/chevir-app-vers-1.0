@@ -80,13 +80,27 @@
   padding-top: max(clamp(2rem, 4.5vw, 3.25rem), var(--navbar-h));
 }
 
-.problem__heading,
-.difference__heading,
-.usecases__heading,
-.results__heading,
+/* roadmap (Home-da qalır) və team (hazırda çağırılmayan ölü markup, bax
+   content.js şərhi) köhnə --fs-h2 şkalasında qalır - toxunulmur. */
 .roadmap__heading,
 .team__heading {
   font-size: var(--fs-h2);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  max-width: 34rem;
+  scroll-margin-top: var(--navbar-h);
+}
+
+/* Bu dörd bölmə indi yalnız /haqqimizda/-dadır - --t-section (bax
+   type-scale.css). margin:0 - h2 UA defolt margin-block-end-i sıfırlayır
+   (bax team.css eyni şərhi), boşluq growndakı margin-top-dan gəlir
+   (.problem__body/.difference__grid/.usecases__grid/.results__grid). */
+.problem__heading,
+.difference__heading,
+.usecases__heading,
+.results__heading {
+  margin: 0;
+  font-size: var(--t-section);
   font-weight: 600;
   letter-spacing: -0.01em;
   max-width: 34rem;
