@@ -16,12 +16,12 @@ const INVESTORS_URL = 'https://bakuid.seeder.so/r/bakuid-2026/s/chevir'
 // Bütün səhifələrdə eyni mobil/planşet hamburger davranışı (bax navbar.css
 // breakpoint bloku - selektorlar `[data-nav-menu]`-a bağlıdır, səhifə adına
 // yox, ona görə bura səhifə əlavə etmək CSS-ə TOXUNMADAN kifayətdir).
-const MENU_ENABLED_PAGES = ['home', 'tercume', 'nsosyal', 'haqqimizda', 'komanda']
+const MENU_ENABLED_PAGES = ['home', 'tercume', 'nsosyal', 'haqqimizda', 'komanda', 'ugurlar']
 
 // Səhifənin EN/RU qarşılığı. Qarşılığı olmayan səhifədə həmin dil düyməsi
 // "tezliklə" bildirişinə düşür (bax langSwitchMarkup). RU hələ heç bir
 // səhifədə yoxdur - PAGE_RU_PATH boş qalır, hamısı "tezliklə".
-const PAGE_EN_PATH = { home: 'en/', komanda: 'en/komanda/' }
+const PAGE_EN_PATH = { home: 'en/', komanda: 'en/komanda/', ugurlar: 'en/ugurlar/' }
 const PAGE_RU_PATH = {}
 
 // /tercume-ə xas tema (dark/light) keçid düyməsi - yalnız bu səhifənin
@@ -80,8 +80,7 @@ function buildMenu() {
       ],
     },
     { key: 'team', label: t('common.nav.menu.team.label'), type: 'link', href: `${BASE}komanda/` },
-    // TODO: /ugurlar/ hazır olanda href yenilə
-    { key: 'wins', label: t('common.nav.menu.wins.label'), type: 'link', href: '#', todo: true },
+    { key: 'wins', label: t('common.nav.menu.wins.label'), type: 'link', href: `${BASE}ugurlar/` },
     {
       key: 'next',
       label: t('common.nav.menu.next.label'),

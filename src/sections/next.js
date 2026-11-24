@@ -34,9 +34,8 @@ const ITEMS = [
     img: `${BASE_URL}img/home/card-try.jpg`,
   },
   {
-    // TODO: /ugurlar/ hazır olanda href yenilə (bax navbar.js eyni "wins" qeydi)
     key: 'wins',
-    href: '#',
+    href: `${BASE_URL}ugurlar/`,
     img: `${BASE_URL}img/home/card-wins.jpg`,
   },
 ]
