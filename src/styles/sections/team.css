@@ -20,7 +20,7 @@
   column-gap: 0.32em;
   line-height: 1.15;
   letter-spacing: -0.02em;
-  font-size: var(--fs-h1);
+  font-size: var(--t-page);
 }
 
 .team-head__title-light {
@@ -111,6 +111,8 @@
     height: 5.5rem;
   }
 
+  /* Masaüstü --t-item-lg (1.5rem) + 5.5rem avatarla yanaşı mobil sətirdə sıxışar -
+     kompakt sətir üçün ayrıca, bir qədər kiçik ölçü saxlanılır. */
   .team-card__name,
   .team-leads .team-card__name {
     grid-column: 2;
@@ -126,7 +128,7 @@
   .team-leads .team-card__bio {
     grid-column: 2;
     max-width: none;
-    font-size: 0.85rem;
+    font-size: var(--t-small);
   }
 }
 
@@ -169,20 +171,20 @@
      (öz böyük font-size-ına görə hesablanan) sıfırlayır, əks halda ad və
      vəzifə arasında gözlənilməz boşluq qalırdı. */
   margin: 1.125rem 0 0;
-  font-size: 1.05rem;
+  font-size: var(--t-item);
   font-weight: 600;
   letter-spacing: -0.01em;
   line-height: 1.3;
 }
 
 .team-leads .team-card__name {
-  font-size: 1.25rem;
+  font-size: var(--t-item-lg);
 }
 
 .team-card__role {
   margin: 0.25rem 0 0;
   color: var(--bridge-blue);
-  font-size: 0.85rem;
+  font-size: var(--t-small);
   font-weight: 500;
 }
 
@@ -190,13 +192,12 @@
   margin: 0.625rem 0 0;
   max-width: 30ch;
   color: var(--ink-on-light-muted);
-  font-size: 0.85rem;
+  font-size: var(--t-small);
   line-height: 1.55;
 }
 
 .team-leads .team-card__bio {
   max-width: 34ch;
-  font-size: 0.95rem;
 }
 
 /* ---------- Arxamızda nə dayanır (c2: açıq fon üstündə tünd künclü blok) ---------- */
@@ -220,7 +221,7 @@
 
 .team-trust__heading {
   margin: 0;
-  font-size: var(--fs-h3);
+  font-size: var(--t-section);
   font-weight: 600;
   letter-spacing: -0.01em;
   line-height: 1.2;
