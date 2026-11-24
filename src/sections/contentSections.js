@@ -74,9 +74,11 @@ export function dotsBackgroundMarkup(side) {
   </div>`
 }
 
-// problem → results: content.js-in orijinal sırası qorunur, teknofest/bakuid
-// (ayrıca fayllar) bunların arasına content.js-də interpolasiya olunur.
-export const topSectionsMarkup = `
+// Hər bölmə ayrıca eksport olunur ki, həm Home (content.js), həm yeni
+// alt-səhifələr (məs. haqqimizda/main.js) istədiklərini seçib öz
+// sıralarında birləşdirə bilsinlər - TƏKRARLANMIR, TƏK mənbə.
+
+export const problemMarkup = `
 <section class="problem" aria-labelledby="problem-heading">
   ${logoBackgroundMarkup('left')}
   <div class="reveal">
@@ -101,7 +103,9 @@ export const topSectionsMarkup = `
     </div>
   </div>
 </section>
+`
 
+export const differenceMarkup = `
 <section class="difference" aria-labelledby="difference-heading">
   <div class="reveal">
     <h2 id="difference-heading" class="difference__heading">${t('home.difference.heading')}</h2>
@@ -127,7 +131,9 @@ export const topSectionsMarkup = `
     </div>
   </div>
 </section>
+`
 
+export const valuesMarkup = `
 <section class="values" aria-labelledby="values-heading">
   <div class="reveal">
     <p id="values-heading" class="values__statement">
@@ -139,7 +145,9 @@ export const topSectionsMarkup = `
     </p>
   </div>
 </section>
+`
 
+export const usecasesMarkup = `
 <section class="usecases" aria-labelledby="usecases-heading">
   ${dotsBackgroundMarkup('right')}
   <div class="reveal">
@@ -172,7 +180,9 @@ export const topSectionsMarkup = `
     </div>
   </div>
 </section>
+`
 
+export const resultsMarkup = `
 <section class="results" aria-labelledby="results-heading">
   ${logoBackgroundMarkup('left')}
   <div class="reveal">
@@ -245,9 +255,10 @@ export const topSectionsMarkup = `
 </section>
 `
 
-// impact → team: teknofest/bakuid-dan sonra gələn hissə (content.js-də
-// aralarına interpolasiya olunur).
-export const bottomSectionsMarkup = `
+// Gizlədilib (bax statement.css: .impact{display:none}) - kod silinmir,
+// geri qaytarmaq üçün həmin qaydanı sil. Markup hələ DOM-da qalır ki, geri
+// qaytarılanda işi yalnız CSS/initLineCarousel-ə qalsın.
+export const impactMarkup = `
 <section class="impact" id="impact" aria-label="${t('home.impact.ariaLabel')}">
   <div class="line-carousel">
     <p class="line-carousel__line">
@@ -258,7 +269,9 @@ export const bottomSectionsMarkup = `
     </p>
   </div>
 </section>
+`
 
+export const roadmapMarkup = `
 <section class="roadmap" aria-labelledby="roadmap-heading">
   ${logoBackgroundMarkup('right')}
   <div class="reveal">
@@ -288,7 +301,9 @@ export const bottomSectionsMarkup = `
     </ol>
   </div>
 </section>
+`
 
+export const trustMarkup = `
 <section class="trust" aria-labelledby="trust-heading">
   <div class="reveal">
     <div class="trust__intro">
@@ -318,7 +333,9 @@ export const bottomSectionsMarkup = `
     </div>
   </div>
 </section>
+`
 
+export const teamMarkup = `
 <section class="team" aria-labelledby="team-heading">
   ${dotsBackgroundMarkup('left')}
   <div class="reveal">
@@ -352,7 +369,8 @@ export const bottomSectionsMarkup = `
 
 // Footer-in keçid sırası (Haqqımızda/Alətlər/İcma/Komanda/Uğurlar/Növbəti)
 // footerLinksMarkup() ilə navbar.js-in buildMenu()-dən gəlir - TƏK mənbə,
-// TƏKRARLANMIR (bax navbar.js şərhi).
+// TƏKRARLANMIR (bax navbar.js şərhi). Hər səhifədə eyni (pilot-müraciət
+// məqsədi hər yerdə eynidir, bax CLAUDE.md).
 export const footerMarkup = `
 <footer class="contact" id="pilot" aria-labelledby="contact-heading">
   <div class="contact__bg" aria-hidden="true"></div>
