@@ -87,6 +87,14 @@
   --ink-on-dark-muted: rgba(243, 247, 252, 0.68);
   --ink-on-dark-faint: rgba(243, 247, 252, 0.45);
 
+  /* Bölmələrin yan boşluğu - TƏK yerdə. Məzmun maksimum 96rem-ə qədər
+     mərkəzlənir, ondan dar ekranda clamp (1.25rem..4rem, 4vw) yan boşluq
+     verir. navbar.css, content.css, pipeline.css və yeni səhifələr bunu
+     işlədir ki, 1440px-də bölmə məzmunu naviqasiyanın loqo/CTA xətti ilə
+     eyni xətdən başlasın. loop.css İSTİSNADIR - öz tam-enli pin-stage
+     düzülüşünə görə toxunulmur. */
+  --page-pad-x: calc(clamp(1.25rem, 4vw, 4rem) + max(0px, (100% - 96rem) / 2));
+
   /* Fon dekorları (loqo/nöqtə buludu) açıq VƏ tünd bölmələrin hər ikisində
      görünür (problem tünd, results/roadmap açıq) - tək, bitərəf orta ton. */
   --decor-faint: #5b6b8c;

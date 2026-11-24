@@ -48,7 +48,7 @@
   display: grid;
   grid-template-columns: 1fr;
   gap: 2.5rem;
-  max-width: 72rem;
+  max-width: 96rem; /* --page-pad-x (base.css) ilə eyni məzmun maksimumu */
   margin: 0 auto;
 }
 

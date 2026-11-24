@@ -1,7 +1,6 @@
 {
   "brand.name": "Chevir",
   "nav.ariaLabel": "Main navigation",
-  "nav.home": "Home",
   "nav.tercume": "Try the system",
   "nav.nsosyal": "NSosyal",
   "nav.investors": "For investors",
@@ -9,5 +8,41 @@
   "nav.toggleAriaLabel": "Menu",
   "nav.lang.az": "AZ",
   "nav.lang.en": "EN",
-  "nav.lang.enSoon": "English version coming soon."
+  "nav.lang.enSoon": "English version coming soon.",
+  "nav.lang.ru": "RU",
+  "nav.lang.ruSoon": "Russian version coming soon.",
+  "nav.soonBadge": "Coming soon",
+  "nav.externalHint": "(external link, opens in a new tab)",
+
+  "nav.menu.about.label": "About",
+  "nav.menu.about.items.0": "How it works",
+  "nav.menu.about.items.1": "What's different",
+  "nav.menu.about.items.2": "Where it's used",
+  "nav.menu.about.items.3": "Current results",
+
+  "nav.menu.tools.label": "Tools",
+  "nav.menu.tools.items.0.desc": "Try sign-to-text and text-to-sign translation in your browser",
+  "nav.menu.tools.items.1.label": "Talk in sign language",
+  "nav.menu.tools.items.1.desc": "Sign to the camera, it turns into text",
+  "nav.menu.tools.items.2.desc": "Integration with the NSosyal platform",
+
+  "nav.menu.community.label": "Community",
+  "nav.menu.community.items.0.label": "Add a sign",
+  "nav.menu.community.items.0.desc": "Write signs the dataset is missing",
+  "nav.menu.community.items.1.label": "Rate the signs",
+  "nav.menu.community.items.1.desc": "Rate the avatar and the translation",
+  "nav.menu.community.items.2.label": "Fix a wrong translation",
+  "nav.menu.community.items.2.desc": "Speak, fix the error, and submit it",
+  "nav.menu.community.items.3.label": "Join the community",
+  "nav.menu.community.items.3.desc": "Be one of the first to try it",
+
+  "nav.menu.team.label": "Team",
+  "nav.menu.wins.label": "Wins",
+
+  "nav.menu.next.label": "What's next",
+  "nav.menu.next.items.0.label": "Roadmap",
+  "nav.menu.next.items.0.desc": "API, mobile app, dataset",
+  "nav.menu.next.items.1.label": "Game",
+  "nav.menu.next.items.1.desc": "Learn sign language through play",
+  "nav.menu.next.items.2.desc": "Chevir's page on Seeder"
 }

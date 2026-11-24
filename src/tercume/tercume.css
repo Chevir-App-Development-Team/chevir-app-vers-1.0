@@ -2539,6 +2539,15 @@ html[data-theme='light'] body.tercume [data-navbar] .navbar__lang-link.is-active
   opacity: 1;
 }
 
+/* "Sistemi sına" ghost düyməsi - defolt (yuxarıda, navbar.css) ağ kontur
+   tünd fon üçündür, açıq temada home-un `.is-light .navbar__try` ilə EYNİ
+   dəyərlər (navbar.css) birbaşa götürülüb. */
+html[data-theme='light'] body.tercume [data-navbar] .navbar__try {
+  color: #0021bf;
+  border-color: rgba(0, 113, 239, 0.45);
+  background: rgba(0, 113, 239, 0.06);
+}
+
 html[data-theme='light'] body.tercume [data-navbar] .navbar__toggle {
   border-color: rgba(9, 22, 56, 0.25);
   background: rgba(9, 22, 56, 0.06);
@@ -2558,6 +2567,39 @@ html[data-theme='light'] body.tercume [data-navbar].is-scrolled {
 }
 
 /* CTA (Pilot tərəfdaş olun) hər iki temada eyni mavi+ağ qalır - toxunulmur. */
+
+/* Dropdown panelləri (Haqqımızda/Alətlər/İcma/Növbəti, bax navbar.js/
+   navbar.css `.navbar__panel`) - defolt (navbar.css) ağ kartdır, /tercume-da
+   öz tema tokenlərinə keçir. TƏK qayda kifayətdir - `--panel`/`--ink`/
+   `--ink-2`/`--line` (body.tercume, yuxarıda §3a) artıq dark/light-a görə
+   düzgün dəyəri verir, ayrıca light-only blok lazım deyil. */
+body.tercume [data-navbar] .navbar__panel {
+  background: var(--panel);
+  border-color: var(--line);
+}
+
+body.tercume [data-navbar] .navbar__panel-item:hover,
+body.tercume [data-navbar] .navbar__panel-item:focus-visible {
+  background: var(--panel-2);
+}
+
+body.tercume [data-navbar] .navbar__panel-item-title {
+  color: var(--ink);
+}
+
+body.tercume [data-navbar] .navbar__panel-item.is-muted .navbar__panel-item-title,
+body.tercume [data-navbar] .navbar__panel-item-desc,
+body.tercume [data-navbar] .navbar__soon-badge {
+  color: var(--ink-2);
+}
+
+body.tercume [data-navbar] .navbar__soon-badge {
+  border-color: var(--line);
+}
+
+body.tercume [data-navbar] .navbar__ext-icon {
+  color: var(--ink);
+}
 
 /* ══════════════════════════════════════════════════════════
    Tema keçid düyməsi — naviqasiyada (.navbar__end, AZ|EN-dən sonra,

@@ -9,21 +9,20 @@ const NAVBAR_LOGO_MARKUP_BLUE = buildBrandLogoMarkupBlue('navbar')
 
 const BASE = import.meta.env.BASE_URL
 
-const LINKS = {
-  home: { href: '', label: t('common.nav.home') },
-  tercume: { href: 'tercume/', label: t('common.nav.tercume') },
-  nsosyal: { href: 'nsosyal/', label: t('common.nav.nsosyal') },
-  investors: { href: 'https://bakuid.seeder.so/r/bakuid-2026/s/chevir', label: t('common.nav.investors'), external: true },
-}
+// İnvestorlar üçün xarici keçid - həm "Növbəti" dropdown-unda, həm footer-də
+// işlədilir (bax footerLinksMarkup aşağıda) - TƏK yerdə saxlanılır.
+const INVESTORS_URL = 'https://bakuid.seeder.so/r/bakuid-2026/s/chevir'
 
 // Bütün səhifələrdə eyni mobil/planşet hamburger davranışı (bax navbar.css
-// ≤1023px bloku - selektorlar `[data-nav-menu]`-a bağlıdır, səhifə adına
+// breakpoint bloku - selektorlar `[data-nav-menu]`-a bağlıdır, səhifə adına
 // yox, ona görə bura səhifə əlavə etmək CSS-ə TOXUNMADAN kifayətdir).
-const MENU_ENABLED_PAGES = ['home', 'tercume', 'nsosyal']
+const MENU_ENABLED_PAGES = ['home', 'tercume', 'nsosyal', 'haqqimizda', 'komanda']
 
-// Səhifənin EN qarşılığı. Qarşılığı olmayan səhifə (hələlik tercume/nsosyal)
-// EN düyməsində ana səhifənin EN nüsxəsinə (fallback) aparır.
+// Səhifənin EN/RU qarşılığı. Qarşılığı olmayan səhifədə həmin dil düyməsi
+// "tezliklə" bildirişinə düşür (bax langSwitchMarkup). RU hələ heç bir
+// səhifədə yoxdur - PAGE_RU_PATH boş qalır, hamısı "tezliklə".
 const PAGE_EN_PATH = { home: 'en/' }
+const PAGE_RU_PATH = {}
 
 // /tercume-ə xas tema (dark/light) keçid düyməsi - yalnız bu səhifənin
 // navbar-ına əlavə olunur (bax navbarMarkup-dakı `page === 'tercume'` şərti),
@@ -47,67 +46,215 @@ const TERCUME_THEME_TOGGLE_MARKUP = `
       </svg>
     </button>`
 
-// "AZ | EN" keçidi - iki yerdə işlədilir (masaüstündə CTA-nın yanında,
+const CHEVRON_MARKUP = `<svg class="navbar__chevron" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+const EXT_ICON_MARKUP = `<svg class="navbar__ext-icon" viewBox="0 0 11 11" aria-hidden="true"><path d="M3 8 8 3M4 3h4v4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+
+// Naviqasiyanın məzmun ağacı - həm masaüstü dropdown-lar, həm mobil
+// qruplanmış menyu (bax navbar.css breakpoint bloku), həm də footer keçid
+// sırası (footerLinksMarkup) BU massivdən qidalanır, TƏKRARLANMIR.
+// item sahələri: label, href, todo (hələ səhifə yoxdur), soon (keçid yoxdur,
+// "Tezliklə" nişanı), ext (xarici keçid, yeni pəncərə + ↗ ikon).
+function buildMenu() {
+  return [
+    {
+      key: 'about',
+      label: t('common.nav.menu.about.label'),
+      type: 'dropdown',
+      items: [
+        { label: t('common.nav.menu.about.items.0'), href: `${BASE}haqqimizda/#neca-isleyir` },
+        { label: t('common.nav.menu.about.items.1'), href: `${BASE}haqqimizda/#ferqimiz` },
+        { label: t('common.nav.menu.about.items.2'), href: `${BASE}haqqimizda/#harada-isleyir` },
+        { label: t('common.nav.menu.about.items.3'), href: `${BASE}haqqimizda/#neticeler` },
+      ],
+    },
+    {
+      key: 'tools',
+      label: t('common.nav.menu.tools.label'),
+      type: 'dropdown',
+      items: [
+        { label: t('common.nav.tercume'), desc: t('common.nav.menu.tools.items.0.desc'), href: `${BASE}tercume/` },
+        { label: t('common.nav.menu.tools.items.1.label'), desc: t('common.nav.menu.tools.items.1.desc'), href: `${BASE}danis/` },
+        { label: t('common.nav.nsosyal'), desc: t('common.nav.menu.tools.items.2.desc'), href: `${BASE}nsosyal/` },
+      ],
+    },
+    {
+      key: 'community',
+      label: t('common.nav.menu.community.label'),
+      type: 'dropdown',
+      items: [
+        { label: t('common.nav.menu.community.items.0.label'), desc: t('common.nav.menu.community.items.0.desc'), href: `${BASE}qeyd/` },
+        { label: t('common.nav.menu.community.items.1.label'), desc: t('common.nav.menu.community.items.1.desc'), href: `${BASE}rey/` },
+        { label: t('common.nav.menu.community.items.2.label'), desc: t('common.nav.menu.community.items.2.desc'), href: `${BASE}danis/` },
+        // TODO: /icma/ hazır olanda href yenilə
+        { label: t('common.nav.menu.community.items.3.label'), desc: t('common.nav.menu.community.items.3.desc'), href: '#', todo: true },
+      ],
+    },
+    { key: 'team', label: t('common.nav.menu.team.label'), type: 'link', href: `${BASE}komanda/` },
+    // TODO: /ugurlar/ hazır olanda href yenilə
+    { key: 'wins', label: t('common.nav.menu.wins.label'), type: 'link', href: '#', todo: true },
+    {
+      key: 'next',
+      label: t('common.nav.menu.next.label'),
+      type: 'dropdown',
+      items: [
+        // TODO: /merheleler/ hazır olanda href yenilə
+        { label: t('common.nav.menu.next.items.0.label'), desc: t('common.nav.menu.next.items.0.desc'), href: '#', todo: true },
+        { label: t('common.nav.menu.next.items.1.label'), desc: t('common.nav.menu.next.items.1.desc'), soon: true },
+        { label: t('common.nav.investors'), desc: t('common.nav.menu.next.items.2.desc'), href: INVESTORS_URL, ext: true },
+      ],
+    },
+  ]
+}
+
+// Dropdown panelinin tək elementi (başlıq + ya təsvir, ya "tezliklə"/xarici
+// nişanı) - həm masaüstü üzən paneldə, həm mobil qruplanmış siyahıda eyni
+// markup işlədilir (bax navbar.css breakpoint-ə görə yenidən-stilləndirmə).
+function panelItemMarkup(item) {
+  if (item.soon) {
+    return `
+      <span class="navbar__panel-item is-muted" aria-disabled="true">
+        <span class="navbar__panel-item-row">
+          <span class="navbar__panel-item-title">${item.label}</span>
+          <span class="navbar__soon-badge">${t('common.nav.soonBadge')}</span>
+        </span>
+        ${item.desc ? `<span class="navbar__panel-item-desc">${item.desc}</span>` : ''}
+      </span>`
+  }
+  const extAttrs = item.ext ? ' target="_blank" rel="noopener noreferrer"' : ''
+  const extIcon = item.ext ? EXT_ICON_MARKUP : ''
+  const extHint = item.ext ? `<span class="visually-hidden"> ${t('common.nav.externalHint')}</span>` : ''
+  return `
+      <a class="navbar__panel-item" href="${item.href}"${extAttrs}>
+        <span class="navbar__panel-item-row">
+          <span class="navbar__panel-item-title">${item.label}</span>
+          ${extIcon}
+        </span>
+        ${item.desc ? `<span class="navbar__panel-item-desc">${item.desc}${extHint}</span>` : extHint}
+      </a>`
+}
+
+function menuEntryMarkup(entry) {
+  if (entry.type === 'link') {
+    const todoComment = entry.todo ? `<!-- TODO: ${entry.key} səhifəsi hazır olanda href yenilə -->` : ''
+    return `${todoComment}<a class="navbar__link" href="${entry.href}">${entry.label}</a>`
+  }
+  const panelId = `navbar-panel-${entry.key}`
+  return `
+    <div class="navbar__item navbar__item--dropdown" data-dropdown>
+      <button type="button" class="navbar__link navbar__link--trigger" aria-expanded="false" aria-haspopup="true" aria-controls="${panelId}">
+        ${entry.label}
+        ${CHEVRON_MARKUP}
+      </button>
+      <div class="navbar__panel" id="${panelId}">
+        ${entry.items.map(panelItemMarkup).join('\n        ')}
+      </div>
+    </div>`
+}
+
+// Mobil qruplanmış menyu (bax navbar.css breakpoint bloku, mockup 02c):
+// dropdown-lar qrup etiketi + flat keçidlər kimi, sadə link-lər (Komanda,
+// Uğurlar) qalın/qrupsuz görünür. Masaüstü ilə EYNİ `.navbar__item`/
+// `.navbar__panel` elementləri işlədilir - CSS breakpoint-ə görə görünüşü
+// dəyişir (üzən panel → statik siyahı), JS/DOM TƏKRARLANMIR.
+function menuMarkup(menu) {
+  return menu.map((entry) => menuEntryMarkup(entry)).join('\n    ')
+}
+
+// "AZ | EN | RU" keçidi - iki yerdə işlədilir (masaüstündə CTA-nın yanında,
 // hamburger menyusunda ayrıca sətirdə) - bax navbarMarkup aşağıda.
 // modifierClass ilə iki nüsxə eyni DOM/CSS əsasını paylaşır, yalnız
 // görünmə şərti (media query) fərqlidir.
+const LOCALES = [
+  { code: 'az', pathMap: null },
+  { code: 'en', pathMap: PAGE_EN_PATH },
+  { code: 'ru', pathMap: PAGE_RU_PATH },
+]
+
 function langSwitchMarkup(page, modifierClass = '') {
-  const azHref = `${BASE}${LINKS[page]?.href ?? ''}`
-  const enPath = PAGE_EN_PATH[page]
-  const isEn = currentLang === 'en'
-  const azLabel = t('common.nav.lang.az')
-  const enLabel = t('common.nav.lang.en')
-  // EN qarşılığı olan səhifədə (home) adi keçid - əvvəlki davranış dəyişmir.
-  // Olmayan səhifədə (tercume, nsosyal) EN heç yerə aparmayan düymədir,
-  // öz sarğısına (`.navbar__lang-en-wrap`) alınır ki, bitişik tooltip
-  // (bax document click listener aşağıda) MƏHZ EN düyməsinin altında
-  // mərkəzlənsin - bütöv "AZ EN" sətrinin yox (bax navbar.css).
-  const enBlock = enPath
-    ? `<a class="navbar__lang-link${isEn ? ' is-active' : ''}" href="${BASE}${enPath}" lang="en" hreflang="en"${isEn ? ' aria-current="page"' : ''}>${enLabel}</a>`
-    : `<span class="navbar__lang-en-wrap">
-        <button type="button" class="navbar__lang-link navbar__lang-link--soon" lang="en">${enLabel}</button>
-        <span class="navbar__lang-soon" role="status" aria-live="polite" data-message="${t('common.nav.lang.enSoon')}"></span>
+  const azHref = `${BASE}${page === 'home' ? '' : ''}`
+  const blocks = LOCALES.map(({ code, pathMap }) => {
+    const label = t(`common.nav.lang.${code}`)
+    if (code === 'az') {
+      const isActive = currentLang !== 'en'
+      return `<a class="navbar__lang-link${isActive ? ' is-active' : ''}" href="${azHref}" lang="az" hreflang="az"${isActive ? ' aria-current="page"' : ''}>${label}</a>`
+    }
+    const path = pathMap?.[page]
+    const isActive = currentLang === code
+    if (path) {
+      return `<a class="navbar__lang-link${isActive ? ' is-active' : ''}" href="${BASE}${path}" lang="${code}" hreflang="${code}"${isActive ? ' aria-current="page"' : ''}>${label}</a>`
+    }
+    // Qarşılığı olmayan dil (bax PAGE_EN_PATH/PAGE_RU_PATH) - heç yerə
+    // aparmayan düymə, öz sarğısına (`.navbar__lang-en-wrap`) alınır ki,
+    // bitişik tooltip (bax document click listener aşağıda) MƏHZ bu
+    // düymənin altında mərkəzlənsin - bütöv "AZ EN RU" sətrinin yox.
+    return `<span class="navbar__lang-en-wrap">
+        <button type="button" class="navbar__lang-link navbar__lang-link--soon" lang="${code}">${label}</button>
+        <span class="navbar__lang-soon" role="status" aria-live="polite" data-message="${t(`common.nav.lang.${code}Soon`)}"></span>
       </span>`
+  })
   return `
     <span class="navbar__lang${modifierClass}">
-      <a class="navbar__lang-link${!isEn ? ' is-active' : ''}" href="${azHref}" lang="az" hreflang="az"${!isEn ? ' aria-current="page"' : ''}>${azLabel}</a>
-      ${enBlock}
+      ${blocks.join('\n      ')}
     </span>`
 }
 
+// Footer-in keçid sırası (bax content.js footerMarkup) - Haqqımızda, Alətlər
+// və İcma dropdown-larının bütün uşaqları, Komanda, Uğurlar, Növbəti
+// dropdown-unun "tezliklə" olmayan uşaqları ("Oyun" buraya DÜŞMÜR). Href/
+// label dəyərləri buildMenu()-dən gəlir ki, TƏK mənbə qalsın.
+export function footerLinksMarkup() {
+  const menu = buildMenu()
+  const about = menu.find((e) => e.key === 'about')
+  const tools = menu.find((e) => e.key === 'tools')
+  const community = menu.find((e) => e.key === 'community')
+  const team = menu.find((e) => e.key === 'team')
+  const wins = menu.find((e) => e.key === 'wins')
+  const next = menu.find((e) => e.key === 'next')
+  const items = [
+    { label: about.label, href: `${BASE}haqqimizda/` },
+    ...tools.items,
+    ...community.items,
+    team,
+    wins,
+    ...next.items.filter((item) => !item.soon),
+  ]
+  return items
+    .map((item) => {
+      const extAttrs = item.ext ? ' target="_blank" rel="noopener noreferrer"' : ''
+      return `<a class="contact__page-link" href="${item.href}"${extAttrs}>${item.label}</a>`
+    })
+    .join('\n      ')
+}
+
 /**
- * Ana səhifə, /tercume/ və /nsosyal/ üçün eyni naviqasiya.
- * Ana səhifədə loqo və CTA səhifə daxili anchor-lardır; digər səhifələrdə naviqasiya
- * splash gözləmədən görünür və keçidlər ana səhifəyə qayıdır. Dar ekranda yalnız
- * birinci keçid qalır.
- * @param {{page?: 'home'|'tercume'|'nsosyal', light?: boolean}} opts
+ * Ana səhifə və bütün alt-səhifələr üçün eyni naviqasiya. Ana səhifədə loqo
+ * və CTA səhifə daxili anchor-lardır; digər səhifələrdə naviqasiya splash
+ * gözləmədən görünür və keçidlər ana səhifəyə qayıdır.
+ * @param {{page?: string, light?: boolean}} opts
  */
 export function navbarMarkup({ page = 'home', light = false } = {}) {
   const home = page === 'home'
   const hasMenu = MENU_ENABLED_PAGES.includes(page)
-  const links = Object.entries(LINKS)
-    .filter(([key]) => key !== page)
-    .sort(([a], [b]) => (a === 'home' ? -1 : b === 'home' ? 1 : 0))
-    .map(([, l], i) => {
-      const href = l.external ? l.href : `${BASE}${l.href}`
-      const extAttrs = l.external ? ' target="_blank" rel="noopener noreferrer"' : ''
-      return `<a class="navbar__link${i ? ' navbar__link--extra' : ''}" href="${href}"${extAttrs}>${l.label}</a>`
-    })
-    .join('\n    ')
-  // Hamburger-dropdown-u olan səhifələrdə AZ|EN ayrıca sətirdə dropdown-un
-  // sonunda da təkrarlanır (bax navbar.css ≤1023px bloku) - digər
+  const menu = buildMenu()
+  const links = menuMarkup(menu)
+  // Hamburger-dropdown-u olan səhifələrdə AZ|EN|RU ayrıca sətirdə dropdown-un
+  // sonunda da təkrarlanır (bax navbar.css breakpoint bloku) - digər
   // səhifələrdə .navbar__links həmişə sətir-daxili göründüyü üçün bura
   // ƏLAVƏ OLUNMUR (əks halda masaüstü sətrində iki dəfə görünərdi).
   const menuLangBlock = hasMenu
     ? `\n    <span class="navbar__lang-divider" aria-hidden="true"></span>${langSwitchMarkup(page, ' navbar__lang--menu')}`
     : ''
   // CTA ≤600px-də sətir-daxili nüsxə (.navbar__end-dəki) gizlənir - home-da
-  // hero-nun öz düymələri əvəz edir, lakin tercume/nsosyal-da əvəzedici
+  // hero-nun öz düymələri əvəz edir, lakin digər səhifələrdə əvəzedici
   // yoxdur. Ona görə hamburger-dropdown-u olan HƏR səhifədə CTA dropdown-un
   // son sətri kimi də təkrarlanır (bütün səhifələrdə eyni mobil davranış).
   const menuCtaBlock = hasMenu
     ? `\n    <a class="navbar__cta navbar__cta--menu" href="${home ? '' : BASE}#pilot">${t('common.nav.cta')}</a>`
     : ''
+  // "Sistemi sına" outline düyməsi - masaüstündə bütün səhifələrdə görünür,
+  // kompakt mobil topbar-da isə YALNIZ home-da gizlənir (hero-nun öz
+  // düyməsi onsuz da var, bax navbar.css `[data-page="home"] .navbar__try`).
+  const tryButtonMarkup = `<a class="navbar__try" href="${BASE}tercume/">${t('common.nav.tercume')}</a>`
   const cls = `${home ? '' : ' is-revealed'}${light ? ' is-light' : ''}`
   const navMenuAttr = hasMenu ? ' data-nav-menu' : ''
   return `
@@ -123,7 +270,7 @@ export function navbarMarkup({ page = 'home', light = false } = {}) {
     ${links}${menuLangBlock}${menuCtaBlock}
   </nav>
   <div class="navbar__end">
-    ${langSwitchMarkup(page)}${page === 'tercume' ? TERCUME_THEME_TOGGLE_MARKUP : ''}
+    ${langSwitchMarkup(page)}${tryButtonMarkup}${page === 'tercume' ? TERCUME_THEME_TOGGLE_MARKUP : ''}
     <a class="navbar__cta" href="${home ? '' : BASE}#pilot">${t('common.nav.cta')}</a>
   </div>
   <button class="navbar__toggle" type="button" aria-expanded="false" aria-controls="navbar-links" aria-label="${t('common.nav.toggleAriaLabel')}">
@@ -136,9 +283,9 @@ export function navbarMarkup({ page = 'home', light = false } = {}) {
 
 // Scroll > 40px-dən sonra görünən nazik "kölgə" xətti (.is-scrolled) - home-da
 // hero.js-dəki initNavbar() özü idarə edir (digər bölmə detektoru ilə
-// birləşik), digər səhifələrdə (tercume/nsosyal) həmin EYNİ sinif/hədd üçün
-// bu kiçik köməkçi istifadə olunur ki, xətt scroll vəziyyətindən asılı
-// olmayaraq həmişə görünməsin (əvvəlki bug: markup-a hardcode olunurdu).
+// birləşik), digər səhifələrdə həmin EYNİ sinif/hədd üçün bu kiçik köməkçi
+// istifadə olunur ki, xətt scroll vəziyyətindən asılı olmayaraq həmişə
+// görünməsin (əvvəlki bug: markup-a hardcode olunurdu).
 export function initScrollShadow(navbarEl) {
   if (!navbarEl) return
   const update = () => navbarEl.classList.toggle('is-scrolled', scrollY > 40)
@@ -146,12 +293,45 @@ export function initScrollShadow(navbarEl) {
   addEventListener('scroll', update, { passive: true })
 }
 
+// Ümumi tünd/açıq keçid - NAVBAR-ın öz hündürlüyünün ortasını probe nöqtəsi
+// kimi işlədir, verilmiş CSS seçicisinə uyan bölmələrdən biri bu nöqtəni
+// örtəndə `.is-light` əlavə olunur. Əvvəllər bu məntiq (updateNavbarMode)
+// YALNIZ hero.js-də, YALNIZ home üçün yazılmışdı - indi haqqımızda/komanda
+// səhifələrində də işlədiyi üçün buraya, ÜMUMİ funksiya kimi çıxarılıb.
+// `offsetTop` YOX, hər dəfə TƏZƏDƏN oxunan getBoundingClientRect() işlədilir
+// - pin olunan bölmələr səhifəyə pin-spacer hündürlüyü əlavə edir, statik/
+// keşlənmiş dəyər həmin əlavədən sonra köhnəlmiş qalardı.
+// `heroSelector` İSTƏYƏ BAĞLIDIR - verilsə, `.is-over-hero` da izlənir (hero
+// üzərində CTA düyməsinin rəngini TƏRS ETMƏMƏK üçün, bax navbar.css
+// `.is-light.is-over-hero .navbar__cta`).
+export function initNavbarSectionMode(navbarEl, { lightSelector, heroSelector } = {}) {
+  if (!navbarEl || !lightSelector) return
+  const lightSections = Array.from(document.querySelectorAll(lightSelector))
+  if (!lightSections.length) return
+  const heroEl = heroSelector ? document.querySelector(heroSelector) : null
+  const update = () => {
+    const probeY = navbarEl.getBoundingClientRect().height / 2
+    const isLight = lightSections.some((section) => {
+      const rect = section.getBoundingClientRect()
+      return rect.top <= probeY && rect.bottom >= probeY
+    })
+    navbarEl.classList.toggle('is-light', isLight)
+    if (heroEl) {
+      const heroRect = heroEl.getBoundingClientRect()
+      navbarEl.classList.toggle('is-over-hero', heroRect.top <= probeY && heroRect.bottom >= probeY)
+    }
+  }
+  window.addEventListener('scroll', update, { passive: true })
+  window.addEventListener('load', update)
+  update()
+}
+
 // Mobil/planşet hamburger menyusu (yalnız `[data-nav-menu]` olan
 // səhifələrdə, bax MENU_ENABLED_PAGES + navbar.css) - tək, modul-səviyyəli
-// delegated listener (navbar.js hər üç səhifənin main.js-i tərəfindən
-// import olunur, ona görə buraya yazılan kod hər yerdə bir dəfə qoşulur;
+// delegated listener (navbar.js hər səhifənin main.js-i tərəfindən import
+// olunur, ona görə buraya yazılan kod hər yerdə bir dəfə qoşulur;
 // `data-nav-menu` olmayan səhifələrdə düymə display:none qaldığı üçün bu kod
-// orda effektsizdir, həmin səhifələrin öz kodu TOXUNULMUR).
+// orda effektsizdir).
 function closeNavbarMenu(navbarEl) {
   navbarEl.classList.remove('is-menu-open')
   navbarEl.querySelector('.navbar__toggle')?.setAttribute('aria-expanded', 'false')
@@ -173,19 +353,108 @@ document.addEventListener('click', (event) => {
   }
 })
 
+// ---------- Naviqasiya dropdown-ları (Haqqımızda/Alətlər/İcma/Növbəti) ----------
+// Hover (gecikməli bağlanma) + klik (toggle) + Esc + kənara klik + fokusun
+// panel xaricinə çıxması. Hover və klik AYRI vəziyyət kimi izlənir
+// (`is-open` = hover VƏ YA klik; `data-pinned` = klikdən açıq saxlanılıb) -
+// əks halda siçan ilə trigger-ə klikləmək əvvəlcə HƏMİŞƏ öz mouseover-unu
+// atəşləyir (panel artıq `is-open`-dir), klik isə bunu "artıq açıqdır" sayıb
+// dərhal BAĞLAYARDI (yoxlanıb: Playwright-ın click()-i də eyni sıra ilə
+// işləyir). `pinned` olan dropdown mouseleave-dən TƏSİRLƏNMİR - yalnız Esc/
+// kənara klik/fokusun çıxması bağlayır. Mobil enlərdə panel CSS-dən statik/
+// həmişə-açıq göstərilir (bax navbar.css) - bu JS məntiqi orda da işləyir,
+// sadəcə vizual nəticəsi yoxdur (zərərsiz).
+let dropdownCloseTimer = null
+
+function setDropdownOpen(dropdownEl, open) {
+  dropdownEl.classList.toggle('is-open', open)
+  dropdownEl.querySelector('.navbar__link--trigger')?.setAttribute('aria-expanded', String(open))
+}
+
+function closeAllDropdowns() {
+  document.querySelectorAll('[data-dropdown]').forEach((el) => {
+    el.dataset.pinned = 'false'
+    setDropdownOpen(el, false)
+  })
+}
+
+document.addEventListener('mouseover', (event) => {
+  const dropdownEl = event.target.closest('[data-dropdown]')
+  if (!dropdownEl) return
+  clearTimeout(dropdownCloseTimer)
+  document.querySelectorAll('[data-dropdown].is-open').forEach((el) => {
+    if (el !== dropdownEl) {
+      el.dataset.pinned = 'false'
+      setDropdownOpen(el, false)
+    }
+  })
+  setDropdownOpen(dropdownEl, true)
+})
+
+document.addEventListener('mouseout', (event) => {
+  const dropdownEl = event.target.closest('[data-dropdown]')
+  if (!dropdownEl || dropdownEl.contains(event.relatedTarget)) return
+  if (dropdownEl.dataset.pinned === 'true') return
+  dropdownCloseTimer = setTimeout(() => setDropdownOpen(dropdownEl, false), 150)
+})
+
+document.addEventListener('click', (event) => {
+  const trigger = event.target.closest('.navbar__link--trigger')
+  if (trigger) {
+    const dropdownEl = trigger.closest('[data-dropdown]')
+    if (!dropdownEl) return
+    const pin = dropdownEl.dataset.pinned !== 'true'
+    document.querySelectorAll('[data-dropdown]').forEach((el) => {
+      if (el !== dropdownEl) {
+        el.dataset.pinned = 'false'
+        setDropdownOpen(el, false)
+      }
+    })
+    dropdownEl.dataset.pinned = String(pin)
+    setDropdownOpen(dropdownEl, pin)
+    return
+  }
+  if (!event.target.closest('[data-dropdown]')) closeAllDropdowns()
+})
+
 document.addEventListener('keydown', (event) => {
   if (event.key !== 'Escape') return
   const openNavbar = document.querySelector('.navbar.is-menu-open')
+  const openDd = document.querySelector('[data-dropdown].is-open')
+  if (openDd) {
+    openDd.dataset.pinned = 'false'
+    setDropdownOpen(openDd, false)
+    openDd.querySelector('.navbar__link--trigger')?.focus()
+    return
+  }
   if (!openNavbar) return
   closeNavbarMenu(openNavbar)
   openNavbar.querySelector('.navbar__toggle')?.focus()
 })
 
-// EN qarşılığı olmayan səhifədə (bax PAGE_EN_PATH + langSwitchMarkup
-// yuxarıda) "coming soon" tooltip - bitişik `.navbar__lang-soon` span-ına
-// mətni yazır, 2s sonra özü sönür. Timer düymənin üzərindəki DOM node-a
-// bağlıdır (hər nüsxə - masaüstü/menyu - öz taymerini saxlayır), ona görə
-// təkrar klik köhnə taymeri ləğv edib yenisini qurur.
+// Klaviatura ilə Tab edərək panel xaricinə çıxanda (iki tick sonra - əks
+// halda yeni fokuslanan element hələ `document.activeElement`-ə çatmamış
+// yoxlanıla bilər) dropdown-u bağlayır.
+document.addEventListener(
+  'focusout',
+  (event) => {
+    const dropdownEl = event.target.closest('[data-dropdown]')
+    if (!dropdownEl) return
+    requestAnimationFrame(() => {
+      if (!dropdownEl.contains(document.activeElement)) {
+        dropdownEl.dataset.pinned = 'false'
+        setDropdownOpen(dropdownEl, false)
+      }
+    })
+  },
+  true,
+)
+
+// EN/RU qarşılığı olmayan səhifədə (bax PAGE_EN_PATH/PAGE_RU_PATH +
+// langSwitchMarkup yuxarıda) "coming soon" tooltip - bitişik
+// `.navbar__lang-soon` span-ına mətni yazır, 2s sonra özü sönür. Timer
+// düymənin üzərindəki DOM node-a bağlıdır (hər nüsxə öz taymerini saxlayır),
+// ona görə təkrar klik köhnə taymeri ləğv edib yenisini qurur.
 const SOON_VISIBLE_MS = 2000
 
 document.addEventListener('click', (event) => {

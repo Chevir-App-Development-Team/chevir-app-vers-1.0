@@ -30,14 +30,15 @@
 }
 
 /* ---------- Shared quiet-section rhythm ---------- */
-/* Bölmə elementinin ÖZÜNDƏ max-width YOXDUR (əvvəllər var idi - fon bu
-   72rem-lə məhdudlaşırdı, kənarlarda başqa rəngli zolaq qalırdı). Full-bleed
+/* Bölmə elementinin ÖZÜNDƏ max-width YOXDUR (əvvəllər var idi - fon bunun
+   eni ilə məhdudlaşırdı, kənarlarda başqa rəngli zolaq qalırdı). Full-bleed
    fon: bölmə tam eni tutur, məzmun isə üfüqi padding-lə mərkəzləşir.
-   `calc(sabit-padding + max(0px, (100% - 72rem) / 2))` - əvvəlki nəticəni
-   DƏQİQ təkrarlayır: 72rem-dən enli ekranda əlavə mərkəzləşdirmə boşluğu
-   sabit padding-in ÜSTÜNƏ gəlir (məzmun effektiv eni dəyişmir), dar ekranda
-   əlavə hissə mənfi olacağı üçün max(0px,...) onu sıfırlayır, yalnız sabit
-   padding qalır - əvvəlki responsiv davranış eynilə saxlanılır. 100vw YOX:
+   `var(--page-pad-x)` (base.css) - TƏK mənbə, navbar.css və pipeline.css
+   eyni dəyəri işlədir ki, 1440px-dən yuxarı bölmə məzmunu naviqasiyanın
+   loqo/CTA xətti ilə düz xətdə qalsın. 96rem-dən enli ekranda əlavə
+   mərkəzləşdirmə boşluğu sabit padding-in ÜSTÜNƏ gəlir (məzmun effektiv eni
+   dəyişmir), dar ekranda əlavə hissə mənfi olacağı üçün max(0px,...) onu
+   sıfırlayır, yalnız sabit padding qalır. 100vw YOX:
    100vw şaquli scroll zolağının enini daxil edir və üfüqi scroll yaradır
    (bax content.js setupFullBleedBackgrounds şərhi - eyni tələ). `%` isə
    valideynin content-box enindən (scroll zolağı artıq çıxılmış) hesablanır,
@@ -51,7 +52,7 @@
 .problem,
 .results {
   padding: clamp(3rem, 7vw, 5.5rem)
-    calc(clamp(1.25rem, 5vw, 4rem) + max(0px, (100% - 72rem) / 2));
+    var(--page-pad-x);
   padding-top: max(clamp(3rem, 7vw, 5.5rem), var(--navbar-h));
 }
 
@@ -61,20 +62,20 @@
 .usecases,
 .team {
   padding: clamp(2.25rem, 5.5vw, 4rem)
-    calc(clamp(1.25rem, 5vw, 4rem) + max(0px, (100% - 72rem) / 2));
+    var(--page-pad-x);
   padding-top: max(clamp(2.25rem, 5.5vw, 4rem), var(--navbar-h));
 }
 
 .roadmap {
   padding: clamp(2.75rem, 6vw, 4.5rem)
-    calc(clamp(1.25rem, 5vw, 4rem) + max(0px, (100% - 72rem) / 2));
+    var(--page-pad-x);
   padding-top: max(clamp(2.75rem, 6vw, 4.5rem), var(--navbar-h));
 }
 
 /* Sakit bölmə - Arxamızda nə dayanır: az padding, dar sütun. */
 .trust {
   padding: clamp(2rem, 4.5vw, 3.25rem)
-    calc(clamp(1.25rem, 5vw, 4rem) + max(0px, (100% - 72rem) / 2));
+    var(--page-pad-x);
   padding-top: max(clamp(2rem, 4.5vw, 3.25rem), var(--navbar-h));
 }
 
@@ -336,7 +337,7 @@
 .values {
   background: var(--midnight);
   color: var(--ink-on-dark);
-  padding: clamp(4.5rem, 12vw, 9rem) clamp(1.25rem, 5vw, 4rem);
+  padding: clamp(4.5rem, 12vw, 9rem) var(--page-pad-x);
   padding-top: max(clamp(4.5rem, 12vw, 9rem), var(--navbar-h));
   text-align: center;
 }
@@ -770,7 +771,7 @@
   overflow: hidden;
   background: var(--midnight);
   color: var(--ink-on-dark);
-  padding: clamp(4.5rem, 11vw, 8rem) clamp(1.25rem, 5vw, 4rem) clamp(1.5rem, 4vw, 2.5rem);
+  padding: clamp(4.5rem, 11vw, 8rem) var(--page-pad-x) clamp(1.5rem, 4vw, 2.5rem);
   padding-top: max(clamp(4.5rem, 11vw, 8rem), var(--navbar-h));
   text-align: center;
   scroll-margin-top: var(--navbar-h);

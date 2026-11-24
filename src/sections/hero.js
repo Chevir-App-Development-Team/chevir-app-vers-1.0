@@ -1,7 +1,7 @@
 import { prefersReducedMotion } from '../lib/gsapSetup.js'
 import { t } from '../lib/i18n.js'
 import { buildBrandLogoMarkupBlue, BRAND_LOGO_VIEWBOX } from '../lib/brandLogo.js'
-import { navbarMarkup as buildNavbarMarkup } from './navbar.js'
+import { navbarMarkup as buildNavbarMarkup, initNavbarSectionMode } from './navbar.js'
 
 const BASE = import.meta.env.BASE_URL
 
@@ -134,29 +134,12 @@ export function setupHero() {
   initHandVisual()
 }
 
-// Naviqasiyanın probe nöqtəsi (öz hündürlüyünün ortası) hər hansı açıq
-// bölmənin canlı sərhədləri içindədirsə .is-light əlavə olunur. offsetTop
-// YOX, hər dəfə TƏZƏDƏN oxunan getBoundingClientRect() işlədilir - pin
-// olunan bölmələr (pipeline__media) səhifəyə pin-spacer hündürlüyü əlavə
-// edir, statik/keşlənmiş dəyər həmin əlavədən sonra köhnəlmiş qalardı.
-//
-// `.is-over-hero` ayrıca izlənir - hero digər açıq bölmələrdən FƏRQLİ
-// olaraq CTA düyməsinin rəngini TƏRS ETMİR (gradient/ağ mətn olaraq qalır,
-// bax navbar.css `.is-light.is-over-hero .navbar__cta`) - yalnız loqo/mətn
-// rəngi digər açıq bölmələrlə eyni qaydaya tabedir.
-function updateNavbarMode(navbarEl, lightSections, heroEl) {
-  const probeY = navbarEl.getBoundingClientRect().height / 2
-  const isLight = lightSections.some((section) => {
-    const rect = section.getBoundingClientRect()
-    return rect.top <= probeY && rect.bottom >= probeY
-  })
-  navbarEl.classList.toggle('is-light', isLight)
-  if (heroEl) {
-    const heroRect = heroEl.getBoundingClientRect()
-    navbarEl.classList.toggle('is-over-hero', heroRect.top <= probeY && heroRect.bottom >= probeY)
-  }
-}
-
+// Naviqasiyanın tünd/açıq keçidi (`.is-light`, probe nöqtəsi + scroll-wiring)
+// indi `initNavbarSectionMode` kimi navbar.js-də YAŞAYIR (haqqımızda/komanda
+// səhifələri də eyni funksiyaya öz seçiciləri ilə ehtiyac duyur) - bu funksiya
+// yalnız nazik bir wrapper-dir, home-un DAVRANIŞI DƏYİŞMƏDƏN qalır (əvvəlki
+// `updateNavbarMode` məntiqi dəyişmədən köçürülüb, bax navbar.js şərhi
+// `getBoundingClientRect()`/ScrollTrigger qeydləri üçün).
 export function initNavbar() {
   const navbarEl = document.querySelector('[data-navbar]')
   if (!navbarEl) return
@@ -167,30 +150,5 @@ export function initNavbar() {
   window.addEventListener('scroll', toggleScrolledBg, { passive: true })
   toggleScrolledBg()
 
-  // Tünd/açıq rejim: sərt-kodlanmış bölmə ritmi (bax content.css) OS
-  // temasından asılı olmadığı üçün naviqasiya da yalnız scroll mövqeyinə
-  // görə qərar verir. GSAP ScrollTrigger-in ÖZ trigger/onUpdate mexanizmi
-  // QƏSDƏN İŞLƏDİLMİR (əvvəlcə sınanıb, iki ayrı problem tapılıb):
-  // (1) `trigger: document.documentElement` ilə bütöv-sənəd trigger-i
-  //     initPipeline()/initLoop()-dan ƏVVƏL yaradılır (main.js-dəki sıra),
-  //     ona görə `end:'bottom bottom'` pin-spacer-lər hələ əlavə OLUNMAMIŞ
-  //     hündürlüyə görə hesablanır - scroll bu köhnəlmiş sərhədi keçəndən
-  //     sonra progress 1-də "donur", bir daha yenilənmir (is-light "results"-
-  //     dan sonra əbədi yapışıb qalırdı).
-  // (2) Buna əvəz ediləni sınadıqda: `ScrollTrigger.addEventListener('update', ...)`
-  //     - bu VERSIYADA (node_modules/gsap/ScrollTrigger.js yoxlanılıb) "update"
-  //     adlı statik hadisə ÜMUMİYYƏTLƏ MÖVCUD DEYİL (yalnız refresh/scrollStart/
-  //     scrollEnd/matchMedia/revert/kill) - callback heç vaxt çağırılmır.
-  // Həll: `toggleScrolledBg`-in yuxarıda artıq işlətdiyi, sübut olunmuş adi
-  // native "scroll" hadisəsi - `getBoundingClientRect()` canlı oxunduğu üçün
-  // pin-spacer hündürlüyü nə vaxt əlavə olunursa olsun avtomatik düzgündür,
-  // heç bir trigger sərhədi ilə bağlı olmur.
-  const lightSections = Array.from(document.querySelectorAll(LIGHT_SECTION_SELECTOR))
-  const heroEl = document.querySelector('.hero')
-  if (lightSections.length) {
-    const update = () => updateNavbarMode(navbarEl, lightSections, heroEl)
-    window.addEventListener('scroll', update, { passive: true })
-    window.addEventListener('load', update)
-    update()
-  }
+  initNavbarSectionMode(navbarEl, { lightSelector: LIGHT_SECTION_SELECTOR, heroSelector: '.hero' })
 }

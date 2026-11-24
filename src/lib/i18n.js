@@ -1,12 +1,16 @@
 import azCommon from '../i18n/az/common.json'
 import azHome from '../i18n/az/home.json'
+import azHaqqimizda from '../i18n/az/haqqimizda.json'
+import azKomanda from '../i18n/az/komanda.json'
 import enCommon from '../i18n/en/common.json'
 import enHome from '../i18n/en/home.json'
+import enHaqqimizda from '../i18n/en/haqqimizda.json'
+import enKomanda from '../i18n/en/komanda.json'
 import { NAMESPACES_BY_PAGE } from '../i18n/pages.config.js'
 
 const NAMESPACE_FILES = {
-  az: { common: azCommon, home: azHome },
-  en: { common: enCommon, home: enHome },
+  az: { common: azCommon, home: azHome, haqqimizda: azHaqqimizda, komanda: azKomanda },
+  en: { common: enCommon, home: enHome, haqqimizda: enHaqqimizda, komanda: enKomanda },
 }
 
 function buildDict(lang, namespaces) {
@@ -25,7 +29,11 @@ function buildDict(lang, namespaces) {
 // sinxron oxumaq təhlükəsizdir (DOMContentLoaded gözləmək lazım deyil).
 export const currentLang = document.documentElement.lang === 'en' ? 'en' : 'az'
 
-const dict = buildDict(currentLang, NAMESPACES_BY_PAGE.home)
+// `<html data-page>` statik HTML-də artıq doğru qoyulub (bax pages.config.js
+// şərhi) - tercume/nsosyal kimi öz namespace-i olmayan səhifələr yalnız
+// "common"u yükləyir (naviqasiya/footer mətni kifayətdir).
+const currentPage = document.documentElement.dataset.page || 'home'
+const dict = buildDict(currentLang, NAMESPACES_BY_PAGE[currentPage] || ['common'])
 
 export function t(key) {
   if (!(key in dict)) {

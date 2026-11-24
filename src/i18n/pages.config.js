@@ -10,9 +10,15 @@ export const SITE_URL = 'https://chevirapp.com'
 export const DEFAULT_LOCALE = 'az'
 
 // page-açarı → həmin səhifənin istifadə etdiyi i18n JSON fayllarının adları
-// (src/i18n/<lang>/<namespace>.json). Hələlik yalnız "home" aktivdir.
+// (src/i18n/<lang>/<namespace>.json). "common" bütün səhifələrdə lazımdır
+// (navbar/footer mətni) - ona görə hər sətirdə var. Hansı page açarının
+// işlədiləcəyini <html data-page> atributu müəyyən edir (bax lib/i18n.js).
 export const NAMESPACES_BY_PAGE = {
   home: ['common', 'home'],
+  tercume: ['common'],
+  nsosyal: ['common'],
+  haqqimizda: ['common', 'home', 'haqqimizda'],
+  komanda: ['common', 'komanda'],
 }
 
 // HTML giriş nöqtəsi (layihə kökündən nisbi yol, vite.config.js-dəki
@@ -20,4 +26,6 @@ export const NAMESPACES_BY_PAGE = {
 export const HTML_ENTRIES = {
   'index.html': { page: 'home', lang: 'az', path: '/' },
   'en/index.html': { page: 'home', lang: 'en', path: '/en/' },
+  'haqqimizda/index.html': { page: 'haqqimizda', lang: 'az', path: '/haqqimizda/' },
+  'komanda/index.html': { page: 'komanda', lang: 'az', path: '/komanda/' },
 }
