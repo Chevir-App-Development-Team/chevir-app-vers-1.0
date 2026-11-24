@@ -6,8 +6,11 @@
   D:/chevir/venv/Scripts/python ml/nonmanual.py train --out D:/chevir/eval/nonmanual [--neutral rest] [--groups head,upper]
   D:/chevir/venv/Scripts/python ml/nonmanual.py fit --lam 0.001,0.003,0.01,0.03,0.1 --run D:/chevir/eval/nonmanual/final
   cp D:/chevir/eval/nonmanual/final/nonmanual.json public/tercume/assets/
+  D:/chevir/venv/Scripts/python ml/nonmanual.py fit2 --lam 0.01,0.03,0.1 --run D:/chevir/eval/nonmanual/e40/final       --det2 <e29_v5_slovo + LM detections_test.csv> --jd-det2 D:/chevir/eval/e29_final_ctc_slovo_hold_dec/sentences.json
   D:/chevir/venv/Scripts/python ml/nonmanual.py fixture      # ml/fixtures/nonmanual_v<N> (tools/verify_nonmanual.mjs)
 
+fit2 (E40): yn başlığı 34 iştirakçıda, adama uyğun offset (əvvəlki cümlələrin medianı) və birləşdirici (üz + sual
+  sözü + 2-ci şəxs əvəzliyi), JestDili.az-ın öyrənmə yarısı da birləşdiricidə; neg başlığı E31-inki.
 train: λ, neytral və əlamət qrupları üzrə cədvəl (logistik reqressiya, val / test / JestDili.az). fit: son model
   (bəli/xeyr sualı və inkar başlıqları, hədlər val-da) → <run>/nonmanual.json + report.json.
 cache: AzSLD-nin ön kamerasının (Cam2) bütün cümlə yazıları və JestDili.az-ın 500 cümləsi → kadr əlamətləri (30 fps),
@@ -247,11 +250,25 @@ def train(args):
 # Cümlə modelinin sual sözləri (manual kanal): belə işarə tanınıbsa cümlə sualdır (wh), üz bəli/xeyr sualını verir
 WH_LABELS = ['HANSI', 'HARA', 'HARDA', 'KİM', 'KİM?', 'NECƏ', 'NECƏYƏDİR', 'NEÇƏ', 'NƏ VAXT', 'NƏ ZAMAN', 'NƏDİR',
              'NİYƏ', 'NƏ']
-P2_LABELS = {'SİZ', 'SƏN'}
+# 2-ci şəxs əvəzliyi (E40): AzSLD-də bəli/xeyr suallarının 68 %-ində, nəqli cümlələrin 5 %-ində; JestDili.az-da 60 / 5 %
+P2_LABELS = ['SİZ', 'SƏN', 'SİZİN', 'SƏNİN', 'SİZƏ', 'SƏNƏ']
+
+
+def _up(w):
+    """Azərbaycan böyük hərfi (Python-un upper()-i i → I edir, İ yox; annotasiyanın qlosları kiçik hərflidir)."""
+    return str(w).replace('i', 'İ').replace('ı', 'I').upper()
+
+
+def _norm(w):
+    return _up(str(w).split('/')[0]).rstrip('?')
 
 
 def _wh(words):
-    return any(w.upper().rstrip('?') in {x.rstrip('?') for x in WH_LABELS} for w in words)
+    return any(_norm(w) in {x.rstrip('?') for x in WH_LABELS} for w in words)
+
+
+def _p2(words):
+    return any(_norm(w) in set(P2_LABELS) for w in words)
 
 
 def fit(args):
@@ -397,6 +414,209 @@ def predict(model: dict, raw: dict, aspect: float, fps: float = NM.FPS):
     return out
 
 
+# ---------------------------------------------------------------- E40: adama uyğun hədd + işarələrlə birləşdirici
+
+def person_offset(hist, m0, k0):
+    """Adamın əvvəlki cümlələrinin (üz görünən) yn logitlərinin medianı, populyasiyanın medianı m0 ilə k0 cümləlik
+    çəkidə qarışıq: (k0·m0 + n·median) / (k0 + n). Cümlə yoxdursa m0."""
+    n = len(hist)
+    return float(m0) if n == 0 else float((k0 * m0 + n * np.median(hist)) / (k0 + n))
+
+
+def _qdesign(z, seen, wh, p2):
+    """Birləşdiricinin girişi: [üz (adama görə, görünmürsə 0), üz görünür, sual sözü, 2-ci şəxs, üz × 2-ci şəxs]."""
+    zf = np.where(seen, z, 0.0)
+    return np.stack([zf, np.asarray(seen, float), np.asarray(wh, float), np.asarray(p2, float), zf * p2], -1)
+
+
+def question_score(q, z, seen, wh, p2):
+    return float(_qdesign(np.float64(z), bool(seen), bool(wh), bool(p2)) @ np.asarray(q['w'], np.float64) + q['b'])
+
+
+def marks(model, labels, p, offset=None):
+    """nonmanual.js marks() ilə eyni. model['question'] (E40) varsa: sual sözü → 'wh'; yoxsa birləşdiricinin balı
+    ≥ t → 'yn' (üzün logiti adamın offset-i ilə); yoxdursa E31-in qaydası (yn ≥ hədd)."""
+    wh, p2 = _wh(labels), _p2(labels)
+    q = model.get('question')
+    seen = p is not None and p.get('yn') is not None
+    if q:
+        off = q['m0'] if offset is None else offset
+        yn = question_score(q, p['z_yn'] - off if seen else 0.0, seen, wh, p2) >= q['t']
+    else:
+        yn = seen and p['yn'] >= model['heads']['yn']['t']
+    neg = p is not None and p.get('neg') is not None and p['neg'] >= model['heads']['neg']['t']
+    return {'question': 'wh' if wh else ('yn' if yn else None), 'neg': bool(neg)}
+
+
+def _online(z, person, seen, order, m0, k0):
+    """Canlı sessiya kimi: hər cümlənin offset-i adamın əvvəlki (üz görünən) cümlələrindən. → offset-lər."""
+    off = np.full(len(z), np.nan)
+    for p in np.unique(person):
+        idx = np.flatnonzero(person == p)
+        idx = idx[np.argsort(order[idx], kind='mergesort')]
+        hist = []
+        for i in idx:
+            off[i] = person_offset(hist, m0, k0)
+            if seen[i]:
+                hist.append(z[i])
+    return off
+
+
+def fit2(args):
+    """E40. yn başlığı 34 iştirakçıda (train + val), λ 6 iştirakçı qrupunun fold-dan kənar AUC-u ilə; adama uyğun
+    offset (k0); birləşdirici [üz, üz var, sual sözü, 2-ci şəxs, üz × 2-ci şəxs] AzSLD-nin fold-dan kənar balları
+    (annotasiyanın işarələri) + JestDili.az-ın öyrənmə yarısı (cümlə modelinin öyrəndiyi 254 cümlə, qlosları; çəki
+    --wjd) üzərində, hədd ikisinin F1-lərinin ortası ilə. neg başlığı E31-inki qalır (--model-dən). Test
+    iştirakçıları və JestDili.az-ın held-out yarısı (246) yalnız ölçülür."""
+    import pandas as pd
+    ids, X, up = load(args.out, 'azsld')
+    lab = pd.read_csv(os.path.join(args.out, 'azsld_labels.csv'), dtype={'folder': str}).set_index('id').loc[ids]
+    sp = pd.read_csv(ROOT / 'splits' / 'sentences_split.csv').set_index('rec_id').loc[ids]
+    jids, JX, Jup = load(args.out, 'jestdili')
+    jl = pd.read_csv(os.path.join(args.out, 'jestdili_labels.csv'), dtype=str, keep_default_na=False).set_index('id').loc[jids]
+    with open(args.jd_glosses, encoding='utf-8') as f:
+        jg = json.load(f)
+    jhold = np.isin(jids, jg['holdout'])
+    F = clip_matrix(X, up, 'rest', None)
+    JF = clip_matrix(JX, Jup, 'rest', None)
+    face, jface = F[:, -1] >= args.min_face, JF[:, -1] >= args.min_face
+    split, signer = lab.split.values, lab.signer.values
+    yq = lab.question.astype(str).values
+    keep, y = yq != 'amb', yq == '1'
+    qt = lab.qtype.fillna('').values
+    gl = [g.replace('?', ' ').split() for g in sp.glosses.fillna('')]
+    a_wh, a_p2 = np.array([_wh(g) for g in gl]), np.array([_p2(g) for g in gl])
+    jy, jkeep, jqt = jl.question.values == '1', jl.question.values != 'amb', jl.qtype.values
+    j_wh = np.array([_wh(jg['glosses'].get(i, [])) for i in jids])
+    j_p2 = np.array([_p2(jg['glosses'].get(i, [])) for i in jids])
+    nt = (split != 'test') & keep
+    yn_ok = keep & face & ~(y & (qt == 'wh'))
+    signers = sorted(set(signer[split != 'test']))
+    perm = np.random.default_rng(40).permutation(len(signers))
+    fold_of = {signers[i]: k % 6 for k, i in enumerate(perm)}
+    fold = np.array([fold_of.get(s, -1) for s in signer])
+
+    def fit_yn(m, lam):
+        mu, sd = F[m].mean(0), F[m].std(0) + 1e-6
+        yy = y[m].astype(float)
+        c, b = logreg((F[m] - mu) / sd, yy, balanced(yy), lam)
+        return c / sd, b - (c * mu / sd).sum()
+
+    best = None
+    for lam in [float(v) for v in args.lam.split(',')]:
+        z_oof = np.full(len(F), np.nan)
+        for k in range(6):
+            c, b = fit_yn(yn_ok & (split != 'test') & (fold != k), lam)
+            z_oof[fold == k] = F[fold == k] @ c + b
+        a = auc(y[nt & yn_ok], z_oof[nt & yn_ok])
+        print(f'yn lam {lam:g}: OOF AUC {a:.4f} (34 signers)', flush=True)
+        if best is None or a > best[0]:
+            best = (a, lam, z_oof)
+    oof_auc, lam, z_oof = best
+    coef, bias = fit_yn(yn_ok & (split != 'test'), lam)
+    z = np.where(split == 'test', F @ coef + bias, z_oof)
+    jz = JF @ coef + bias
+    m0 = float(np.median(z_oof[nt & face]))
+    when = np.array([i.split('/', 1)[1] for i in ids])
+    off = _online(z, signer, face, when, m0, args.k0)
+    jorders = [np.random.default_rng(s).permutation(len(jids)).astype(float) for s in range(10)]
+    joffs = []
+    for o in jorders:
+        jo = np.full(len(jids), np.nan)
+        for half in (jhold, ~jhold):                       # iki yarı — iki ayrı sessiya
+            jo[half] = _online(jz[half], np.zeros(half.sum()), jface[half], o[half], m0, args.k0)
+        joffs.append(jo)
+
+    # birləşdirici
+    jtr = ~jhold & jkeep
+    Da = _qdesign(z[nt] - off[nt], face[nt], a_wh[nt], a_p2[nt])
+    Dj = _qdesign(jz[jtr] - joffs[0][jtr], jface[jtr], j_wh[jtr], j_p2[jtr])
+    ya, yj = y[nt].astype(float), jy[jtr].astype(float)
+    wa, wj = balanced(ya), balanced(yj) * args.wjd * len(ya) / len(yj)
+    cq, bq = logreg(np.vstack([Da, Dj]), np.concatenate([ya, yj]), np.concatenate([wa, wj]), 1e-3)
+    sa, sj = Da @ cq + bq, Dj @ cq + bq
+    tq, bf = 0.0, -1
+    for t in np.linspace(-4, 4, 161):
+        f = (binary(y[nt], (a_wh[nt] | (sa >= t)).astype(float), 0.5)['f1'] +
+             binary(jy[jtr], (j_wh[jtr] | (sj >= t)).astype(float), 0.5)['f1']) / 2
+        if f > bf:
+            bf, tq = f, float(t)
+    q = {'kind': 'comb', 'm0': round(m0, 6), 'k0': args.k0, 'w': [round(float(v), 6) for v in cq], 'b': round(float(bq), 6),
+         't': round(tq, 4), 'inputs': ['z_yn - offset (0 without a face)', 'face seen', 'wh sign', '2nd person sign',
+                                       'z * 2nd person'], 'p2_labels': P2_LABELS}
+    # E31-in qaydası (üz ≥ hədd) ehtiyat kimi: modelin ehtimal həddi fold-dan kənar balda
+    s_prob = 1 / (1 + np.exp(-z))
+    t_rule, fr_ = 0.5, -1
+    for c in np.unique(np.round(s_prob[nt & face], 3)):
+        f = binary(y[nt], (a_wh[nt] | (face[nt] & (s_prob[nt] >= c))).astype(float), 0.5)['f1']
+        if f > fr_:
+            fr_, t_rule = f, float(c)
+    with open(args.model, encoding='utf-8') as f:
+        old = json.load(f)
+    model = {**old, 'heads': {'yn': {'coef': [round(float(v), 7) for v in coef], 'bias': round(float(bias), 7),
+                                     't': round(t_rule, 4)},
+                              'neg': old['heads']['neg']},
+             'question': q, 'p2_labels': P2_LABELS,
+             'trained_on': 'yn: AzSLD train + val signers (34), question: + JestDili.az non-held-out half, E40; '
+                           'neg: AzSLD train signers, E31'}
+
+    # ölçmə: tanınan işarələr (AzSLD test — v5 protokolu, JestDili.az — held-out yarı)
+    report = {'yn': {'lam': lam, 'oof_auc_yn': oof_auc, 'm0': m0, 'k0': args.k0, 'n_train': int((yn_ok & (split != 'test')).sum())},
+              'question': {**q, 'sel_f1': bf}}
+    te_yn = yn_ok & (split == 'test')
+    report['yn']['test_auc_yn'] = auc(y[te_yn], z[te_yn])
+    jyn = jkeep & jface & ~(jy & (jqt == 'wh'))
+    report['yn']['jd_auc_yn'] = auc(jy[jyn], jz[jyn])
+    report['yn']['jd_heldout_auc_yn'] = auc(jy[jyn & jhold], jz[jyn & jhold])
+
+    def decide(wh, p2, zc, seen):
+        return wh | ((_qdesign(zc, seen, wh, p2) @ cq + bq) >= tq)
+
+    for name, path in (('v5_ctc', args.det), ('v5_slovo_lm', args.det2)):
+        if not path or not os.path.exists(path):
+            continue
+        det = {}
+        with open(path, encoding='utf-8') as f:
+            for r in csv.DictReader(f):
+                det.setdefault(r['rec_id'], []).append(r['word'])
+        r_wh = np.array([_wh(det.get(i, [])) for i in ids])
+        r_p2 = np.array([_p2(det.get(i, [])) for i in ids])
+        m = keep & (split == 'test') & np.isin(ids, list(det))
+        p = decide(r_wh, r_p2, z - off, face)
+        report[f'test_{name}'] = {**binary(y[m], p[m].astype(float), 0.5), 'n': int(m.sum()), 'q': int(y[m].sum()),
+                                  'statement_false_alarm': float(p[m & ~y].mean()),
+                                  'yn_recall': float(p[m & y & (qt == 'yn')].mean()),
+                                  'wh_recall': float(p[m & y & (qt == 'wh')].mean())}
+    for name, path in (('hold', args.jd_det), ('hold_dec', args.jd_det2)):
+        if not path or not os.path.exists(path):
+            continue
+        with open(path, encoding='utf-8') as f:
+            sj = {r['id']: r['signs'] for r in json.load(f)}
+        r_wh = np.array([_wh(sj.get(i, [])) for i in jids])
+        r_p2 = np.array([_p2(sj.get(i, [])) for i in jids])
+        m = np.isin(jids, list(sj)) & jkeep
+        rs = [binary(jy[m], decide(r_wh, r_p2, jz - jo, jface)[m].astype(float), 0.5) for jo in joffs]
+        report[f'jd_{name}'] = {k: float(np.mean([r[k] for r in rs])) for k in rs[0]}
+        report[f'jd_{name}']['n'], report[f'jd_{name}']['q'] = int(m.sum()), int(jy[m].sum())
+        report[f'jd_{name}']['statement_false_alarm'] = float(np.mean(
+            [decide(r_wh, r_p2, jz - jo, jface)[m & ~jy].mean() for jo in joffs]))
+    os.makedirs(args.run, exist_ok=True)
+    with open(os.path.join(args.run, 'nonmanual.json'), 'w', encoding='utf-8') as f:
+        json.dump(model, f, ensure_ascii=False, separators=(',', ':'))
+    with open(os.path.join(args.run, 'report.json'), 'w', encoding='utf-8') as f:
+        json.dump(report, f, indent=1, default=float)
+    # tools/eval_nonmanual_text.mjs üçün: hər yazı (train+val fold-dan kənar, test 34 iştirakçının modeli)
+    neg_c = np.asarray(old['heads']['neg']['coef'])
+    s_neg = 1 / (1 + np.exp(-(F @ neg_c + old['heads']['neg']['bias'])))
+    with open(os.path.join(args.run, 'face_azsld.csv'), 'w', encoding='utf-8', newline='') as f:
+        w = csv.writer(f)
+        w.writerow(['rec_id', 'folder', 'split', 'yn', 'neg', 'z_yn', 'offset'])
+        for i, rid in enumerate(ids):
+            w.writerow([rid, lab.folder.iloc[i], split[i], f'{s_prob[i]:.5f}' if face[i] else '',
+                        f'{s_neg[i]:.5f}' if face[i] else '', f'{z[i]:.5f}', f'{off[i]:.5f}'])
+    print(json.dumps(report, indent=1, default=lambda v: round(float(v), 4)))
+
+
 def _synthetic(T, rng, template, template_blend, kind):
     """Sintetik iştirakçı (real adamın verisi yoxdur): üz — AzSLD train kadrlarının orta forması (çoxlu adamın
     ortası), başın dönməsi, əyilməsi, yerdəyişməsi; blendshape-lər ortalarının ətrafında hamar təsadüfi (onların orta
@@ -492,6 +712,26 @@ def fixture(args):
     meta = {'nm_version': NM.NM_VERSION, 'frame_names': NM.FRAME_NAMES, 'stats': NM.STATS,
             'tolerance': 2e-4, 'p_tolerance': 1e-4, 'cases': cases,
             'note': 'synthetic, seeded (face shape = mean of many AzSLD train frames, no real person); ml/nonmanual.py fixture'}
+    if model.get('question'):
+        # E40: bir adamın cümlə ardıcıllığı — offset (əvvəlki cümlələrin medianı) və birləşdiricinin qərarı
+        q = model['question']
+        vocab = [['SİZ', 'QƏLƏM', 'VAR'], ['MƏN', 'ÇAY', 'İÇMƏK'], ['SƏN', 'AD', 'NƏDİR'], ['sən', 'getmək'],
+                 ['KÖMƏK/YARDİM', 'SƏN'], ['MƏN', 'EV'], ['siz', 'bilmək'], ['HARA', 'GETMƏK']]
+        srng = np.random.default_rng(40)
+        hist, steps = [], []
+        for _ in range(30):
+            labels = vocab[int(srng.integers(len(vocab)))]
+            seen = bool(srng.random() > 0.2)
+            z = float(srng.normal(q['m0'] + 0.5, 1.6))
+            p = {'yn': float(1 / (1 + np.exp(-z))) if seen else None, 'z_yn': z, 'neg': None}
+            o = person_offset(hist, q['m0'], q['k0'])
+            m = marks(model, labels, p, o)
+            steps.append({'labels': labels, 'p': p, 'offset': o,
+                          'score': question_score(q, z - o if seen else 0.0, seen, _wh(labels), _p2(labels)),
+                          'question': m['question']})
+            if seen:
+                hist.append(z)
+        meta['session'] = steps
     path = os.path.join(ROOT, 'fixtures', f'nonmanual_v{NM.NM_VERSION}')
     with open(path + '.json', 'w', encoding='utf-8') as f:
         json.dump(meta, f, ensure_ascii=False, indent=0)
@@ -502,11 +742,16 @@ def fixture(args):
 
 if __name__ == '__main__':
     ap = argparse.ArgumentParser()
-    ap.add_argument('cmd', choices=['cache', 'train', 'fit', 'fixture'])
+    ap.add_argument('cmd', choices=['cache', 'train', 'fit', 'fit2', 'fixture'])
     ap.add_argument('--run', default='D:/chevir/eval/nonmanual/final')
     ap.add_argument('--model', default='public/tercume/assets/nonmanual.json')
     ap.add_argument('--det', default='D:/chevir/runs/v5_ctc/cont/seq_splice_ctc/detections_test.csv')
     ap.add_argument('--jd-det', default='D:/chevir/eval/final_ctc_hold/sentences.json')
+    ap.add_argument('--det2', default='', help='fit2: AzSLD test, quraşdırılmış reseptin əkizi (e29_v5_slovo + LM)')
+    ap.add_argument('--jd-det2', default='', help='fit2: JestDili.az held-out, e29_final_ctc_slovo_hold_dec')
+    ap.add_argument('--jd-glosses', default='D:/chevir/kaggle/jestdili_ctc_r4/jestdili_sentence_glosses_r4.json')
+    ap.add_argument('--k0', type=float, default=10, help='fit2: adamın medianının prioru (cümlə sayı)')
+    ap.add_argument('--wjd', type=float, default=0.3, help='fit2: JestDili.az öyrənmə yarısının birləşdiricidə payı')
     ap.add_argument('--kaggle', default='D:/chevir/kaggle')
     ap.add_argument('--landmarks', default='D:/chevir/landmarks')
     ap.add_argument('--out', default='D:/chevir/eval/nonmanual')
@@ -516,4 +761,4 @@ if __name__ == '__main__':
     ap.add_argument('--lam', default='0.0001,0.001,0.01,0.1')
     ap.add_argument('--min-face', type=float, default=0.5)
     a = ap.parse_args()
-    {'cache': cache, 'train': train, 'fit': fit, 'fixture': fixture}[a.cmd](a)
+    {'cache': cache, 'train': train, 'fit': fit, 'fit2': fit2, 'fixture': fixture}[a.cmd](a)

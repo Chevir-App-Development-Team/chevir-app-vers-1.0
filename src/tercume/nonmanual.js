@@ -11,6 +11,8 @@
  * 3. Cümlə (clipFeatures): əllərin qalxdığı aralıqda orta, std, maks, min, son və ilk üçdə bir, başın hərəkəti.
  * 4. Başlıqlar: logistik reqressiya — yn (bəli/xeyr sualı), neg (inkar). Sual sözü olan sual (NƏ, HARA…) əllə
  *    göstərilir, onu tanınan işarələr verir (marks()).
+ * 5. E40: yn logiti adamın öz əvvəlki cümlələrinə görə sürüşdürülür (personOffset — medianı, populyasiyanın medianı
+ *    ilə qarışıq) və tanınan işarələrlə birləşdirilir (model.question: üz, sual sözü, 2-ci şəxs əvəzliyi SƏN / SİZ).
  */
 import { FACE_IDX, POSE_IDX } from './features.js';
 
@@ -190,13 +192,19 @@ export function clipFeatures(x, up, base) {
 
 /** Bir başlığın ehtimalı (standartlaşdırma çəkilərə qatlanıb). */
 export function head(h, f) {
+  return 1 / (1 + Math.exp(-logit(h, f)));
+}
+
+/** Bir başlığın logiti (z). */
+export function logit(h, f) {
   let z = h.bias;
   for (let i = 0; i < f.length; i++) z += h.coef[i] * f[i];
-  return 1 / (1 + Math.exp(-z));
+  return z;
 }
 
 /**
- * Bir klip → { yn, neg, face_rate } (üz min_face-dən az görünürsə yn, neg null). fps — klipin kadr tezliyi.
+ * Bir klip → { yn, neg, face_rate, z_yn, z_neg } (üz min_face-dən az görünürsə yn, neg null; logitlər həmişə).
+ * fps — klipin kadr tezliyi.
  * @param {object} model nonmanual.json
  */
 export function predict(model, raw, aspect, fps = FPS) {
@@ -205,50 +213,110 @@ export function predict(model, raw, aspect, fps = FPS) {
   const f = clipFeatures(x, up, neutral(x, up, model.neutral, model.min_rest));
   const faceRate = f[N_CLIP - 1], seen = faceRate >= model.min_face;
   const out = { face_rate: faceRate };
-  for (const [k, h] of Object.entries(model.heads)) out[k] = seen ? head(h, f) : null;
+  for (const [k, h] of Object.entries(model.heads)) {
+    const z = logit(h, f);
+    out[k] = seen ? 1 / (1 + Math.exp(-z)) : null;
+    out[`z_${k}`] = z;
+  }
   return out;
+}
+
+const norm = (l) => String(l).split('/')[0].toLocaleUpperCase('az').replace(/\?$/, '');
+
+/** Tanınan işarələrdə sual sözü (model.wh_labels) və 2-ci şəxs əvəzliyi (model.p2_labels) varmı. */
+export function cues(model, labels) {
+  const wh = new Set(model.wh_labels.map((l) => l.replace(/\?$/, '')));
+  const p2 = new Set(model.p2_labels ?? []);
+  const ls = labels.map(norm);
+  return { wh: ls.some((l) => wh.has(l)), p2: ls.some((l) => p2.has(l)) };
+}
+
+/** numpy.median kimi (sıralanmış, cüt sayda ortadakı ikisinin ortası). */
+function medianOf(vals) {
+  const v = [...vals].sort((a, b) => a - b), n = v.length, h = n >> 1;
+  return n % 2 ? v[h] : (v[h - 1] + v[h]) / 2;
+}
+
+/**
+ * Adamın offset-i (E40): əvvəlki cümlələrinin (üz görünən) yn logitlərinin medianı, populyasiyanın medianı m0 ilə
+ * k0 cümləlik çəkidə: (k0·m0 + n·median) / (k0 + n); cümlə yoxdursa m0 (ml/nonmanual.py person_offset).
+ */
+export function personOffset(hist, m0, k0) {
+  const n = hist.length;
+  return n ? (k0 * m0 + n * medianOf(hist)) / (k0 + n) : m0;
+}
+
+/** Birləşdiricinin balı (model.question): [üz − offset (görünmürsə 0), üz var, sual sözü, 2-ci şəxs, üz × 2-ci şəxs]. */
+export function questionScore(q, z, seen, wh, p2) {
+  const zf = seen ? z : 0;
+  const x = [zf, seen ? 1 : 0, wh ? 1 : 0, p2 ? 1 : 0, zf * (p2 ? 1 : 0)];
+  return x.reduce((s, v, i) => s + q.w[i] * v, q.b);
 }
 
 /**
  * Cümlənin işarələri + üzün ehtimalları → { question: 'wh' | 'yn' | null, neg: bool } — gloss2text-in nonmanual
- * seçimi. Sual sözü işarəsi (model.wh_labels) varsa 'wh'; yoxsa üz yn ≥ hədd → 'yn'. İnkar: üz neg ≥ hədd.
+ * seçimi. Sual sözü işarəsi (model.wh_labels) varsa 'wh'. model.question (E40) varsa: birləşdiricinin balı ≥ t →
+ * 'yn' (üzün logitindən adamın offset-i çıxılır; verilməyibsə m0); yoxsa E31-in qaydası: üz yn ≥ hədd → 'yn'.
+ * İnkar: üz neg ≥ hədd.
  */
-export function marks(model, labels, p) {
-  const wh = new Set(model.wh_labels.map((l) => l.replace(/\?$/, '')));
-  const isWh = labels.some((l) => wh.has(String(l).split('/')[0].toLocaleUpperCase('az').replace(/\?$/, '')));
-  const yn = p?.yn != null && p.yn >= model.heads.yn.t;
-  return { question: isWh ? 'wh' : yn ? 'yn' : null, neg: p?.neg != null && p.neg >= model.heads.neg.t };
+export function marks(model, labels, p, offset = null) {
+  const { wh, p2 } = cues(model, labels);
+  const seen = p?.yn != null, q = model.question;
+  const yn = q
+    ? questionScore(q, seen ? p.z_yn - (offset ?? q.m0) : 0, seen, wh, p2) >= q.t
+    : seen && p.yn >= model.heads.yn.t;
+  return { question: wh ? 'wh' : yn ? 'yn' : null, neg: p?.neg != null && p.neg >= model.heads.neg.t };
 }
 
 /**
  * Canlı axın üçün: 30 fps kadrlar push() ilə gəlir (landmarks.js kadrları), cümlə bağlananda sentence() son
- * cümlənin (əvvəlki sentence()-dən bəri) ehtimallarını verir. Bufer maxFrames-dən uzundursa köhnə kadrlar düşür.
+ * cümlənin ehtimallarını verir. Bufer maxFrames-dən uzundursa köhnə kadrlar düşür. push()-a kadrın mütləq nömrəsi
+ * (n) verilirsə sentence(end) yalnız n < end kadrları götürür, qalanı növbəti cümləyə qalır (növbəti cümlə tez
+ * başlayanda onun əlləri bu cümləyə qarışmasın). E40: adamın əvvəlki cümlələrinin logitləri (hist) offset üçün
+ * saxlanır; reset() yalnız kadrları, forget() onları da silir.
  */
 export class NonManualTracker {
   constructor(model, { maxFrames = 900 } = {}) {
     this.model = model;
     this.max = maxFrames;
+    this.hist = [];
     this.reset();
   }
 
   reset() { this.frames = []; }
 
-  push(frame, aspect) {
+  forget() { this.hist = []; this.reset(); }
+
+  push(frame, aspect, n = null) {
     this.aspect = aspect;
-    this.frames.push({ face: frame.face, pose: frame.pose, blend: frame.blend, hand: frame.hand });
+    this.frames.push({ face: frame.face, pose: frame.pose, blend: frame.blend, hand: frame.hand, n });
     if (this.frames.length > this.max) this.frames.shift();
   }
 
-  /** → { yn, neg, face_rate } və bufer boşalır. */
-  sentence() {
-    const fr = this.frames, T = fr.length;
+  /** Adamın indiki offset-i (model.question yoxdursa null). */
+  offset() {
+    const q = this.model.question;
+    return q ? personOffset(this.hist, q.m0, q.k0) : null;
+  }
+
+  /**
+   * → { yn, neg, face_rate, z_yn, z_neg, offset } (offset — bu cümləyə qədərki); üz görünübsə logit hist-ə düşür.
+   * end — kadrın mütləq nömrəsi: yalnız ondan əvvəlki kadrlar (verilməyibsə bütün bufer).
+   */
+  sentence(end = null) {
+    const cut = end == null ? -1 : this.frames.findIndex((f) => f.n != null && f.n >= end);
+    const k = cut < 0 ? this.frames.length : cut;
+    const fr = this.frames.slice(0, k), T = fr.length;
+    this.frames = this.frames.slice(k);
     const raw = { T };
-    for (const [k, n] of Object.entries({ hand: 126, pose: 27, face: 204, blend: 52 })) {
+    for (const [key, n] of Object.entries({ hand: 126, pose: 27, face: 204, blend: 52 })) {
       const a = new Float32Array(T * n);
-      fr.forEach((f, t) => a.set(f[k], t * n));
-      raw[k] = a;
+      fr.forEach((f, t) => a.set(f[key], t * n));
+      raw[key] = a;
     }
-    this.reset();
-    return predict(this.model, raw, this.aspect ?? 4 / 3);
+    const p = predict(this.model, raw, this.aspect ?? 4 / 3);
+    p.offset = this.offset();
+    if (p.yn != null) this.hist.push(p.z_yn);
+    return p;
   }
 }

@@ -16,3 +16,5 @@ export const SIGN_MERGE_URL = `${BASE}assets/sign_merge.json`
 export const GLOSS_TEXT_URL = `${BASE}assets/gloss_text.json`
 // İşarə ardıcıllıqlarının dil modeli: cümlə rejiminin deşifrəsi və alternativləri (tools/build_sign_lm.mjs, E32)
 export const SIGN_LM_URL = `${BASE}assets/sign_lm.json`
+// Üz kanalı: cümlə bəli/xeyr sualıdırmı — üzdən və tanınan işarələrdən (ml/nonmanual.py, E31, E40)
+export const NONMANUAL_URL = `${BASE}assets/nonmanual.json`

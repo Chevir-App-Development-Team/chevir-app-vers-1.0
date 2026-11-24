@@ -6,13 +6,16 @@
  * hər `stride` yeni kadrda modelə → bərkimiş kadrların ehtimalları → SentenceStream → yeni sözlər.
  * İşarə dil modeli (sign_lm.json, E32) hər sözü əvvəlki sözlərə görə seçir; cümlə bağlananda 2–3 alternativ mətn
  * payları ilə gəlir (onSentence alternatives, correct.js onları göstərir və düzəlişi cihazda saxlayır).
+ * Üz kanalı (useFace, E31, E40): cümlə bağlananda üzdən və tanınan işarələrdən bəli/xeyr sualı → "?" və -mı
+ * (nonmanual.js, gloss2text nonmanual seçimi); üz modeli hər live.js NONMANUAL.faceEvery-ci kadrda işləyir.
  * Qaydalar ml/azsl/continuous.py ilə eynidir (tools/verify_continuous.mjs). Video cihazdan çıxmır.
  */
 import { createLandmarkers, detectFrame, LandmarkClip } from './landmarks.js';
 import { LocalRecognizer } from './recognizer.js';
-import { CONT_MODEL_BASE, GLOSS_TEXT_URL, SIGN_LM_URL, SIGN_MERGE_URL } from './paths.js';
+import { CONT_MODEL_BASE, GLOSS_TEXT_URL, NONMANUAL_URL, SIGN_LM_URL, SIGN_MERGE_URL } from './paths.js';
 import { GlossToText } from './gloss2text.js';
-import { FRAME_GAP_MS, MIN_HANDS, PENDING_RULE, SENTENCE_GAP, showPending } from './live.js';
+import { FRAME_GAP_MS, MIN_HANDS, NONMANUAL, PENDING_RULE, SENTENCE_GAP, showPending } from './live.js';
+import { marks, NonManualTracker } from './nonmanual.js';
 import {
   CONTINUOUS_VERSION, DECODE, LM_DECODE, nearestSentence, Resampler, SentenceStream, shortClasses, SignLM, STREAM,
   WindowStream,
@@ -36,11 +39,13 @@ export class SignToSentence {
    * @param {(e: object) => void} [o.onTrace] ölçmə (/danis/?debug=1): hər sözün boz/ağ anı, yalançı boz sözlər
    * @param {(e: {stage, message}) => void} [o.onStatus]
    * @param {boolean} [o.useLM] işarə dil modeli (E32); false — əvvəlki deşifrə (decode), alternativ yoxdur
+   * @param {boolean} [o.useFace] üz kanalı (E40): bəli/xeyr sualı üzdən → "?" və -mı; false — üz modeli yüklənmir
+   *   (cümlə modeli üzsüz işləyirsə), mətn yalnız işarələrdən
    */
   constructor({ video, onFrame, onWords, onSentence, onLive, onPause, onStatus, onTrace, base = CONT_MODEL_BASE,
-    pendingRule = PENDING_RULE, sentenceGap = SENTENCE_GAP, minHands = MIN_HANDS, useLM = true } = {}) {
+    pendingRule = PENDING_RULE, sentenceGap = SENTENCE_GAP, minHands = MIN_HANDS, useLM = true, useFace = true } = {}) {
     Object.assign(this, { video, onFrame, onWords, onSentence, onLive, onPause, onStatus, onTrace, base, pendingRule,
-      sentenceGap, minHands, useLM });
+      sentenceGap, minHands, useLM, useFace });
     this.words = [];
     this.sentences = [];
     this.known = [];
@@ -84,8 +89,19 @@ export class SignToSentence {
         }
       } catch { /* dil modeli olmasa decode() */ }
     }
-    this.onStatus?.({ stage: 'landmarker', message: `MediaPipe yüklənir (əllər, bədən${this.face ? ', üz' : ''})…` });
-    this.lms = await createLandmarkers({ face: this.face });
+    this.nm = null;
+    if (this.useFace) {
+      try {                                   // üz kanalı: bəli/xeyr sualı üzdən və işarələrdən (E31, E40)
+        const r = await fetch(NONMANUAL_URL);
+        if (r.ok) {
+          this.nmModel = await r.json();
+          this.nm = new NonManualTracker(this.nmModel);
+        }
+      } catch { /* üz modeli olmasa mətn "?"-siz */ }
+    }
+    const face = this.face || !!this.nm;
+    this.onStatus?.({ stage: 'landmarker', message: `MediaPipe yüklənir (əllər, bədən${face ? ', üz' : ''})…` });
+    this.lms = await createLandmarkers({ face });
     this.#reset();
     const n = this.rec.labels.length - 1 - (this.unk === null ? 0 : 1);
     this.onStatus?.({ stage: 'ready', message: `Hazır · ${n} söz, davamlı` });
@@ -173,6 +189,8 @@ export class SignToSentence {
     this.ss = new SentenceStream({ C: this.rec.labels.length, decode: this.dp, unknown: this.unk,
       short: shortClasses(this.rec.labels), sentenceGap: this.sentenceGap, lm: this.lm, lp: this.lp });
     this.resampler = new Resampler(30);
+    this.nm?.reset();                         // kadr nömrələri təzədən başlayır; adamın əvvəlki cümlələri qalır
+    this._lastFace = null;
     this.busy = Promise.resolve();
     this._lastVideoTime = -1;
     this._gen = (this._gen ?? 0) + 1;         // Təmizlə-dən əvvəl növbəyə düşmüş pəncərə yeni axına qarışmasın
@@ -209,13 +227,20 @@ export class SignToSentence {
     ts = Math.max(Math.round(ts), this.lastTs + 1);
     this.lastTs = ts;
     const t0 = performance.now();
-    const frame = detectFrame(this.lms, v, ts);
     const st = this.stats;
+    // üz yalnız üz kanalı üçündürsə hər NONMANUAL.faceEvery-ci kadrda; arada son nəticə saxlanır (E40)
+    const runFace = this.face || st.camFrames % NONMANUAL.faceEvery === 0;
+    const frame = detectFrame(this.lms, v, ts, { face: runFace });
+    if (this.nm) {
+      if (runFace) this._lastFace = { face: frame.face, blend: frame.blend };
+      else if (this._lastFace) { frame.face.set(this._lastFace.face); frame.blend.set(this._lastFace.blend); }
+    }
     st.camFrames++;
     st.lmMs += ((performance.now() - t0) - st.lmMs) * 0.1;          // hərəkətli orta
     for (const f of resample ? this.resampler.push(frame, ts) : [frame]) {
       this.clip.push(f);
       const w = this.ws.push();
+      this.nm?.push(f, this.aspect, this.ws.n - 1);
       this.frameTs[(this.ws.n - 1) & 4095] = t0;
       this.frameHands[(this.ws.n - 1) & 4095] = Number.isFinite(f.hand[0]) + Number.isFinite(f.hand[63]);
       if (w) this.#run(w);
@@ -292,10 +317,17 @@ export class SignToSentence {
     const { text, match } = this.textOf(this.words.map((x) => x.label));
     if (fresh.length) this.onWords?.({ words: this.words, added: fresh, sentence: match, text, ms });
     if (sentenceEnded && this.words.length) {
-      const alts = alternatives ? this.#alternatives(alternatives, base) : null;
-      this.sentences.push({ words: this.words, match, text, alternatives: alts });
-      this.onSentence?.({ words: this.words, match, text, alternatives: alts });
-      if (this.onTrace) this.#traceSentence(text);
+      // üz: cümlənin kadrları son sözdən NONMANUAL.tail kadr sonraya qədər; mətn "?" / -mı ilə yenidən qurulur
+      const face = this.nm ? this.nm.sentence(this.words[this.words.length - 1].fb + NONMANUAL.tail) : null;
+      const fin = face ? this.textOf(this.words.map((x) => x.label), face) : { text, match };
+      const alts = alternatives ? this.#alternatives(alternatives, base, face) : null;
+      if (face && this.onTrace) {
+        this.onTrace({ kind: 'face', ...face, ...marks(this.nmModel, this.words.map((x) => x.label), face, face.offset),
+          sentence: this.sentences.length });
+      }
+      this.sentences.push({ words: this.words, match: fin.match, text: fin.text, alternatives: alts, face });
+      this.onSentence?.({ words: this.words, match: fin.match, text: fin.text, alternatives: alts });
+      if (this.onTrace) this.#traceSentence(fin.text);
       this.words = [];
     }
   }
@@ -304,13 +336,13 @@ export class SignToSentence {
    * SentenceStream-in alternativləri → mətnlər: hər variantın sözləri yekun sözlər kimi süzülür (əl az olan söz
    * göstərilmir), mətn textOf ilə; eyni mətnli variantların payı birləşir. Birincisi cümlənin özüdür.
    */
-  #alternatives(list, base) {
+  #alternatives(list, base, face = null) {
     const out = [];
     for (const x of list) {
       const labels = x.words.filter((w) => this.#handsIn(w.a + base, w.b + base) >= this.minHands)
         .map((w) => this.rec.labels[w.c]);
       if (!labels.length) continue;
-      const { text, match } = this.textOf(labels);
+      const { text, match } = this.textOf(labels, face);
       const same = out.find((o) => o.text === text);
       if (same) same.conf += x.conf;
       else out.push({ labels, text, match, conf: x.conf });
@@ -368,11 +400,19 @@ export class SignToSentence {
    * Mətn: tanınan ardıcıllıq AzSLD cümləsinə çox yaxındırsa (normallaşdırılmış məsafə ≤ 0.2) onun mətni, yoxsa
    * işarələrdən qurulmuş mətn. 0.34 yeni cümlələrdə başqa cümləni göstərirdi; tanınan test yazılarında (E28,
    * eval_gloss_text --sweep) 0.2-də yeni cümlənin WER-i 0-dakı kimidir (48.8 %), məlum cümlənin 14.5 % (0-da 21.5 %).
+   * face (NonManualTracker.sentence(), bağlanmış cümlə): işarələrdən qurulan mətnə "?" və -mı (marks(); AzSLD
+   * cümləsinin mətni olduğu kimi qalır).
    */
-  textOf(seq) {
+  textOf(seq, face = null) {
     if (!seq.length) return { text: '', match: null };
     const match = nearestSentence(seq, this.known, 0.2);
-    return { text: match ? match.text : this.g2t?.generate(seq).text ?? seq.join(' '), match };
+    if (match) return { text: match.text, match };
+    let opts = {};
+    if (face && this.nmModel) {
+      const m = marks(this.nmModel, seq, face, face.offset);
+      opts = { nonmanual: { question: m.question, mi: NONMANUAL.mi, neg: NONMANUAL.neg && m.neg } };
+    }
+    return { text: this.g2t?.generate(seq, opts).text ?? seq.join(' '), match };
   }
 
   #live(pending) {

@@ -3855,3 +3855,139 @@ ends at rest, no console errors; 14 `verify_*` scripts and `ci_gates.mjs` pass (
     node tools/measure_hands.mjs --set '{"wordDepth":1,"wordKnuckles":false}'          # also measure_elbows, avatar_sheet
 
 Local only: D:/chevir/eval/v3hands (reports, sheets), scripts D:/chevir/scripts/e37.
+
+## E40 — Questions from the face to the 0.80 target: a threshold that adapts to the person, the face with the signs (R3; small fits on the CPU)
+
+E31 built the face channel and left it off: question detection ("a question sign among the recognized signs, or the
+face's yes/no score ≥ 0.725") reached F1 0.769 on AzSLD's test people (target 0.80) and 0.52 on JestDili.az's held-out
+sentences, where one fixed threshold did not fit the new person although the yes/no ranking transferred (AUC 0.92).
+This tries E31's leads: a threshold that adapts to the person, head-pose dynamics, a sequence model, the question signs
+combined with the face, JestDili.az sentences as weak labels (half held out).
+
+**Protocol.** E31's frame cache, features (427 values per sentence, neutral face from the hands-down frames), labels
+(AzSLD: "?" in the text; JestDili.az: the hand-checked list) and AzSLD's signer split. Signs on AzSLD's test people
+from two recognizers trained without them: E31's `v5_ctc` (to compare with E31) and `e29_v5_slovo` with the shipped
+sign-LM decoding (left to right, α 0.1, β 0.5, decoded here with today's `sign_lm.json`): the installed sentence
+model's fair twin (E29, E32). On JestDili.az's 246 held-out sentences: `final_ctc_hold` (E31) and
+`e29_final_ctc_slovo_hold_dec` (the installed recipe's twin). Tables give both, "E31's recognizer / installed twin".
+E31 chose on the 7 val signers; here every variant scored about the same there (val F1 0.737-0.751), so choices were
+made by 6-fold cross-validation over the 34 train + val signers (signer groups, out-of-fold scores, question signs from
+the annotation) together with JestDili.az's other half (the 254 sentences the sentence model trained on; signs from
+their glosses): the selection score is the mean of the two F1s. AzSLD's test people and JestDili.az's held-out half were
+only measured. AzSLD's test set has 5 signers, but p037 has 1 recording and p038 21: p001 (746) and p002 (471) are 82 %
+of it. A bug from E31: Python's `upper()` maps i to I, not İ, so lowercase annotation glosses (Kim, niyə, siz) missed
+the question and pronoun lists; `ml/nonmanual.py` now uses Azerbaijani case (recognized labels were not affected).
+
+**What was tried** (question F1, "a question sign or the decision below"; AzSLD test with E31's recognizer / the
+installed twin, JestDili.az held-out the same):
+
+| | selection score | AzSLD test | JestDili.az held-out |
+|---|---|---|---|
+| E31 (installed until now): face yes/no ≥ 0.725 | | 0.769 / 0.788 | 0.523 / 0.588 |
+| E31's model, threshold on the logit minus the person's offset (online, k0 10) | | 0.804 / 0.828 | 0.568 / 0.625 |
+| yes/no head trained on the 34 train + val signers, fixed threshold | 0.761 | 0.787 / 0.815 | 0.548 / 0.594 |
+| + the person's offset (online, k0 10) | 0.759 | 0.811 / 0.836 | 0.561 / 0.622 |
+| + a combiner with the signs (question word, SƏN / SİZ), fitted on AzSLD | 0.808 | 0.799 / 0.824 | 0.708 / 0.747 |
+| + JestDili.az's other half in the combiner (**shipped**) | **0.823** | **0.803 / 0.828** | **0.660 / 0.712** |
+
+- *The person's offset.* The yes/no logit minus the median of the person's own earlier sentences (those with the face
+  seen), mixed with the population median m0 as if it were k0 sentences: offset = (k0·m0 + n·median) / (k0 + n). In the
+  app the earlier sentences are the ones signed since the page opened, unlabelled; on AzSLD each signer's recordings in
+  time order, on JestDili.az the held-out half in 10 random orders (one person). k0 3 or 10, with or without a window
+  of the last 30 sentences, gave selection scores 0.813-0.823; k0 10 without a window was the best. Dividing by the
+  person's spread (MAD) was worse. With all of a person's sentences known in advance (not possible live) it was no better.
+- *The signs.* The recognizer gives SƏN / SİZ in 60-65 % of yes/no questions and 6-8 % of statements, on AzSLD's test
+  people and JestDili.az alike (annotation: 68 % / 5 %): in these corpora a sentence addressed to "you" is most often
+  a question. The combiner is a logistic regression on [the face logit minus the offset (0 without a face), face seen,
+  question sign, SƏN / SİZ, face × SƏN / SİZ]: weights 0.86, 0.32, 5.00, 2.49, 0.23, bias -2.12, threshold 0.80. A
+  question sign alone decides (as in E31); with a recognized SƏN / SİZ the face needs ~0.1 above the person's median,
+  without one ~3.0. It mainly helps where the face says less: on JestDili.az (held-out yes/no AUC 0.81-0.85 against
+  0.92 on AzSLD's test people), +0.09-0.15 F1.
+- *JestDili.az as weak labels.* In the combiner (weight 0.3 of AzSLD's) it raised the selection score (0.808 → 0.823)
+  and lowered JestDili.az's held-out F1 (0.708 → 0.660; that half has 43 questions); the variant chosen by the selection
+  score was kept. In the face model itself (weights 0.05-0.5) it did not help: 5-fold AUC on JestDili.az's training half
+  0.943 without, 0.927-0.936 with; held-out AUC 0.85 → 0.84-0.87.
+- *Head-pose dynamics* (out-of-fold yes/no AUC on the 34 signers; the 427 values: 0.811): + 4 time bins of all 70 frame
+  values 0.819, + the last 0.5 s 0.820, + up to 1 s after the hands drop 0.812, + slope and signed speed of the head
+  values in the last third 0.819, all of them 0.830; a neutral face from the frames before the signing only 0.810, with
+  all of them 0.836. Through the shipped recipe all of them give 0.814 / 0.833 and 0.674 / 0.703 (selection 0.824),
+  with the pre-signing neutral 0.798 / 0.818 and 0.674 / 0.719 (best variant, selection 0.827), against 0.823 for the
+  427 values: not adopted (no real gain in the selection, and a new feature port).
+- *Face model at a lower rate* (for the live page): every 2nd or 3rd frame with the last result held in between gives
+  the same F1 (0.801 / 0.825 and JestDili.az 0.670-0.679 / 0.724-0.727, against 0.801 / 0.824 and 0.662 / 0.715 at every
+  frame, with the λ 0.03 head); leaving the skipped frames without a face falls to 0.758 / 0.789 (the face rate drops
+  under 0.5).
+- *Sequence model* (`D:/chevir/scripts/e40/s6_seq.py`: per-frame values minus the neutral, a small TCN + BiGRU with
+  attention and last-frame pooling, yes/no vs statement, the same signer folds): not run in this session; the GPU was
+  busy with session 10's E38 training throughout. To run when the GPU is free; it would also need a browser port.
+
+**The shipped detector** (`ml/nonmanual.py fit2`, yes/no head λ 0.1 by out-of-fold AUC on 34 signers):
+
+| | AzSLD test people (1,476 recordings, 338 questions) | JestDili.az held-out (240, 43 questions) |
+|---|---|---|
+| F1 (P / R), E31's recognizer | **0.803** (0.875 / 0.743); E31 0.769 (0.755 / 0.784) | **0.660** (0.808 / 0.558); E31 0.523 (0.773 / 0.395) |
+| F1 (P / R), installed twin | **0.828** (0.880 / 0.781); E31 0.788 (0.759 / 0.820) | **0.712** (0.823 / 0.628); E31 0.588 |
+| statements marked as questions | 3.2 % (E31 7.6 %) | 2.9 % (E31 2.5 %) |
+| yes/no / wh recall, E31's recognizer | 0.66 / 0.81 (E31 0.73 / 0.83) | |
+| paired bootstrap against E31, ΔF1 95 % | [+0.001, +0.069] / [+0.008, +0.070] | [+0.038, +0.256] / [+0.021, +0.241] |
+| F1 95 % (recordings resampled), P(F1 ≥ 0.80) | [0.769, 0.835], 0.57 / [0.794, 0.858], 0.95 | |
+| per test signer, E31 → shipped (installed twin) | p001 0.847 → 0.862, p002 0.818 → 0.804, p021 0.599 → 0.762, p038 0.73 → 0.83 | |
+
+The target is met on the point estimate with both recognizers; with the installed one by a margin the bootstrap
+supports (P 0.95), with E31's it sits on the line (P 0.57). The gain over E31 is significant on both sets. It comes as
+precision: half as many AzSLD statements get a "?", at some yes/no recall.
+
+**In the text** (`tools/eval_nonmanual_text.mjs`, annotated glosses through `gloss2text`, the shipped decisions per
+recording, WER without punctuation, 3,019 val and test-signer recordings): "?" P 0.90 R 0.79 (E31 0.82 / 0.76);
+"?" + "-mı" on yes/no questions dev 40.75 → 40.73 %, test 38.90 → 38.56 % (E31's "-mı" cost 0.3 on dev); negation from
+the face still adds errors (dev +0.85, test +1.02) and stays off.
+
+**In the app.** `public/tercume/assets/nonmanual.json`: the yes/no head from the 34 signers, E31's negation head, and
+`question` (m0, k0, weights, threshold) with `p2_labels`. `src/tercume/nonmanual.js`: `predict` also gives the logits;
+`personOffset`, `questionScore`, `cues`; `marks(model, labels, p, offset)` (E31's rule when the model has no
+`question`); `NonManualTracker` keeps the person's logits (`forget()` clears them) and `sentence(end)` takes only the
+frames before an absolute frame number. `src/tercume/s2s.js` `useFace` (default on): loads `nonmanual.json` and
+MediaPipe's face model (the installed sentence model works without the face, so the face model was not loaded before),
+runs the face model on every 3rd camera frame and holds the last result in between (`live.js NONMANUAL.faceEvery`),
+passes each 30 fps frame to the tracker, and when a sentence closes takes its frames up to 30 after the last sign,
+decides (`marks`) and builds the sentence's text and alternatives with `{question, mi: true, neg: false}`. A sentence
+matched to an AzSLD text keeps that text (it has its own "?"). The person's offset lasts for the page session
+("Təmizlə" keeps it, a reload starts again); nothing is stored or sent. `/danis/?noface` turns it off, `?debug=1` logs
+a face line per sentence. `detectFrame(..., { face })` can skip the face model on a frame.
+
+**Checks.** `tools/verify_nonmanual.mjs` with the regenerated `ml/fixtures/nonmanual_v1` (the same 7 synthetic clips,
+new probabilities): clips JS = Python to 1e-7; E31's rule (4 cases); a 30-sentence session from Python's `fixture`
+(offsets and scores to 1e-9, every decision the same); the tracker cutting two clips pushed back to back, with the
+offset moving after the first. All 14 `verify_*` pass; `ci_gates` (s2t dev 41.9 / test 42.8) and
+`ci_gates --tagger D:/chevir/e33/r2` (37.9 / 39.3, new sentence 42.5) pass. Browser: `/danis/?debug=1&video=` on three
+clips glued from JestDili.az word videos (SİZ QƏLƏM VAR; SİZ SU İSTƏMƏK; ANA YEMƏK SEVMƏK; a path check, not
+accuracy): face seen in 95-100 % of the frames, a face line per sentence, the offset m0 = -0.671 for the first sentence
+and -0.783 after one (as `personOffset` gives), no question from the face on word clips (yes/no 0.13-0.20); the first
+two matched AzSLD texts ("Sizdə qələm varmı ?", "Siz su istəyirsiniz ?"), the third gave "Ana yeyir" and "Sevir"; no
+console errors. Speed: MediaPipe per frame here ~49 ms without the face and ~61 ms with the face on every 2nd frame,
+but with the page hidden and a training job on the GPU, so not a clean number; every 3rd frame was chosen to keep the
+added cost at a third of the face model's. A camera measurement on a quiet machine (E35's way) is still to do.
+
+**Decision: on** (`useFace` default, `?noface` off): "?" and "-mı" for yes/no questions, negation from the face off.
+The target is reached on AzSLD's test people with the installed recognizer (0.828; 0.803 with E31's) and JestDili.az
+improves from 0.52-0.59 to 0.66-0.71, with fewer false "?" on AzSLD's statements. Caveats: the labels come from the
+sentence texts, not from signers' judgments; AzSLD's test is mostly two people; the SƏN / SİZ cue is a corpus
+regularity (in these dialogue sentences "you" mostly asks), so a statement such as "Sən gözəlsən" with a slightly
+raised face can get a "?"; whether AzSL marks yes/no questions with the head as found in E31 still needs a native user
+(set C, V1); the live cost of the face model needs the camera measurement above.
+
+Files: `ml/nonmanual.py` (`fit2`, `person_offset`, `question_score`, `marks`, Azerbaijani case in `_wh` / `_p2`,
+`fixture` with the session), `public/tercume/assets/nonmanual.json`, `ml/fixtures/nonmanual_v1.json`,
+`src/tercume/nonmanual.js`, `src/tercume/s2s.js`, `src/tercume/live.js` (`NONMANUAL`), `src/tercume/landmarks.js`
+(`detectFrame` face option), `src/tercume/paths.js`, `src/danis/main.js`, `tools/verify_nonmanual.mjs`,
+`tools/eval_nonmanual_text.mjs` (reads the logit and offset). Local only: `D:/chevir/eval/nonmanual/e40/` (detections,
+feature caches, out-of-fold scores, `final/report.json`, `final/face_azsld.csv`, logs), scripts `D:/chevir/scripts/e40/`,
+E31's model and fixture in `D:/chevir/backup/nonmanual_e31`.
+
+    D:/chevir/venv/Scripts/python ml/nonmanual.py fit2 --lam 0.01,0.03,0.1 --run D:/chevir/eval/nonmanual/e40/final \
+        --det2 D:/chevir/eval/nonmanual/e40/det_v5slovo_test/A.csv \
+        --jd-det2 D:/chevir/eval/e29_final_ctc_slovo_hold_dec/sentences.json
+    cp D:/chevir/eval/nonmanual/e40/final/nonmanual.json public/tercume/assets/
+    D:/chevir/venv/Scripts/python ml/nonmanual.py fixture
+    node tools/verify_nonmanual.mjs
+    node tools/eval_nonmanual_text.mjs --face D:/chevir/eval/nonmanual/e40/final/face_azsld.csv
