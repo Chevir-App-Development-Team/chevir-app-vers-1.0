@@ -2,16 +2,6 @@ import { t } from '../lib/i18n.js'
 
 const BASE_URL = import.meta.env.BASE_URL
 
-// Avatar hələ hazır deyil (bax CLAUDE.md "Məzmun qaydaları") - mobil tətbiq
-// sətrinin vizualı açıq "Hazırlanır" statuslu yer tutucu, team.js-dəki
-// AVATAR_PLACEHOLDER_MARKUP-un eyni həndəsəsi.
-const AVATAR_PLACEHOLDER_MARKUP = `
-  <svg class="merheleler-phone__placeholder" viewBox="0 0 64 64" aria-hidden="true">
-    <circle class="merheleler-phone__placeholder-bg" cx="32" cy="32" r="32" />
-    <circle class="merheleler-phone__placeholder-face" cx="32" cy="24" r="12" />
-    <path class="merheleler-phone__placeholder-face" d="M8 58c4-13.5 13-20.5 24-20.5S52 44.5 56 58" />
-  </svg>`
-
 const EXT_ICON_MARKUP = `<svg class="merheleler-card__link-icon" viewBox="0 0 11 11" aria-hidden="true"><path d="M3 8 8 3M4 3h4v4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>`
 
 // /tercume/-in Lüğət tabındakı real lüğətdən (public/tercume/words/index.json,
@@ -58,10 +48,14 @@ export const merhelelerRowsMarkup = `
           <p class="merheleler-row__desc">${t('home.roadmap.item.1.desc')}</p>
         </div>
         <div class="merheleler-row__visual">
-          <div class="merheleler-phone" role="img" aria-label="${t('merheleler.row.1.visualAlt')}">
+          <div class="merheleler-phone">
             <div class="merheleler-phone__screen">
-              ${AVATAR_PLACEHOLDER_MARKUP}
-              <span class="merheleler-phone__status">${t('merheleler.row.1.statusLabel')}</span>
+              <img
+                class="merheleler-phone__img"
+                src="${BASE_URL}img/home/card-try.jpg"
+                alt="${t('home.next.item.1.imgAlt')}"
+                loading="lazy"
+              />
             </div>
           </div>
         </div>
