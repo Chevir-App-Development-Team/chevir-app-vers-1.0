@@ -765,10 +765,15 @@
 }
 
 /* ---------- 8b. Chevir-i yaxından tanı ---------- */
-/* Sərt açıq (bax "1. Problem" şərhi). Sol sütun - klik ilə açılan 3 bəndlik
-   siyahı (yalnız bir bənd eyni anda açıqdır), sağ sütun - aktiv bəndin
-   şəkli. Bütün şəkillər başdan DOM-dadır (yalnız biri görünür) ki, JS
-   olmadan da məzmun yox olmasın - bax base.css əlçatanlıq qaydası. */
+/* Sərt açıq (bax "1. Problem" şərhi). Sol sütun - hover-intent/klik ilə
+   açılan 3 bəndlik siyahı (yalnız bir bənd eyni anda açıqdır, bax next.js
+   initNext), sağ sütun - aktiv bəndin şəkli (crossfade). Bütün panel/
+   şəkillər başdan DOM-dadır (yalnız biri görünür) ki, JS olmadan da məzmun
+   yox olmasın - bax base.css əlçatanlıq qaydası. Keçidlər YALNIZ transform/
+   opacity (+ grid-template-rows, bax .next__item-body) - layout-u yenidən
+   hesablayan xassə yoxdur, sıçrayış olmur. prefers-reduced-motion: reduce
+   bütün bunları base.css-dəki qlobal qayda ilə artıq ani edir, əlavəyə
+   ehtiyac yoxdur. */
 
 .next {
   background: var(--cloud);
@@ -807,10 +812,18 @@
   display: flex;
   flex-direction: column;
   gap: 0.4rem;
+  /* Üç bənddən hansı açılırsa açılsın siyahının ÜMUMI hündürlüyü sabit
+     qalsın deyə - əks halda `.next__grid`-in `align-items: center`-i
+     fərqli hündürlüklər arasında yenidən mərkəzləyib yuxarıdakı
+     başlıqları yuxarı-aşağı atırdı. Dəyər: 3 bağlı başlıq + bir açıq
+     gövdənin təxmini hündürlüyü (ən uzun təsvir, "Haqqımızda" bəndi). */
+  min-height: 23rem;
+  justify-content: center;
 }
 
 .next__item {
   border-radius: 18px;
+  transition: background-color 0.22s ease, border-color 0.22s ease;
 }
 
 .next__item.is-active {
@@ -834,19 +847,34 @@
   font-weight: 600;
   letter-spacing: -0.01em;
   color: var(--ink-on-light-muted);
+  transition: color 0.22s ease;
 }
 
 .next__item.is-active .next__item-title {
   color: var(--ink-on-light);
 }
 
+/* Grid-rows 0fr → 1fr: hündürlük keçidini layout-u köçürmədən (height:auto
+   transition OLUNA bilmir) animasiya etmənin yeganə transform/opacity-dən
+   kənar yolu - `.next__item-body` TƏK sətirlik grid, daxili `-inner`
+   wrapper `overflow: hidden` ilə 0fr-də məzmunu kəsir (padding də `-inner`-
+   dədir ki, bağlı vəziyyətdə görünən qalmasın). */
 .next__item-body {
-  display: none;
-  padding: 0 1.35rem 1.35rem;
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .next__item.is-active .next__item-body {
-  display: block;
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.next__item-body-inner {
+  overflow: hidden;
+  padding: 0 1.35rem 1.35rem;
 }
 
 .next__item-desc {
@@ -882,11 +910,24 @@
   background: var(--midnight);
 }
 
+/* Crossfade: hər üç şəkil üst-üstə (absolute), yalnız aktivin opacity-si 1 -
+   konteynerin ölçüsü (aspect-ratio-dan gəlir) heç vaxt dəyişmir. Kiçik
+   scale (1.02 → 1) ağır olmayan əlavə dərinlik hissi verir. */
 .next__img {
-  display: none;
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
+  opacity: 0;
+  transform: scale(1.02);
+  transition: opacity 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.next__img.is-active {
+  opacity: 1;
+  transform: scale(1);
 }
 
 .next__img.is-active {
