@@ -1,0 +1,40 @@
+/* ---------- /ugurlar: kompakt başlıq ---------- */
+/* team-head ilə eyni naxış (bax team.css) - sərt açıq fon, naviqasiyanın
+   altında dərhal məzmun görünür, tam-ekran haqqimizda başlığından fərqli. */
+
+.ugurlar-head {
+  background: var(--cloud);
+  color: var(--ink-on-light);
+  text-align: center;
+  padding: clamp(2.25rem, 5.5vw, 4rem) var(--page-pad-x);
+  padding-top: max(clamp(2.25rem, 5.5vw, 4rem), var(--navbar-h));
+}
+
+.ugurlar-head__title {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  column-gap: 0.32em;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  font-size: var(--t-page);
+}
+
+.ugurlar-head__title-light {
+  font-weight: 300;
+  color: var(--ink-on-light-muted);
+}
+
+.ugurlar-head__title-bold {
+  font-weight: 700;
+  color: var(--bridge-blue);
+}
+
+.ugurlar-head__lead {
+  margin: 1rem auto 0;
+  max-width: 34rem;
+  color: var(--ink-on-light-muted);
+  font-size: var(--fs-body);
+  line-height: 1.55;
+}

@@ -2,15 +2,17 @@ import azCommon from '../i18n/az/common.json'
 import azHome from '../i18n/az/home.json'
 import azHaqqimizda from '../i18n/az/haqqimizda.json'
 import azKomanda from '../i18n/az/komanda.json'
+import azUgurlar from '../i18n/az/ugurlar.json'
 import enCommon from '../i18n/en/common.json'
 import enHome from '../i18n/en/home.json'
 import enHaqqimizda from '../i18n/en/haqqimizda.json'
 import enKomanda from '../i18n/en/komanda.json'
+import enUgurlar from '../i18n/en/ugurlar.json'
 import { NAMESPACES_BY_PAGE } from '../i18n/pages.config.js'
 
 const NAMESPACE_FILES = {
-  az: { common: azCommon, home: azHome, haqqimizda: azHaqqimizda, komanda: azKomanda },
-  en: { common: enCommon, home: enHome, haqqimizda: enHaqqimizda, komanda: enKomanda },
+  az: { common: azCommon, home: azHome, haqqimizda: azHaqqimizda, komanda: azKomanda, ugurlar: azUgurlar },
+  en: { common: enCommon, home: enHome, haqqimizda: enHaqqimizda, komanda: enKomanda, ugurlar: enUgurlar },
 }
 
 function buildDict(lang, namespaces) {
