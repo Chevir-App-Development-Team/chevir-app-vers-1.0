@@ -4,6 +4,15 @@
  */
 body.tool {
   min-height: 100%;
+  /* body.tercume::before (tercume.css) sənədin HƏR yerində görünən sabit
+     qradiyentdir, amma body.tercume özünün ehtiyat fonu (background:var(--t-bg))
+     kök stacking kontekstində ::before-un ÖNÜNDƏ çəkilir (mənfi z-index
+     qaydası) - bu ehtiyat fon body-nin öz qutusu ilə məhdudlaşdığı üçün (bir
+     ekran hündürlüyü) altındaki hissədə kəsik yaranırdı. isolation:isolate
+     body-ni öz stacking kontekstinə çevirir, bununla ::before (mənfi z)
+     body-nin öz fonunun ÖNÜNə keçir və hər zaman görünən olur - kəsik yoxa
+     çıxır. Yalnız .tool səhifələri uzun olduğu üçün görünürdü. */
+  isolation: isolate;
 }
 
 .tool-head {
