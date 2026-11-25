@@ -16,6 +16,6 @@ export const TEAM_MEMBERS = [
   { avatar: null }, // Elnur Məmmədov
   { avatar: null }, // Məhərrəm Qarayev
   { avatar: null }, // Gülşən Xəlilova
-  { avatar: null }, // Aytac Mirzəyeva
+  { avatar: null }, // Aytac Mirzə
   { avatar: null }, // Sevinc Abdullayeva
 ]
