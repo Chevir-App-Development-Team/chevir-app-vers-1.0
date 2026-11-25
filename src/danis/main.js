@@ -97,6 +97,8 @@ function onTrace(e) {
   } else if (e.kind === 'face') {
     const f = (v) => (v == null ? '-' : v.toFixed(2))
     log(`üz: yn ${f(e.yn)} (z ${f(e.z_yn)}, adamın offset-i ${f(e.offset)}), üz ${Math.round(100 * e.face_rate)} % · sual: ${e.question ?? 'yox'}`)
+  } else if (e.kind === 'letter') {
+    log(`hərf modeli: ${e.from} → ${e.top ?? '-'} p=${e.p == null ? '-' : e.p.toFixed(2)}${e.to !== e.from ? ` · dəyişdi: ${e.to}` : ''}`)
   } else if (e.kind === 'sentence') {
     const last = trace.filter((x) => x.kind === 'word' && x.sentence === e.sentence).pop()
     log(`cümlə: "${e.text}" · son sözün sonundan +${s(last ? e.t - last.tEnd : null)}`)

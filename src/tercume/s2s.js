@@ -8,12 +8,16 @@
  * payları ilə gəlir (onSentence alternatives, correct.js onları göstərir və düzəlişi cihazda saxlayır).
  * Üz kanalı (useFace, E31, E40): cümlə bağlananda üzdən və tanınan işarələrdən bəli/xeyr sualı → "?" və -mı
  * (nonmanual.js, gloss2text nonmanual seçimi); üz modeli hər live.js NONMANUAL.faceEvery-ci kadrda işləyir.
+ * Hərf düzəlişi (useLetters, E44): cümlə modeli hərf tanıyanda həmin kadrlar 32 hərfi bilən hərf modelinə də verilir
+ * (letterfix.js); cümlə modelinin lüğətində olmayan hərflər (Ç, G, Ğ, X, I, Ö, P) belə çıxır.
  * Qaydalar ml/azsl/continuous.py ilə eynidir (tools/verify_continuous.mjs). Video cihazdan çıxmır.
  */
 import { createLandmarkers, detectFrame, LandmarkClip } from './landmarks.js';
 import { LocalRecognizer } from './recognizer.js';
 import { CONT_MODEL_BASE, GLOSS_TEXT_URL, NONMANUAL_URL, SIGN_LM_URL, SIGN_MERGE_URL } from './paths.js';
 import { GlossToText } from './gloss2text.js';
+import { LetterModel } from './letters.js';
+import { fixLetter, isLetterLabel, LETTER_FIX, topLetter } from './letterfix.js';
 import { FRAME_GAP_MS, MIN_HANDS, NONMANUAL, PENDING_RULE, SENTENCE_GAP, showPending } from './live.js';
 import { marks, NonManualTracker } from './nonmanual.js';
 import {
@@ -41,11 +45,13 @@ export class SignToSentence {
    * @param {boolean} [o.useLM] işarə dil modeli (E32); false — əvvəlki deşifrə (decode), alternativ yoxdur
    * @param {boolean} [o.useFace] üz kanalı (E40): bəli/xeyr sualı üzdən → "?" və -mı; false — üz modeli yüklənmir
    *   (cümlə modeli üzsüz işləyirsə), mətn yalnız işarələrdən
+   * @param {boolean} [o.useLetters] hərf düzəlişi (E44): tanınan hərfi hərf modeli də oxuyur; false — yalnız cümlə modeli
    */
   constructor({ video, onFrame, onWords, onSentence, onLive, onPause, onStatus, onTrace, base = CONT_MODEL_BASE,
-    pendingRule = PENDING_RULE, sentenceGap = SENTENCE_GAP, minHands = MIN_HANDS, useLM = true, useFace = true } = {}) {
+    pendingRule = PENDING_RULE, sentenceGap = SENTENCE_GAP, minHands = MIN_HANDS, useLM = true, useFace = true,
+    useLetters = true } = {}) {
     Object.assign(this, { video, onFrame, onWords, onSentence, onLive, onPause, onStatus, onTrace, base, pendingRule,
-      sentenceGap, minHands, useLM, useFace });
+      sentenceGap, minHands, useLM, useFace, useLetters });
     this.words = [];
     this.sentences = [];
     this.known = [];
@@ -98,6 +104,12 @@ export class SignToSentence {
           this.nm = new NonManualTracker(this.nmModel);
         }
       } catch { /* üz modeli olmasa mətn "?"-siz */ }
+    }
+    this.letters = null;
+    if (this.useLetters) {
+      try {                                   // hərf modeli: cümlə modelinin tanıdığı hərfləri yenidən oxuyur (E44)
+        this.letters = await LetterModel.load();
+      } catch { /* hərf modeli olmasa cümlə modelinin hərfləri qalır */ }
     }
     const face = this.face || !!this.nm;
     this.onStatus?.({ stage: 'landmarker', message: `MediaPipe yüklənir (əllər, bədən${face ? ', üz' : ''})…` });
@@ -184,7 +196,9 @@ export class SignToSentence {
   }
 
   #reset() {
-    this.clip = new LandmarkClip(this.p.window + 32);
+    // hərf düzəlişi yekun hərfin kadrlarını bufferdən götürür: hərf ~1 s gec yekun olur, ona görə bufer daha uzundur
+    this.clip = new LandmarkClip(this.p.window + 32 + (this.letters ? 128 : 0));
+    this._letterFix = new Map();
     this.ws = new WindowStream(this.p);
     this.ss = new SentenceStream({ C: this.rec.labels.length, decode: this.dp, unknown: this.unk,
       short: shortClasses(this.rec.labels), sentenceGap: this.sentenceGap, lm: this.lm, lp: this.lp });
@@ -264,10 +278,13 @@ export class SignToSentence {
       const k = w.to - w.from;
       const base = w.from - this.ss.rows.length;            // seqment kadrları (cümlənin sətirləri) → mütləq nömrə
       const res = this.ss.add(probs.subarray((w.from - w.a) * C, (w.to - w.a) * C), k);
+      await this.#fixLetters(res.added, base);
+      if (gen !== this._gen) return;
       this.#emit(res, now - t0, base);
       if (flush) {
-        const fb = w.to - this.ss.rows.length;
-        this.#emit(this.ss.flush(), 0, fb);
+        const fb = w.to - this.ss.rows.length, fin = this.ss.flush();
+        await this.#fixLetters(fin.added, fb);
+        this.#emit(fin, 0, fb);
       }
       if (this.onLive || this.onPause) {       // hələ bərkiməmiş kadrlardakı sözlər: dərhal, boz
         const pending = flush ? [] : this.ss.peek(probs.subarray((w.to - w.a) * C, (w.b - w.a) * C), w.b - w.to);
@@ -305,7 +322,7 @@ export class SignToSentence {
   /** base: cümlə sətirlərinin mütləq kadr nömrəsi (fa/fb — kadrın mütləq nömrəsi, ölçmə üçün) */
   #emit({ added, sentenceEnded, alternatives }, ms, base = 0) {
     const labels = this.rec.labels;
-    const all = added.map((s) => ({ label: labels[s.c], p: s.p, a: s.a, b: s.b, fa: s.a + base, fb: s.b + base,
+    const all = added.map((s) => ({ label: s.label ?? labels[s.c], p: s.p, a: s.a, b: s.b, fa: s.a + base, fb: s.b + base,
       hands: this.#handsIn(s.a + base, s.b + base) }));
     // kadrlarında demək olar əl olmayan söz (əllər kadrdan kənarda, yalnız qollar tərpənir): göstərilmir (live.js)
     const fresh = all.filter((w) => w.hands >= this.minHands);
@@ -329,6 +346,7 @@ export class SignToSentence {
       this.onSentence?.({ words: this.words, match: fin.match, text: fin.text, alternatives: alts });
       if (this.onTrace) this.#traceSentence(fin.text);
       this.words = [];
+      this._letterFix.clear();
     }
   }
 
@@ -340,7 +358,10 @@ export class SignToSentence {
     const out = [];
     for (const x of list) {
       const labels = x.words.filter((w) => this.#handsIn(w.a + base, w.b + base) >= this.minHands)
-        .map((w) => this.rec.labels[w.c]);
+        .map((w) => {                         // eyni kadrlardakı hərf, hərf düzəlişindən sonra (E44)
+          const l = this.rec.labels[w.c];
+          return isLetterLabel(l) ? this._letterFix.get(`${w.a + base}:${w.b + base}`) ?? l : l;
+        });
       if (!labels.length) continue;
       const { text, match } = this.textOf(labels, face);
       const same = out.find((o) => o.text === text);
@@ -348,6 +369,29 @@ export class SignToSentence {
       else out.push({ labels, text, match, conf: x.conf });
     }
     return out;
+  }
+
+  /**
+   * Hərf düzəlişi (E44, letterfix.js): yekun sözlərdən hərf olanların kadrları [fa − margin, fb + margin) bufferdən
+   * hərf modelinə verilir; qayda fixLetter. Nəticə s.label-ə yazılır (yeni hərflərin cümlə modelində indeksi yoxdur)
+   * və kadr aralığına görə saxlanır ki, cümlənin alternativləri də eyni hərfi göstərsin.
+   */
+  async #fixLetters(added, base) {
+    if (!this.letters || !added?.length) return;
+    const labels = this.rec.labels, m = LETTER_FIX.margin;
+    for (const s of added) {
+      const cur = labels[s.c];
+      if (!isLetterLabel(cur)) continue;
+      const first = this.ws.n - this.clip.length;          // buferin ilk kadrının mütləq nömrəsi
+      const lo = Math.max(first, s.a + base - m), hi = Math.min(this.ws.n, s.b + base + m);
+      if (hi - lo < 2) continue;                            // kadrlar artıq bufferdə deyil
+      const raw = this.clip.toRaw(lo - first, hi - first);
+      const top = topLetter(this.letters.labels, await this.letters.predictRaw(raw, this.aspect), this.letters.none);
+      const label = fixLetter(cur, top);
+      this._letterFix.set(`${s.a + base}:${s.b + base}`, label);
+      if (label !== cur) s.label = label;
+      this.onTrace?.({ kind: 'letter', from: cur, top: top?.label, p: top?.p, to: label, fa: s.a + base, fb: s.b + base });
+    }
   }
 
   /** [fa, fb) kadrlarının neçə hissəsində ən azı bir əl var (frameHands, son 4096 kadr). */
@@ -429,7 +473,9 @@ export class SignToSentence {
     if (w) await this.#run(w, true);
     else {
       const base = this.ws.n - this.ss.rows.length;      // bütün kadrlar bərkiyib
-      this.#emit(this.ss.flush(), 0, base);
+      const fin = this.ss.flush();
+      await this.#fixLetters(fin.added, base);
+      this.#emit(fin, 0, base);
     }
     await this.busy;
   }

@@ -4389,3 +4389,59 @@ Commands:
       --set "RUNS = {'s2_speed': dict(BASE, splice=0.5, weak=0.3, weak_batch=4, weak_every=4, select='f1_unseen_learnable', speed=(0.8, 1.8))}"
     python ml/eval_jestdili.py --landmarks D:/chevir/landmarks --out D:/chevir/eval/<name> --word "" --cont <best.pt> \
       --sentences D:/chevir/kaggle/jestdili_ctc_r4/jestdili_sentence_glosses_r4.json     # 30 fps by default now
+
+## E44 — Fingerspelled letters: what each letter was learned from, all 32 letters in live signing, a recording list (no training)
+
+**Question** (the team: "g, ç, ö, ü, z, y are not recognized; the other letters are fine"). Training samples per letter
+of the installed letter model `final_hand_all` (`D:/chevir/scripts/count_letters.py`, all signers as trained): 8,287 in
+all, 3,411 letter signs in AzSLD's sentences, 3,188 side-camera views of them, 893 phone photos of the 24 static
+letters (33–40 each), 795 clips of the 8 moving letters (AzSLD ships them as sparse frames, a median of 6 per clip:
+the movement itself is lost). The letters the team names are moving letters with few or no real examples: g 0
+sentence signs + 69 clips, ö 0 + 87, ç 7 + 90, ü 24 + 52, z 34 + 149, y 142 + 115. The moving letter d, with 318 sentence
+signs, is not on their list. Static letters without sentence signs are thin too (x 33 photos, ğ 34, p 10 + 35, ı 12 + 39).
+
+The live page (`/danis/`) does not use the letter model at all: its letters are the sentence model's own labels, and
+that model knows 25 letters. Ç, G, Ğ, X, I, Ö, P have under 10 train-signer signs in AzSLD's sentences (Ç 5, I 6, P 6,
+the rest 0), so they never entered its vocabulary (`VOCAB_MIN_TRAIN = 10`) and live signing could not show them.
+
+**All 32 letters in live signing: the letter model rereads each letter** (`src/tercume/letterfix.js`, `s2s.js
+#fixLetters`, `useLetters`, on by default in `/danis/` and the translator's sentence mode). When the sentence model
+finalizes a letter, its frames [a − 6, b + 6) (the letter model's training margin) go to the letter model (32 letters,
+hand shape and movement only); if its most likely letter (`<none>` not counted) differs and has p ≥ `minP`, the letter is
+replaced. The alternatives of the sentence use the same replacement by frame span; the live buffer is 128 frames longer
+so the letter's frames are still there when it becomes final. No retraining, and the recordings below only need the
+small letter model retrained (notebook 07, ~6 minutes) to improve both the letter mode and live signing.
+
+Measured on AzSLD's test recordings, both models blind to the test people (`ml/eval_letter_refine.py`: the sentence
+model `s2_speed`, E38's v5-protocol run, its `detections_test.csv`; the letter model `final_hand`, trained without the
+test signers; a detection is right when it overlaps an annotated letter of the same letter). 594 letter detections,
+588 annotated letters:
+
+| | precision | recall | F1 | changed | to a letter the sentence model lacks |
+|---|---|---|---|---|---|
+| sentence model alone | 0.786 | 0.794 | 0.790 | | |
+| + letter model, p ≥ 0.5 | 0.783 | 0.791 | 0.787 | 37 | 2 |
+| + letter model, p ≥ 0.6 | 0.786 | 0.794 | 0.790 | 29 | 1 |
+| **+ letter model, p ≥ 0.7** | **0.791** | **0.799** | **0.795** | 20 | 1 |
+| + letter model, p ≥ 0.8 | 0.790 | 0.798 | 0.794 | 14 | 1 |
+
+On the letters the sentence model knows, the letter model is no better (level, +3 right at 0.7); a known letter turned
+into one of the 7 new letters wrongly: 1 of 594. 0.7 is kept (chosen on this test set, no val detections exist; the
+differences are within noise). The 7 new letters cannot be measured: AzSLD's test sentences hold 3 of them (I 2, P 1)
+and JestDili.az's sentences none. Their quality is the letter model's, which the team finds weak for moving letters.
+Browser check (`/danis/?video=…&debug=1`, new debug line per letter): "Mənim babamın adı Heydərdir" gives
+H E Y Ə R, the letter model agrees on all five (p 0.36–0.92), the D was never detected (a missed letter cannot be
+added this way). Checks: `tools/verify_letters.mjs` gains 6 cases for the rule and the spelling (i → İ, ı → I); all 14
+`verify_*`, both `ci_gates` runs and the build pass.
+
+**A recording list for letters** (`/qeyd/`, `tools/build_record_prompts.mjs`): group "Barmaq əlifbası" with all 32
+letters (kind `letter`, 8 s), the weakest first (g, ç, ö, ü, z, y, d, k, ğ, x, p, ı, c, j: "at least 3 takes"), and
+"Hərf-hərf adlar" with 12 names full of them (Gülçöhrə, Özgür, Yağız, Çingiz, …; kind `spell`, 20 s). The page shows
+how to sign each kind. Prompt ids are the key of recorded clips, so the builder now keeps every earlier prompt's id
+(same group and text), gives new prompts a free id and never reuses an id that left the list (`retired` in
+`prompts.json`). A plain rebuild would have moved 27 ids to other texts: 13 prompts left the list since E25 because the
+lexicon now has their sign (7, 9, 50, 60, 70, 80, 90, 100, 1000, xəstə, düşünmək, gülmək, xoşbəxt).
+
+**What fixes the moving letters:** real videos. 5–10 people, each letter 3–5 times (about 10 minutes a person), then
+retrain notebook 07 with the recordings and install with `ml/install_letters.py` as in E30; JestDili.az's alphabet
+photos stay the new-person check for static letters.

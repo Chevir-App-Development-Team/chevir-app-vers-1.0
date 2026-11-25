@@ -4,6 +4,7 @@
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { LETTERS_VERSION, LetterModel, preprocessLetters } from '../src/tercume/letters.js';
+import { fixLetter, isLetterLabel, LETTER_FIX, sentenceLetter, topLetter } from '../src/tercume/letterfix.js';
 
 const root = new URL('../', import.meta.url);
 const meta = JSON.parse(readFileSync(new URL(`ml/fixtures/letters_v${LETTERS_VERSION}.json`, root), 'utf8'));
@@ -53,6 +54,21 @@ if (existsSync(new URL('manifest.json', MODEL)) && existsSync(REF)) {
   }
 } else {
   console.log('(hərf modeli quraşdırılmayıb: yalnız ön emal yoxlanıldı)');
+}
+// Canlı danışın hərf düzəlişi (E44, letterfix.js): ml/eval_letter_refine.py ilə eyni qayda və yazılış
+{
+  const map = { a: 'A', i: 'İ', 'ı': 'I', 'ə': 'Ə', 'ç': 'Ç', 'ğ': 'Ğ', 'ö': 'Ö', 'ş': 'Ş', 'ü': 'Ü', x: 'X', q: 'Q' };
+  const labels = ['a', 'g', 'ö', '<none>'];
+  const cases = [
+    [Object.entries(map).every(([l, u]) => sentenceLetter(l) === u), 'kiçik → cümlə yazılışı (i → İ, ı → I)'],
+    [topLetter(labels, [0.1, 0.2, 0.05, 0.65])?.label === 'G', '<none> ən ehtimallı olsa da ən yaxşı HƏRF götürülür'],
+    [fixLetter('K', { label: 'G', p: LETTER_FIX.minP }) === 'G', `payı ${LETTER_FIX.minP}-dirsə hərf əvəz olunur`],
+    [fixLetter('K', { label: 'G', p: LETTER_FIX.minP - 0.01 }) === 'K', 'payı azdırsa cümlə modelinin hərfi qalır'],
+    [fixLetter('K', null) === 'K', 'hərf modeli yoxdursa dəyişmir'],
+    [isLetterLabel('Ə') && isLetterLabel('G') && !isLetterLabel('AD') && !isLetterLabel('5') && !isLetterLabel('.'), 'hərf etiketi'],
+  ];
+  for (const [good, what] of cases) if (!good) fail(`hərf düzəlişi: ${what}`);
+  console.log(`${cases.every(([g]) => g) ? '✅' : '❌'} hərf düzəlişi (letterfix.js): ${cases.length} hal, minP ${LETTER_FIX.minP}, margin ${LETTER_FIX.margin}`);
 }
 console.log(ok ? `\n✅ UYĞUNDUR — hərf rejimi Python letters.py ilə eynidir (letters_version ${meta.letters_version})` : '\n❌ FƏRQ VAR');
 process.exit(ok ? 0 : 1);
