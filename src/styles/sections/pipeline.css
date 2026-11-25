@@ -103,10 +103,25 @@
 .pipeline__video {
   object-fit: contain;
   background: var(--midnight);
-  /* Overflow:hidden + radius konteynerdə artıq var - bu sətir video/poster-i
-     həmin radiusa EYNİLƏ bağlayır (bəzi mühərriklərdə &lt;video&gt;-un öz
-     guşəsi overflow-kəsimi olmadan bucaqlı qala bilir). */
-  border-radius: inherit;
+}
+
+/* 04-cü addımın videosu (demo.mp4/webm+poster, 1280x538) - digər iki
+   videonun (track/gradcam, 1280x720 = 16:9) əksinə, konteynerin nisbətinə
+   tam uymur, ona görə ətraf qutunun overflow:hidden-i TƏK başına guşəni
+   kəsmirdi (letterbox zolağı guşədən asılı qalırdı, bax yuxarıdaki
+   aspect-ratio qaydaları). Radius (və poster/video üçün özünün
+   overflow:hidden-i) birbaşa elementin özünə verilib - dəyərlər
+   konteynerlərdən EYNİLƏ götürülüb (.pipeline__step-media: 1.25rem,
+   .pipeline__media: 1.5rem), digər addımlara TOXUNULMUR. */
+.pipeline__video[data-step-video='3'] {
+  overflow: hidden;
+  border-radius: 1.25rem;
+}
+
+@media (min-width: 980px) {
+  .pipeline__media .pipeline__video[data-step-video='3'] {
+    border-radius: 1.5rem;
+  }
 }
 
 .pipeline__steps {
