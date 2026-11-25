@@ -3991,3 +3991,133 @@ E31's model and fixture in `D:/chevir/backup/nonmanual_e31`.
     D:/chevir/venv/Scripts/python ml/nonmanual.py fixture
     node tools/verify_nonmanual.mjs
     node tools/eval_nonmanual_text.mjs --face D:/chevir/eval/nonmanual/e40/final/face_azsld.csv
+
+## E41 — The avatar's later and two-handed signs, a learned transition model (A1, V3 follow-up; small training on the CPU)
+
+**Question.** After E37 the avatar's sentences read back at sign F1 0.624 (V3, `tools/backtranslate.mjs --phases 3`)
+against 0.676 for the signers' own clips through the same camera and timing (0.699 was the clips under the old timing,
+E34). Later signs in a sentence and two-handed signs lose most (recall first / later 0.840 / 0.671, two-handed 0.670 vs
+clips 0.808). Is that the movement between signs (spring lag, the path, hand rotation, the second hand coming and going)?
+And does a transition model learned on AzSLD (A1) beat E34's fitted path? Session 14 had not started, so every run below
+used the same lexicon; each candidate was run against the same baseline in the same code state.
+
+**Later signs are mostly other signs.** Recall of the intended signs by position (baseline, first clock phase):
+
+| position | avatar | clips | same 35 classes at both positions: avatar | clips |
+|---|---|---|---|---|
+| first sign | 0.851 (181) | 0.878 | 0.800 | 0.799 |
+| middle | 0.641 (396) | 0.795 | 0.723 (later) | 0.737 (later) |
+| last | 0.734 (173) | 0.873 | | |
+
+95 of the 181 first signs are MƏN (avatar 0.97). For the classes that occur both first and later, the avatar drops from
+first to later as much as the clips do (−0.077 vs −0.062): the position effect is the decoder's context, shared by both.
+The avatar's extra loss is in the signs that come later in AzSL sentences (verbs, question words). It is concentrated: of
+the 90 signs the clips find and the avatar does not (net, 254 classes), İSTƏMƏK alone is 13 (14 %), the top 10 classes
+54 %, the top 20 83 %: İSTƏMƏK (read as SEVMƏK, EDİR, TƏŞƏKKÜR), ALMAQ (SÜRMƏK), BİZ (MƏN), İL, SİZ (ƏT), BURA, NƏ VAXT
+(TARİX), AĞRIMAQ, GETMƏK, MANAT, NEÇƏ, ƏLİL, SƏNƏD, DANIŞMAQ, NECƏ, İÇMƏK (ATA), BAKI, YAŞAMAQ, HARA, SƏN. Of the later
+signs the avatar misses and the clips find, 94 of 129 are read as another sign, 35 are not detected, 1 is found elsewhere
+in the sentence.
+
+**Transitions and spring lag are not the cause.** `tools/v3_swap.mjs` now also writes, per frame from the sign's start, the
+rotation between the avatar's and the clip's world hand (palm points aligned). For later signs it is 46° (right hand) at
+the sign's first frame, 34° four frames later and ~30° after that (the clip holds the next sign's first frame during the gap, the
+avatar is still on its way): the avatar's hand arrives ~130-200 ms late. Making it arrive on time does not help (one clock
+phase each, against the 3-phase baseline; `tools/compare_v3.mjs` now divides the phase sums, so reports with different
+`--phases` compare sentence by sentence):
+
+| V3 | sign F1 | ΔF1 [95 % CI] | WER | same-class first / later R | palm step median / max |
+|---|---|---|---|---|---|
+| baseline (E37 code) | 0.623 | | 66.3 % | 0.800 / 0.723 | 13.7 / 24.5 cm |
+| springs ×2 (arm, hand, fingers) | 0.580 | −0.043 [−0.062, −0.023] | 77.3 % | 0.644 / 0.647 | 25.3 / 41.2 cm |
+| springs ×0.7 | 0.591 | −0.032 [−0.047, −0.010] | 69.1 % | 0.762 / 0.674 | 9.8 / 17.6 cm |
+| path ends 120 ms before the gap does (hold the next start) | 0.610 | −0.014 [−0.024, −0.003] | 68.5 % | 0.801 / 0.696 | 13.7 / 24.5 cm |
+| springs ×2 during transitions only | 0.606 | −0.017 [−0.028, −0.005] | 69.3 % | 0.800 / 0.641 | 22.7 / 39.4 cm |
+
+Stiffer springs pass the lexicon clips' MediaPipe noise through (precision 0.553 → 0.498, more inserted signs); softer
+ones lag and the later signs drop. The present springs (`OMEGA`) are at the optimum for V3.
+
+**Two-handed signs: not the second hand's coming and going.** The swap test (E37) grouped by the step before each sign
+(199 sentences, one phase): recall with the avatar, the clips, and the avatar with one part taken from the clip.
+
+| this sign after | n | avatar | clips | clip's left hand | clip's right hand | clip's detection | clip's hand shapes |
+|---|---|---|---|---|---|---|---|
+| two-handed after two-handed | 249 | 0.663 | 0.827 | 0.739 | 0.743 | 0.667 | 0.823 |
+| two-handed after one-handed | 144 | 0.674 | 0.813 | 0.750 | 0.750 | 0.674 | 0.785 |
+| two-handed, first | 42 | 0.762 | 0.714 | 0.881 | 0.857 | 0.762 | 0.929 |
+| one-handed after two-handed | 63 | 0.683 | 0.905 | 0.683 | 0.857 | 0.683 | 0.857 |
+| one-handed after one-handed | 84 | 0.738 | 0.798 | 0.714 | 0.798 | 0.679 | 0.798 |
+| one-handed, first | 139 | 0.878 | 0.928 | 0.863 | 0.935 | 0.885 | 0.914 |
+| all | 750 | 0.713 | 0.837 | 0.757 | 0.800 | 0.713 | 0.833 |
+
+After a two-handed sign the avatar's left hand is already down (seen in 1.4 % of the next one-handed sign's frames, clips
+3.7 %), and the clip's right hand alone fixes that group. Two-handed signs are not worse when they come first (0.762,
+clips 0.714); later, the clip's left or right hand each gives half of the gap, both hands' shapes all of it. As in E37 the
+loss is each hand's shape and orientation, here in the signs that come later. In AzSLD (data below) a hand that only the
+next sign uses appears in the middle of the gap, as the avatar's does.
+
+**What in the hand.** World hands of 60 sentences (16,431 hand frames in the intended signs). The avatar's bone
+proportions differ from MediaPipe's (knuckle width 6.0 vs 4.7 cm at the same palm length, proximal phalanges 14-37 %
+longer, the last phalanx of the index, middle and ring finger 11-20 % shorter), but giving the avatar's world hand MediaPipe's median proportions (new mix `wprop`)
+gives 0.712 vs 0.713; the clip's world hand gives 0.831. Finger flexion in each finger's flexion plane matches the clips
+within 3° (median per joint; left index and little finger tips 9-10° more bent; the 3D angle between bones looked 8-12°
+short, but that was MediaPipe's sideways noise).
+The palm's frame is what differs: finger direction 16° and palm normal 22° from the clip's (median, sign frames only),
+14 % of frames more than 45° off (MƏN 42 %, İSTƏMƏK 51 %), while the word solution is 11° / 14° from the signer's world
+landmarks for İSTƏMƏK (`tools/hand_orient.mjs`). Three variants of the orientation and fingers, all level or worse:
+
+| V3, one phase | sign F1 | ΔF1 [95 % CI] | AzSLD test / set C F1 |
+|---|---|---|---|
+| finger flexion in the knuckle line's frame (`rig.nk0`, as the target) | 0.610 | −0.013 [−0.025, −0.001] | |
+| hand orientation from the world landmarks instead of the stretched image ones | 0.615 | −0.008 [−0.026, +0.011] | 0.734 / 0.573 |
+| halfway between the two | 0.620 | −0.004 [−0.013, +0.010] | 0.717 / 0.585 |
+
+**A1, a learned transition model.** Data: 38,894 pairs of consecutive annotated signs (gap at most 45 frames) in 10,104
+AzSLD front-camera sentence recordings, split by signer as `ml/splits` (train 27,503, val 5,304, test 6,054 pairs). Per
+pair and hand: palm path, pose wrist, and the blend of the hand shape (projection of the world hand between the first
+sign's end and the second's start) and of the palm rotation. Medians at 0, 0.1, … 1 of the gap: palm progress 0, .04,
+.08, .15, .24, .35, .47, .60, .74, .87, 1 (E34's profile), sideways deviation ≈ 0, shape blend 0, .03, .08, .15, .25,
+.37, .50, .65, .78, .90, 1 (with the palm), rotation 0, .09, .17, .25, .34, .43, .53, .63, .73, .86, 1 (ahead of the palm
+in the first half). A hand that only the second sign uses is first detected 3 frames before it starts (median); gaps
+where a hand comes in are a frame longer (7 vs 6). Model: MLP 25 → 64 → 64 → 72 (GELU). Inputs per hand: present at
+either end, palm displacement, palm velocity at both ends, the palm frame's rotation and the shape change; the gap.
+Outputs per hand at 0.1 … 0.9 of the gap: the palm's offset from E34's path (x, y), the shape blend, the rotation blend.
+The absolute palm positions are left out: the lexicon's (built from MediaPipe's world pose) sit ~0.2 shoulder widths
+lower than AzSLD's image positions; displacement only was as good on the held-out signers. Mean absolute error on the
+test signers:
+
+| | E34's path | AzSLD medians | A1 |
+|---|---|---|---|
+| palm offset x (shoulder widths) | 0.0168 | 0.0167 | **0.0138** |
+| palm offset y | 0.0220 | 0.0216 | **0.0163** |
+| shape blend | 0.148 | 0.146 | **0.142** |
+| rotation blend | 0.132 | 0.123 | **0.118** |
+
+In the avatar (`VrmAvatar.setTransition` with a time-parameterized path; the browser forward matched torch to 1.4e-7):
+V3 0.619, −0.004 [−0.011, 0.000] (9 sentences better, 14 worse); the medians alone 0.622, −0.001 [−0.004, +0.002].
+Sentence-frame checks unchanged (hands in each other 0.1 %, hand in body 2.0 % of raised frames, right elbow raised
+0.5 %). The contact sheet (`avatar_sheet.mjs --text "Mən çay içmək istəyirəm. Siz haradan gəlirsiniz?"`, E34 path vs
+A1) shows the two paths nearly the same. **Not kept:** the learned path is closer to AzSLD (by ~7 mm, rotation a little
+earlier) but V3 does not rise, so `measure_hands.mjs` / `measure_elbows.mjs` were not needed (the word solutions are
+untouched either way). The model, its browser port and the experimental switches above stay outside git.
+
+**Result.** V3 before / after: 0.623 / 0.624 (both `--phases 3`; F1 0.000 [−0.002, +0.003], WER 66.3 / 66.5 %): no
+avatar change is kept. What changes is the explanation. Later signs lose because they are other signs, not because of
+their place or the movement into them. Two-handed signs lose each hand's metric pose, not detection, placement or the
+second hand's timing. The remaining gap to the clips sits in about 20 signs whose palm frame in playback differs from
+the signer's by more than the word solution does. Next: per-sign work on those signs. For example, choose among the 8
+candidate clips each AzSLD sign was built from (`tools/build_sentence_words.py`) the one the avatar renders most
+readably (V3 of the single sign). A V3 run with real MediaPipe on rendered frames would check whether the perfect
+tracker is too strict about the anime hand. Both are lexicon work, after session 14. 14 `verify_*` scripts and both
+gate runs (`ci_gates.mjs`, `--tagger D:/chevir/e33/r2`) pass.
+
+Tools: `v3_swap.mjs` groups by the previous step (`R after LR`, …), writes per-frame `profiles` from each sign's start
+and has the `wprop` mix; `compare_v3.mjs` divides phase sums; `avatar_sheet.mjs --text` takes per-row avatar fields
+(`{"avatar":{...}}` in a variant).
+
+    node tools/backtranslate.mjs --phases 3 --mode both --out base.json
+    node tools/v3_swap.mjs --mixes avatar,source,left,right,detect,shape,wprop --out swap.json   # groups, profiles
+    node tools/compare_v3.mjs base.json candidate.json
+    node tools/avatar_sheet.mjs --text "…" --variants '[{},{"avatar":{"wordDepth":1}}]' --every 2
+
+Local only: D:/chevir/eval/e41 (reports, sheets, `pairs2.npz`, the A1 model), scripts D:/chevir/scripts/e41
+(extraction, training, analyses, the browser port `transition.js` and `experiments_src.diff` with the tested switches).

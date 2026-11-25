@@ -48,7 +48,12 @@ try {
       const t2s = new TextToSign({ poses, lexicon, targets: [avatar] });
       const bt = await BT.setup({ avatar, t2s, lexicon });
       const runs = [];
-      for (const v of variants) runs.push(await bt.run(text, { opts: v, render: every, pre: 0.2, tail: 0.3 }));
+      // variantın `avatar` sahəsi — bu sətir üçün VrmAvatar sahələri (məs. {"avatar":{"wordDepth":1}}), sonra bərpa olunur
+      for (const { avatar: av, ...v } of variants) {
+        const prev = BT.applyAvatar(avatar, av);
+        runs.push(await bt.run(text, { opts: v, render: every, pre: 0.2, tail: 0.3 }));
+        Object.assign(avatar, prev);
+      }
       // Şəkil avatarın ətrafına kəsilir (kadrın ortası), uzun oynatma bir neçə sətrə bölünür (sətirdə `cols` şəkil)
       const crop = { x: 0.2, y: 0.08, w: 0.6, h: 0.84 };
       const tw = 120, th = Math.round(tw * (crop.h * 405) / (crop.w * 360));

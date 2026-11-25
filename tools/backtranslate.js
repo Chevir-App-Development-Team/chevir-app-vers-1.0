@@ -117,6 +117,13 @@ export function sourceFrame(avatar, cam, fr) {
   return out;
 }
 
+/** VrmAvatar sahələri (--avatar '{...}'); əvvəlki dəyərləri qaytarır (kontakt vərəqində variantdan sonra bərpa üçün). */
+export function applyAvatar(avatar, opts = {}) {
+  const prev = {};
+  for (const [k, v] of Object.entries(opts ?? {})) { prev[k] = avatar[k]; avatar[k] = v; }
+  return prev;
+}
+
 /** Oynatmanın hədəfi `source` rejimində: göstərilən söz kadrını yadda saxlayır. */
 class SourceTarget {
   constructor() { this.cur = null; }
