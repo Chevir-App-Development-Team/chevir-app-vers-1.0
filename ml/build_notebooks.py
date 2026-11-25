@@ -346,6 +346,10 @@ CFG = dict(epochs=60, batch=64, lr=1e-3, dim=192, drop=0.2, margin=8, workers=4,
 # 10a's best epoch; test signers stay unseen.
 # Run 12: 10a without the train signers' signs of the 49 sentences held out as unseen, so word mode and the
 # continuous model (notebook 06) are compared on sentences neither has seen (10a had them).
+# E38 (this PC): entry=0.5, half of the training signs get hands rising from rest before them and dropping after them
+# (features.entry_exit), as a word signed on its own (JestDili.az's dictionary clips, the app's word mode). Installed:
+#   'final_all_words_entry': dict(BASE, seed=1, side=True, face_drop=1.0, save_epoch=59, entry=0.5) with TRAIN_ON_VAL =
+#   TRAIN_ON_ALL = True, EXCLUDE_HELDOUT = False, SLOVO = 'slovo_azsld.csv', SLOVO_NEW = 'slovo_new.csv', SLOVO_NEW_MAX_RANK = 10
 VOCAB_MIN_TRAIN = 10   # a sentence gloss joins the vocabulary with >= 10 signs of train signers (None: 200 words)
 SPELLING = {spelling}   # ml/gloss_spelling.csv: one word typed two ways
 SIDE = True            # load the side camera (Cam1), shifted by each recording's frame offset (per run: side=)
@@ -777,6 +781,13 @@ INIT_RUN = 'side_noface_s1'                    # run 10a: isolated signs, train 
 # held out; level on AzSLD, no gain on the new person (E29). Installed on the team's decision:
 #   'final_all_ctc500_slovo' = final_all_ctc500's recipe + these settings (jestdili_sentence_glosses_r4_all.json).
 #   'seq_splice_ctc_slovo': dict(BASE, splice=0.5, weak=0.3, weak_batch=4, weak_every=4, select='f1_unseen_learnable'),
+# E38 (this PC): the new person. JestDili.az's sentences are 50 fps and the CTC read them as 30 (JESTDILI_FPS = 30 fills
+# them onto the browser's grid); alone that broke the person (CTC peaks too short for the decoder), together with a
+# wider speed range (the person signs faster than every AzSLD signer) it is level on the person and better on AzSLD under
+# the v5 protocol, and better on the person in the installed recipe with half of JestDili.az held out. Installed:
+#   'final_all_ctc500_slovo_e38' = final_all_ctc500_slovo's settings + JESTDILI_FPS = 30.0 and
+#   dict(BASE, splice=0.5, weak=0.3, weak_batch=4, weak_every=4, save_epoch=59, speed=(0.8, 1.8),
+#        decode=dict(smooth=5, min_p=0.4, min_len=4, gap=2, min_len_short=6))     # the decoding its v5 twin chose on val
 FPS_CHECKS = ()
 RUNS = {
     'final_merged': dict(BASE, splice=0.5, save_epoch=59,
@@ -794,6 +805,8 @@ JESTDILI = False                               # JestDili.az clips (tools/extrac
 JESTDILI_CTC = None                            # file name among the inputs (tools/jestdili_sentence_glosses.mjs): JestDili.az
                                                # sentences with a sign sequence from their text, for runs with weak= (CTC);
                                                # its "holdout" half stays out (E27)
+JESTDILI_FPS = None                            # JestDili.az's sentences are 50 fps: filled onto this grid first, as the
+                                               # browser does (E38: 30); None = as stored (the E27-E29 runs)
 CORPUS = None                                  # file name among the inputs: sign sequences of text corpus sentences
                                                # (tools/corpus_sign_seqs.mjs, one per line, tab-separated) for runs
                                                # with corpus= (roadmap R1)
@@ -919,7 +932,7 @@ if JESTDILI_CTC:
     with open(sorted(glob.glob(os.path.join(INPUT, '**', JESTDILI_CTC), recursive=True))[0], encoding='utf-8') as f:
         jg = json.load(f)
     weak = CT.load_weak(find('jestdili_sentences/manifest.csv'), {k: [merge(g) for g in v] for k, v in jg['glosses'].items()},
-                        index)
+                        index, fps=JESTDILI_FPS)
 seqs = None
 if CORPUS:
     path = sorted(glob.glob(os.path.join(INPUT, '**', CORPUS), recursive=True))[0]

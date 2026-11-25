@@ -240,8 +240,9 @@ class SeqDataset(torch.utils.data.Dataset):
     whole recording through features.preprocess (no length cap)."""
 
     def __init__(self, bank, train=False, groups=None, face=True, crop=(48, 160), face_drop=0.0, splice=0.0,
-                 splice_power=0.0, fps_aug=0.0, fps_min=8.0, spell=0.0, short=(), seqs=None, corpus=0.0):
+                 splice_power=0.0, fps_aug=0.0, fps_min=8.0, spell=0.0, short=(), seqs=None, corpus=0.0, speed=FT.SPEED):
         self.bank, self.train, self.groups, self.face, self.crop, self.face_drop = bank, train, groups, face, crop, face_drop
+        self.speed = tuple(speed)
         self.fps_aug, self.fps_min = fps_aug, fps_min
         self.cols = FT.columns(groups) if groups else None
         self.splice, self.spell = splice, spell
@@ -327,7 +328,7 @@ class SeqDataset(torch.utils.data.Dataset):
             raw, y = {k: v[s:s + L] for k, v in raw.items()}, y[s:s + L]
         if self.fps_aug and rng.random() < self.fps_aug:     # landmarks at a lower frame rate, as in a slow browser
             raw = camera_resample(raw, float(rng.uniform(self.fps_min, 30.0)))
-        d, idx = FT.augment(FT.to_square(raw, aspect), rng, aspect, return_idx=True)
+        d, idx = FT.augment(FT.to_square(raw, aspect), rng, aspect, return_idx=True, speed=self.speed)
         if not self.face or (self.face_drop and rng.random() < self.face_drop):
             d = FT.drop_face(d)
         x = FT.features(d, max_len=None)
@@ -338,8 +339,9 @@ class WeakDataset(torch.utils.data.Dataset):
     """Whole recordings with a sign sequence (no frame labels) for the CTC loss: augmented like the training
     windows (speed, crop jitter, rotation), never cropped in time; longer than max_len frames are resampled."""
 
-    def __init__(self, items, groups=None, face=False, max_len=320):
+    def __init__(self, items, groups=None, face=False, max_len=320, speed=FT.SPEED):
         self.items, self.groups, self.face, self.max_len = items, groups, face, max_len
+        self.speed = tuple(speed)
         self.cols = FT.columns(groups) if groups else None
 
     def __len__(self):
@@ -353,7 +355,7 @@ class WeakDataset(torch.utils.data.Dataset):
             keep = np.linspace(0, T - 1, self.max_len).round().astype(int)
             raw = {k: v[keep] for k, v in raw.items()}
         rng = np.random.default_rng()
-        d = FT.augment(FT.to_square(raw, aspect), rng, aspect)
+        d = FT.augment(FT.to_square(raw, aspect), rng, aspect, speed=self.speed)
         if not self.face:
             d = FT.drop_face(d)
         x = FT.features(d, max_len=None)
@@ -370,12 +372,14 @@ def collate_weak(batch):
     return X, M, torch.cat([t for _, t in batch]), lens, torch.tensor([len(t) for _, t in batch])
 
 
-def load_weak(dirs, glosses, index, log=print):
+def load_weak(dirs, glosses, index, log=print, fps=None):
     """{item_id: [label, ...]} of a landmark store (JestDili.az sentences) → WeakDataset items; unknown labels
-    become the UNKNOWN index if the model has one, else are dropped."""
+    become the UNKNOWN index if the model has one, else are dropped. fps (E38): recordings of another frame rate
+    are filled onto that grid first, as the browser does (JestDili.az's sentences are 50 fps; None = as stored,
+    the E27–E29 runs)."""
     store = LandmarkStore(dirs)
     unk = index.get(TR.UNKNOWN)
-    items = []
+    items, refilled = [], 0
     for item_id, seq in glosses.items():
         if item_id not in store.index.index:
             continue
@@ -384,10 +388,32 @@ def load_weak(dirs, glosses, index, log=print):
         if not target:
             continue
         raw = FT.reduce(store.get(item_id, dtype=np.float16))
+        src = float(store.index.at[item_id, 'fps'] or 0)
+        if fps and src and abs(src - fps) > 0.5:
+            raw, refilled = refill(raw, src, fps), refilled + 1
         aspect = float(store.index.at[item_id, 'width']) / float(store.index.at[item_id, 'height'])
         items.append((raw, aspect, target))
-    log(f'weak: {len(items)} recordings with a sign sequence ({sum(len(t) for *_, t in items)} signs)')
+    log(f'weak: {len(items)} recordings with a sign sequence ({sum(len(t) for *_, t in items)} signs)'
+        + (f', {refilled} filled onto {fps:g} fps' if refilled else ''))
     return items
+
+
+def refill(raw, src_fps, fps=FT.TRAIN_FPS):
+    """Landmarks of a camera at src_fps → the fps grid, as the browser's Resampler (continuous.js) fills it: frame
+    times i·1000/src_fps, the first frame as is, then linear interpolation at every 1000/fps ms (NaN on either side
+    stays NaN). JestDili.az's 50 fps sentences reach the model at 30 fps in the browser (E38)."""
+    T = raw['hand'].shape[0]
+    if T < 2 or abs(src_fps - fps) < 0.5:
+        return raw
+    ts = np.arange(T) * 1000.0 / src_fps
+    grid = np.arange(0.0, ts[-1] + 1e-6, 1000.0 / fps)
+    j = np.clip(np.searchsorted(ts, grid, side='right') - 1, 0, T - 2)
+    w = ((grid - ts[j]) / (ts[j + 1] - ts[j])).astype(np.float32)
+    out = {}
+    for k, v in raw.items():
+        a, b = v[j].astype(np.float32), v[j + 1].astype(np.float32)
+        out[k] = (a + (b - a) * w.reshape((-1,) + (1,) * (v.ndim - 1))).astype(v.dtype)
+    return out
 
 
 def collate(batch):
@@ -838,7 +864,7 @@ def fit(cfg, banks, vocab_list, anns, out_dir, log=print, unseen_keep=None, seqs
                                      pin_memory=device.type == 'cuda')
     weak_it = None
     if weak and cfg['weak']:
-        wdl = torch.utils.data.DataLoader(WeakDataset(weak, groups=groups, face=face), batch_size=cfg['weak_batch'],
+        wdl = torch.utils.data.DataLoader(WeakDataset(weak, groups=groups, face=face, speed=cfg['speed']), batch_size=cfg['weak_batch'],
                                           shuffle=True, drop_last=True, collate_fn=collate_weak,
                                           num_workers=min(2, cfg['workers']), persistent_workers=cfg['workers'] > 0)
 

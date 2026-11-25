@@ -60,6 +60,9 @@ DEFAULTS = dict(epochs=60, batch=64, lr=1e-3, weight_decay=0.05, warmup=3, label
                                         # instead of the raw weights (0 = off; 0.999 ≈ the last 1,000 steps)
                 source_weight=None,     # {sample id prefix: factor}, e.g. {'slovo': 0.3}: another source's signs are
                                         # drawn less often, so their classes do not draw predictions (E27)
+                speed=FT.SPEED,         # augmentation's speed range (slowest, fastest), log-uniform (E38)
+                entry=0.0,              # P(a training sign gets hands rising from rest before it and dropping after
+                                        # it, features.entry_exit): a word signed on its own (E38)
                 fold=None, split_id=None)
 
 
@@ -235,9 +238,10 @@ class SignDataset(torch.utils.data.Dataset):
     """Evaluation goes through features.preprocess() — the exact code the landmark server runs and the
     browser port mirrors. Training adds augmentation (and face dropout) on the same functions."""
 
-    def __init__(self, bank, train=False, flip=False, groups=None, face=True, face_drop=0.0):
+    def __init__(self, bank, train=False, flip=False, groups=None, face=True, face_drop=0.0, speed=FT.SPEED, entry=0.0):
         self.bank, self.train, self.flip, self.groups, self.face, self.face_drop = bank, train, flip, groups, face, face_drop
         self.cols = FT.columns(groups) if groups else None
+        self.speed, self.entry = tuple(speed), entry
 
     def __len__(self):
         return len(self.bank)
@@ -251,7 +255,9 @@ class SignDataset(torch.utils.data.Dataset):
         sq = FT.to_square(raw, aspect)
         if self.train:
             rng = np.random.default_rng()
-            d = FT.augment(sq, rng, aspect, core)
+            d = FT.augment(sq, rng, aspect, core, speed=self.speed)
+            if self.entry and rng.random() < self.entry:
+                d = FT.entry_exit(d, rng)
             if self.face_drop and rng.random() < self.face_drop:
                 d = FT.drop_face(d)
         else:                                     # mirror TTA
@@ -447,7 +453,8 @@ def fit(cfg, signs, words, vocab_list, out_dir, log=print):
     face = cfg['face_drop'] < 1.0                             # trained with no face at all → scored without it too
     if cfg['workers'] > 0 and os.name == 'nt' and not getattr(tr, '_disk', None):
         tr.to_disk(os.path.join(out_dir, '_train_bank'))      # spawned workers share it memory-mapped
-    dl = torch.utils.data.DataLoader(SignDataset(tr, train=True, groups=groups, face_drop=cfg['face_drop']),
+    dl = torch.utils.data.DataLoader(SignDataset(tr, train=True, groups=groups, face_drop=cfg['face_drop'], speed=cfg['speed'],
+                                                 entry=cfg['entry']),
                                      batch_size=cfg['batch'], sampler=sampler,
                                      num_workers=cfg['workers'], collate_fn=collate, drop_last=True,
                                      persistent_workers=cfg['workers'] > 0, pin_memory=device.type == 'cuda')
