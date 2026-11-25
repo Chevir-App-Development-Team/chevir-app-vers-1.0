@@ -1,4 +1,5 @@
 import { t } from '../lib/i18n.js'
+import { pageHref } from './navbar.js'
 
 // public/ altındakı asset-lərə BASE_URL ilə istinad olunur (digər
 // bölmələrdə işlədilən eyni konvensiya, bax contentSections.js/teknofest.js).
@@ -25,17 +26,17 @@ const HOVER_CLOSE_DELAY = 120
 const ITEMS = [
   {
     key: 'how',
-    href: `${BASE_URL}haqqimizda/`,
+    href: pageHref('haqqimizda'),
     img: `${BASE_URL}img/home/card-how.jpg`,
   },
   {
     key: 'try',
-    href: `${BASE_URL}tercume/`,
+    href: pageHref('tercume'),
     img: `${BASE_URL}img/home/card-try.jpg`,
   },
   {
     key: 'wins',
-    href: `${BASE_URL}ugurlar/`,
+    href: pageHref('ugurlar'),
     img: `${BASE_URL}img/home/card-wins.jpg`,
   },
 ]

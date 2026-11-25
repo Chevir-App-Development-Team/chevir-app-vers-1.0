@@ -25,6 +25,22 @@ const MENU_ENABLED_PAGES = ['home', 'tercume', 'nsosyal', 'haqqimizda', 'komanda
 const PAGE_EN_PATH = { home: 'en/', komanda: 'en/komanda/', ugurlar: 'en/ugurlar/', merheleler: 'en/merheleler/' }
 const PAGE_RU_PATH = { home: 'ru/', haqqimizda: 'ru/haqqimizda/', komanda: 'ru/komanda/', ugurlar: 'ru/ugurlar/', merheleler: 'ru/merheleler/' }
 
+// RU düyməsinin "tezliklə" bildirişi səhifənin dilindən asılı olmayaraq
+// HƏMİŞƏ rusca göstərilir (bax langSwitchMarkup) - AZ/EN səhifələrindəki
+// i18n `nav.lang.ruSoon` dəyərləri bu düymə üçün artıq işlədilmir.
+const RU_SOON_MESSAGE = 'Русская версия скоро появится.'
+
+// AZ səhifə açarı -&gt; cari dilə uyğun href. PAGE_EN_PATH/PAGE_RU_PATH-da
+// qarşılığı olmayan açar (tercume, qeyd, rey, danis, nsosyal, icma) üçün
+// qəsdən AZ-a düşür - naviqasiya, footer, CTA, loqo və next.js kartları
+// BU TƏK funksiyadan keçir ki, dil davranışı bir yerdə qalsın.
+export function pageHref(key) {
+  const azHref = key === 'home' ? BASE : `${BASE}${key}/`
+  if (currentLang === 'en' && PAGE_EN_PATH[key]) return `${BASE}${PAGE_EN_PATH[key]}`
+  if (currentLang === 'ru' && PAGE_RU_PATH[key]) return `${BASE}${PAGE_RU_PATH[key]}`
+  return azHref
+}
+
 // /tercume-ə xas tema (dark/light) keçid düyməsi - yalnız bu səhifənin
 // navbar-ına əlavə olunur (bax navbarMarkup-dakı `page === 'tercume'` şərti),
 // digər səhifələrin markup-u dəyişmir. localStorage/klik məntiqi
@@ -57,15 +73,15 @@ const EXT_ICON_MARKUP = `<svg class="navbar__ext-icon" viewBox="0 0 11 11" aria-
 // "Tezliklə" nişanı), ext (xarici keçid, yeni pəncərə + ↗ ikon).
 function buildMenu() {
   return [
-    { key: 'about', label: t('common.nav.menu.about.label'), type: 'link', href: `${BASE}haqqimizda/` },
+    { key: 'about', label: t('common.nav.menu.about.label'), type: 'link', href: pageHref('haqqimizda') },
     {
       key: 'tools',
       label: t('common.nav.menu.tools.label'),
       type: 'dropdown',
       items: [
-        { label: t('common.nav.tercume'), desc: t('common.nav.menu.tools.items.0.desc'), href: `${BASE}tercume/` },
-        { label: t('common.nav.menu.tools.items.1.label'), desc: t('common.nav.menu.tools.items.1.desc'), href: `${BASE}danis/` },
-        { label: t('common.nav.nsosyal'), desc: t('common.nav.menu.tools.items.2.desc'), href: `${BASE}nsosyal/` },
+        { label: t('common.nav.tercume'), desc: t('common.nav.menu.tools.items.0.desc'), href: pageHref('tercume') },
+        { label: t('common.nav.menu.tools.items.1.label'), desc: t('common.nav.menu.tools.items.1.desc'), href: pageHref('danis') },
+        { label: t('common.nav.nsosyal'), desc: t('common.nav.menu.tools.items.2.desc'), href: pageHref('nsosyal') },
       ],
     },
     {
@@ -73,21 +89,21 @@ function buildMenu() {
       label: t('common.nav.menu.community.label'),
       type: 'dropdown',
       items: [
-        { label: t('common.nav.menu.community.items.0.label'), desc: t('common.nav.menu.community.items.0.desc'), href: `${BASE}qeyd/` },
-        { label: t('common.nav.menu.community.items.1.label'), desc: t('common.nav.menu.community.items.1.desc'), href: `${BASE}rey/` },
-        { label: t('common.nav.menu.community.items.2.label'), desc: t('common.nav.menu.community.items.2.desc'), href: `${BASE}danis/` },
+        { label: t('common.nav.menu.community.items.0.label'), desc: t('common.nav.menu.community.items.0.desc'), href: pageHref('qeyd') },
+        { label: t('common.nav.menu.community.items.1.label'), desc: t('common.nav.menu.community.items.1.desc'), href: pageHref('rey') },
+        { label: t('common.nav.menu.community.items.2.label'), desc: t('common.nav.menu.community.items.2.desc'), href: pageHref('danis') },
         // TODO: /icma/ hazır olanda href yenilə
         { label: t('common.nav.menu.community.items.3.label'), desc: t('common.nav.menu.community.items.3.desc'), href: '#', todo: true },
       ],
     },
-    { key: 'team', label: t('common.nav.menu.team.label'), type: 'link', href: `${BASE}komanda/` },
-    { key: 'wins', label: t('common.nav.menu.wins.label'), type: 'link', href: `${BASE}ugurlar/` },
+    { key: 'team', label: t('common.nav.menu.team.label'), type: 'link', href: pageHref('komanda') },
+    { key: 'wins', label: t('common.nav.menu.wins.label'), type: 'link', href: pageHref('ugurlar') },
     {
       key: 'next',
       label: t('common.nav.menu.next.label'),
       type: 'dropdown',
       items: [
-        { label: t('common.nav.menu.next.items.0.label'), desc: t('common.nav.menu.next.items.0.desc'), href: `${BASE}merheleler/` },
+        { label: t('common.nav.menu.next.items.0.label'), desc: t('common.nav.menu.next.items.0.desc'), href: pageHref('merheleler') },
         { label: t('common.nav.menu.next.items.1.label'), desc: t('common.nav.menu.next.items.1.desc'), soon: true },
         { label: t('common.nav.investors'), desc: t('common.nav.menu.next.items.2.desc'), href: INVESTORS_URL, ext: true },
       ],
@@ -176,9 +192,13 @@ function langSwitchMarkup(page, modifierClass = '') {
     // aparmayan düymə, öz sarğısına (`.navbar__lang-en-wrap`) alınır ki,
     // bitişik tooltip (bax document click listener aşağıda) MƏHZ bu
     // düymənin altında mərkəzlənsin - bütöv "AZ EN RU" sətrinin yox.
+    // RU düyməsinin bildirişi səhifənin dilindən asılı olmayaraq həmişə
+    // rusca göstərilir (RU_SOON_MESSAGE) - EN üçün mövcud t() davranışı
+    // dəyişmir.
+    const soonMessage = code === 'ru' ? RU_SOON_MESSAGE : t(`common.nav.lang.${code}Soon`)
     return `<span class="navbar__lang-en-wrap">
         <button type="button" class="navbar__lang-link navbar__lang-link--soon" lang="${code}">${label}</button>
-        <span class="navbar__lang-soon" role="status" aria-live="polite" data-message="${t(`common.nav.lang.${code}Soon`)}"></span>
+        <span class="navbar__lang-soon" role="status" aria-live="polite" data-message="${soonMessage}"></span>
       </span>`
   })
   return `
@@ -238,17 +258,17 @@ export function navbarMarkup({ page = 'home', light = false } = {}) {
   // yoxdur. Ona görə hamburger-dropdown-u olan HƏR səhifədə CTA dropdown-un
   // son sətri kimi də təkrarlanır (bütün səhifələrdə eyni mobil davranış).
   const menuCtaBlock = hasMenu
-    ? `\n    <a class="navbar__cta navbar__cta--menu" href="${home ? '' : BASE}#pilot">${t('common.nav.cta')}</a>`
+    ? `\n    <a class="navbar__cta navbar__cta--menu" href="${home ? '' : pageHref('home')}#pilot">${t('common.nav.cta')}</a>`
     : ''
   // "Sistemi sına" outline düyməsi - masaüstündə bütün səhifələrdə görünür,
   // kompakt mobil topbar-da isə YALNIZ home-da gizlənir (hero-nun öz
   // düyməsi onsuz da var, bax navbar.css `[data-page="home"] .navbar__try`).
-  const tryButtonMarkup = `<a class="navbar__try" href="${BASE}tercume/">${t('common.nav.tercume')}</a>`
+  const tryButtonMarkup = `<a class="navbar__try" href="${pageHref('tercume')}">${t('common.nav.tercume')}</a>`
   const cls = `${home ? '' : ' is-revealed'}${light ? ' is-light' : ''}`
   const navMenuAttr = hasMenu ? ' data-nav-menu' : ''
   return `
 <header class="navbar${cls}" data-navbar data-page="${page}"${navMenuAttr}>
-  <a class="navbar__brand" href="${home ? '#top' : BASE}">
+  <a class="navbar__brand" href="${home ? '#top' : pageHref('home')}">
     <span class="navbar__logo" aria-hidden="true">
       <svg class="navbar__logo-svg navbar__logo-svg--dark" viewBox="${BRAND_LOGO_VIEWBOX}">${BRAND_LOGO_MARKUP_WHITE}</svg>
       <svg class="navbar__logo-svg navbar__logo-svg--light" viewBox="${BRAND_LOGO_VIEWBOX}">${NAVBAR_LOGO_MARKUP_BLUE}</svg>
@@ -260,7 +280,7 @@ export function navbarMarkup({ page = 'home', light = false } = {}) {
   </nav>
   <div class="navbar__end">
     ${langSwitchMarkup(page)}${tryButtonMarkup}${page === 'tercume' ? TERCUME_THEME_TOGGLE_MARKUP : ''}
-    <a class="navbar__cta" href="${home ? '' : BASE}#pilot">${t('common.nav.cta')}</a>
+    <a class="navbar__cta" href="${home ? '' : pageHref('home')}#pilot">${t('common.nav.cta')}</a>
   </div>
   <button class="navbar__toggle" type="button" aria-expanded="false" aria-controls="navbar-links" aria-label="${t('common.nav.toggleAriaLabel')}">
     <span class="navbar__toggle-bar"></span>

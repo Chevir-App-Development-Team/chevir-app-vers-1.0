@@ -971,3 +971,21 @@ html[data-theme='light'] body.tercume [data-navbar] .navbar__lang-soon {
 .navbar.is-light .navbar__toggle-bar {
   background: var(--bridge-blue);
 }
+
+/* ---------- RU: naviqasiya sıxlaşdırması ---------- */
+/* Kiril mətni (Montserrat Cyr, bax base.css html[lang='ru']) eyni simvol
+   sayında Latın/AZ mətnindən bir qədər enlidir - desktop sətrində CTA
+   kəsilməsin deyə yalnız RU səhifələrdə keçidlər/dil-keçidi/CTA arası
+   boşluq azaldılır. AZ/EN-ə TOXUNULMUR (bax CLAUDE.md "Kanal məntiqi"
+   bənzəri qayda - dilə xas override heç vaxt ümumi seçicini dəyişmir). */
+html[lang='ru'] .navbar__links {
+  gap: 1.15rem;
+}
+
+html[lang='ru'] .navbar__end {
+  gap: 0.7rem;
+}
+
+html[lang='ru'] .navbar__lang {
+  gap: 11px;
+}
