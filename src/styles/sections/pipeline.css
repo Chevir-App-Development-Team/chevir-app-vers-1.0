@@ -89,11 +89,24 @@
   .pipeline__media .pipeline__video.is-active {
     opacity: 1;
   }
+
+  /* 04-cü addımın videosu (demo.mp4/webm, 1280x538) 16:9 paneldə contain
+     ilə yuxarı/aşağı letterbox boşluğu yaradırdı - həmin boşluq panelin
+     öz border-radius-unun video kənarına TOXUNMASINA mane olurdu (video
+     düzbucağı guşədən asılı qalıb düz görünürdü). Yalnız bu video aktiv
+     olanda panel onun öz nisbətinə keçir, digər addımlarda 16/9 dəyişmir. */
+  .pipeline__media:has(.pipeline__video[data-step-video='3'].is-active) {
+    aspect-ratio: 1280 / 538;
+  }
 }
 
 .pipeline__video {
   object-fit: contain;
   background: var(--midnight);
+  /* Overflow:hidden + radius konteynerdə artıq var - bu sətir video/poster-i
+     həmin radiusa EYNİLƏ bağlayır (bəzi mühərriklərdə &lt;video&gt;-un öz
+     guşəsi overflow-kəsimi olmadan bucaqlı qala bilir). */
+  border-radius: inherit;
 }
 
 .pipeline__steps {
@@ -168,6 +181,17 @@
   width: 100%;
   height: 100%;
   display: block;
+}
+
+/* Masaüstü-pin REJİMİNDƏ video .pipeline__media-ya köçürülür (pipeline.js) -
+   bu qutu boş qalır, aspect-ratio:auto-ya ehtiyac var (bax aşağıdaki
+   `.pipeline--desktop .pipeline__step-media`). `:not(.pipeline--desktop)`
+   ona görə lazımdır - əks halda bu qayda (daha spesifik seçici) həmin boş
+   qutunu yenidən hündürləşdirərdi. Statik/reduced-motion rejimində isə video
+   öz qutusunda qalır - elə burda 1280x538 nisbəti işə düşür, digər
+   addımların 16/9 qutusuna TOXUNULMUR. */
+.pipeline:not(.pipeline--desktop) .pipeline__step[data-step='3'] .pipeline__step-media {
+  aspect-ratio: 1280 / 538;
 }
 
 @media (min-width: 980px) {
