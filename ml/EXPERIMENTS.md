@@ -3942,7 +3942,10 @@ installed twin, JestDili.az held-out the same):
 
 The target is met on the point estimate with both recognizers; with the installed one by a margin the bootstrap
 supports (P 0.95), with E31's it sits on the line (P 0.57). The gain over E31 is significant on both sets. It comes as
-precision: half as many AzSLD statements get a "?", at some yes/no recall.
+precision: half as many AzSLD statements get a "?", at some yes/no recall. With E38's sentence models (installed after this
+was fitted; the face model unchanged): AzSLD test with `e38_s2_speed` (v5 protocol, `decode()`) 0.825 (P 0.885 / R
+0.772, 3.0 % of statements marked), JestDili.az held-out with `e38_sf_hold` + sign LM at 30 fps 0.687 (P 0.839 / R
+0.581; E31's rule with the same signs 0.523).
 
 **In the text** (`tools/eval_nonmanual_text.mjs`, annotated glosses through `gloss2text`, the shipped decisions per
 recording, WER without punctuation, 3,019 val and test-signer recordings): "?" P 0.90 R 0.79 (E31 0.82 / 0.76);
