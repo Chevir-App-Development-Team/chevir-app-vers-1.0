@@ -73,7 +73,7 @@ Effort: S ≤ 1 week, M 2–4 weeks, L > 1 month (one person).
 | # | Work | Effort | Exit criterion |
 |---|---|---|---|
 | R1 | **New sentences**: synthetic continuous training data spliced from isolated signs along gloss sequences of the pseudo-gloss corpus (E18, 62k sequences; AzSLD style) and of set C's dev half; with N3's decoding | M | unseen-sentence F1 0.62 → 0.72 (all signs), 0.78 → 0.85 (known words) |
-| R2 | **Pretraining**: our landmark encoder pretrained on Slovo (D3; Logos only if an academic licence allows it) and self-supervised (masked frames / motion tokens) on all AzSLD landmarks, then the word and sentence models fine-tuned | M | words macro-F1 +0.03, unseen F1 +0.05, V4 drop smaller |
+| R2 | **Pretraining**: our landmark encoder pretrained on Slovo (D3; Logos was requested and refused, 2026-11) and self-supervised (masked frames / motion tokens) on all AzSLD landmarks, then the word and sentence models fine-tuned | M | words macro-F1 +0.03, unseen F1 +0.05, V4 drop smaller |
 | R3 | **Face and head channel** (non-manual grammar): face expression relative to the person's own neutral face + head pose; sentence-level question (yes/no, wh) and negation detection; weak labels from AzSLD's "?" + set C labels | M | question detection ≥ 0.85 on test people; used by N1/N2 for "-mı" and "?" |
 | R4 | **Vocabulary**: 701 → 1,500 classes with shared RSL signs, JestDili.az and D4; unknown / improvised signs stay an explicit class | M | 1,500 classes at ≤ 0.02 F1 loss on the old ones |
 | R5 | **Robustness and speed**: V4 cameras, light, phones; ONNX timing on a mid-range phone | S | F1 on V4 within 0.10 of AzSLD test; ≥ 15 fps on the phone |
@@ -193,7 +193,8 @@ avatar's V3 sign F1 0.539 (E34's defaults) → 0.624 (E37).
 1. **Recordings (D4, V1)**: who signs (≥ 3 native users), when, consent form, budget. Still open (2026-11-20): the
    recording page with its consent text and set C's draft are ready (E25); people, dates and budget not chosen.
 2. **JestDili.az**: written permission for videos and word list (D2). ✓ Granted (2026-11).
-3. **Logos**: request through a university for research only, or skip (D1, R2). ✓ Skipped (2026-11-20).
+3. **Logos**: request through a university for research only, or skip (D1, R2). ✓ Requested by the team and
+   refused (2026-11): not available.
 4. **Server post-edit** (N5): allowed as an opt-in, or never. ✓ An opt-in later, never the default (2026-11-20);
    measured on set C once it exists.
 5. **Licence of the repository.** ✓ None for now (2026-11-20): the code is public, all rights reserved. Whether

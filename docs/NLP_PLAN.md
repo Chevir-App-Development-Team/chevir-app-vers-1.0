@@ -124,7 +124,7 @@ Also in sign → text: names spelled inside a sentence become one word, capitali
    "-malı" as verb + LAZIM; AzSLD style stays as `{ native: false }` for the evaluation (F1 0.890 vs 0.853 native on
    test). Still to confirm: the order verb + YOX + tense.
 1b. **More signs** ✓: JestDili.az (2,387 signs in the app with permission, E24) and Russian Sign Language (Slovo: 101
-   new recognizer classes, E28, E29, flagged RSL until a native user confirms them). Logos skipped (2026-11-20).
+   new recognizer classes, E28, E29, flagged RSL until a native user confirms them). Logos requested and refused (2026-11).
 2. **Corpus** for S2: HPLT 2.0 (CC0), one shard used (E18, E33); aze-books (Apache-2.0) needs an account to accept
    its terms. More shards only if a model needs them.
 3. **Set C**: who signs and glosses the ~150 drafted sentences (2–3 native users): still open (roadmap §6, 1).
