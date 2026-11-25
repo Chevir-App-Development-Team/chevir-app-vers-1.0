@@ -3917,9 +3917,16 @@ installed twin, JestDili.az held-out the same):
   the same F1 (0.801 / 0.825 and JestDili.az 0.670-0.679 / 0.724-0.727, against 0.801 / 0.824 and 0.662 / 0.715 at every
   frame, with the λ 0.03 head); leaving the skipped frames without a face falls to 0.758 / 0.789 (the face rate drops
   under 0.5).
-- *Sequence model* (`D:/chevir/scripts/e40/s6_seq.py`: per-frame values minus the neutral, a small TCN + BiGRU with
-  attention and last-frame pooling, yes/no vs statement, the same signer folds): not run in this session; the GPU was
-  busy with session 10's E38 training throughout. To run when the GPU is free; it would also need a browser port.
+- *Sequence model* (`D:/chevir/scripts/e40/s6_seq.py`: per-frame values minus the neutral face over the signing and
+  0.5 s after it, the last 8 s, a small TCN + BiGRU with attention and last-frame pooling, time-stretch and noise
+  augmentation, yes/no vs statement, the same 6 signer folds, each fold's epoch chosen on another fold; ~11 min on the
+  GPU after session 10's job): out-of-fold yes/no AUC 0.746 (logistic regression 0.811); on the test people the 6 fold
+  models' mean reaches 0.921 (0.918) but JestDili.az held-out 0.789 (0.805). Through the shipped recipe it gives
+  0.764 / 0.791 and 0.668 / 0.696, selection 0.788. Averaged with the logistic regression's logit (weight 0.3 / 0.5):
+  test 0.813 / 0.837 and 0.815 / 0.838, JestDili.az 0.657 / 0.730 and 0.668 / 0.720, but selection 0.815 / 0.799
+  against 0.823 alone. Not adopted: worse on new people in the cross-validation, slightly better only on AzSLD's test
+  people, and a GRU port for the browser. Trained on AzSLD's train signers alone (val for the epoch): val AUC 0.779
+  against 0.863 for the logistic regression.
 
 **The shipped detector** (`ml/nonmanual.py fit2`, yes/no head λ 0.1 by out-of-fold AUC on 34 signers):
 
