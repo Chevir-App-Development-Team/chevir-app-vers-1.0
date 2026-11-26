@@ -110,16 +110,16 @@ async function openStartModal(kind) {
     const inner = kind === 'qeyd' ? renderQeydModal(dict) : renderReyModal(dict)
     root.innerHTML = `<div class="tool-modal" id="${wrapperId}">${inner}</div>`
     document.body.appendChild(root)
-    document.body.classList.add('start-modal-open')
     openRoot = root
 
+    // Scroll kilidi/kompensasiyası initStartModal() daxilində mərkəzləşib (bax startModal.js) -
+    // burda təkrarlanmır.
     initStartModal({
       modal: root.querySelector('.tool-modal'),
       panel: root.querySelector('.tool-modal__panel'),
       closeBtn: root.querySelector('.tool-modal__close'),
       onClose: () => {
         root.remove()
-        document.body.classList.remove('start-modal-open')
         openRoot = null
       },
     })
