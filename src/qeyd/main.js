@@ -85,10 +85,9 @@ async function boot() {
   $('#agree').addEventListener('change', ok)
   ok()
   $('#btn-consent').addEventListener('click', start)
-  // TODO: /icma/ hazır olanda onClose-u pageHref('icma')-ya keçir
   initStartModal({
     modal: $('#consent'), panel: $('#consent-panel'), closeBtn: $('#consent-close'),
-    onClose: () => { window.location.href = pageHref('home') },
+    onClose: () => { window.location.href = pageHref('icma') },
   })
 }
 
