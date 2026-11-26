@@ -1,0 +1,243 @@
+/*
+ * Başlanğıc pop-up-ı (/qeyd/ "Razılıq", /rey/ "Başlamaq") başqa səhifədən (src/lib/
+ * startModalLauncher.js) açılanda işlədilir. Həmin səhifələrdə body.tool/tercume.css-in
+ * --t-* dəyişənləri YOXDUR, ona görə bu fayl özü-özünə kifayətdir - src/tercume/tool.css-dəki
+ * eyni .tool-modal komponentinin paralel, müstəqil nüsxəsidir (dark/light rəng cədvəli
+ * eynidir). Bütün seçicilər `.start-modal-root` ilə başlayır ki, heç bir mövcud səhifə
+ * stilinə toxunmasın - portal konteyner (`document.body`-ə əlavə olunan div) bu sinfi daşıyır.
+ */
+.start-modal-root {
+  --tool-modal-bg: #0e1f4a;
+  --tool-modal-line: #2a447e;
+  --tool-modal-shadow: none;
+  --tool-modal-dim: rgba(3, 8, 24, 0.66);
+  --tool-modal-text: #eef3fc;
+  --tool-modal-text-2: #eef3fc;
+  --tool-modal-muted: #93a7cc;
+  --tool-field-bg: #091638;
+  --tool-field-line: #2a447e;
+  --tool-modal-accent: #4da0ff;
+}
+
+.start-modal-root[data-modal-theme='light'] {
+  --tool-modal-bg: #ffffff;
+  --tool-modal-line: rgba(150, 180, 225, 0.7);
+  --tool-modal-shadow: 0 40px 100px rgba(9, 22, 56, 0.32);
+  --tool-modal-dim: rgba(9, 22, 56, 0.26);
+  --tool-modal-text: #091638;
+  --tool-modal-text-2: #3b4a6b;
+  --tool-modal-muted: #5d6e90;
+  --tool-field-bg: #f3f7fc;
+  --tool-field-line: #d5e0f1;
+  --tool-modal-accent: #0071ef;
+}
+
+.start-modal-root .tool-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+}
+
+.start-modal-root .tool-modal__backdrop {
+  position: absolute;
+  inset: 0;
+  background: var(--tool-modal-dim);
+  backdrop-filter: blur(6px);
+}
+
+.start-modal-root .tool-modal__panel {
+  position: relative;
+  width: 100%;
+  background: var(--tool-modal-bg);
+  border: 1px solid var(--tool-modal-line);
+  border-radius: 28px;
+  box-shadow: var(--tool-modal-shadow);
+  padding: 32px;
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+  font: 400 1rem/1.5 var(--sans);
+}
+
+.start-modal-root .tool-modal__panel--wide {
+  max-width: 1040px;
+}
+
+.start-modal-root .tool-modal__panel--narrow {
+  max-width: 560px;
+}
+
+.start-modal-root .tool-modal__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.start-modal-root .tool-modal__head h2 {
+  margin: 0;
+  font-size: 22px;
+  font-family: var(--sans);
+  color: var(--tool-modal-text);
+}
+
+.start-modal-root .tool-modal__close {
+  appearance: none;
+  background: none;
+  border: 0;
+  padding: 4px;
+  margin: -4px;
+  line-height: 0;
+  color: var(--tool-modal-muted);
+  cursor: pointer;
+}
+
+.start-modal-root .tool-modal__close:hover {
+  color: var(--tool-modal-text);
+}
+
+.start-modal-root .tool-modal__body {
+  padding-top: 24px;
+  color: var(--tool-modal-text-2);
+}
+
+.start-modal-root .tool-modal__body--2col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 32px;
+}
+
+.start-modal-root .tool-modal__col--divider {
+  border-left: 1px solid var(--tool-modal-line);
+  padding-left: 32px;
+}
+
+.start-modal-root .tool-modal__row-2 {
+  display: flex;
+  gap: 12px;
+}
+
+.start-modal-root .tool-modal__row-2 .field {
+  flex: 1;
+}
+
+.start-modal-root .tool-modal__full {
+  width: 100%;
+}
+
+.start-modal-root .consent-text,
+.start-modal-root .tool-modal p {
+  color: var(--tool-modal-text-2);
+  margin: 0 0 10px;
+  font-size: 13.5px;
+}
+
+.start-modal-root .consent-text ul {
+  margin: 0 0 10px;
+  padding-left: 20px;
+}
+
+.start-modal-root .tool-modal b {
+  font-weight: 600;
+}
+
+.start-modal-root .field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 11.5px;
+  color: var(--tool-modal-muted);
+  margin-top: 9px;
+}
+
+.start-modal-root .hint {
+  margin: 10px 0 0;
+  font-size: 11.5px;
+  color: var(--tool-modal-muted);
+  line-height: 1.5;
+}
+
+.start-modal-root .check {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-top: 10px;
+  font-size: 13px;
+  color: var(--tool-modal-text-2);
+}
+
+.start-modal-root input,
+.start-modal-root select {
+  font: inherit;
+  font-size: 14px;
+  background: var(--tool-field-bg);
+  border: 1px solid var(--tool-field-line);
+  border-radius: 12px;
+  padding: 8px 10px;
+  color: var(--tool-modal-text);
+}
+
+.start-modal-root ::placeholder {
+  color: var(--tool-modal-muted);
+}
+
+.start-modal-root input[type='checkbox'] {
+  accent-color: var(--tool-modal-accent);
+}
+
+.start-modal-root .row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 9px;
+}
+
+.start-modal-root .row:last-child {
+  margin-bottom: 0;
+}
+
+.start-modal-root .btn {
+  flex: 1;
+  appearance: none;
+  border: 1px solid var(--chevir-blue);
+  background: var(--chevir-blue);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  padding: 9px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.start-modal-root .btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+body.start-modal-open {
+  overflow: hidden;
+}
+
+@media (max-width: 720px) {
+  .start-modal-root .tool-modal {
+    padding: 16px;
+  }
+
+  .start-modal-root .tool-modal__panel {
+    max-width: none;
+    padding: 24px;
+  }
+
+  .start-modal-root .tool-modal__body--2col {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+
+  .start-modal-root .tool-modal__col--divider {
+    border-left: 0;
+    padding-left: 0;
+    border-top: 1px solid var(--tool-modal-line);
+    padding-top: 20px;
+  }
+}

@@ -31,15 +31,6 @@ body.tool {
   margin: 4px 0 0;
 }
 
-.tool-start {
-  max-width: 640px;
-  margin: 16px var(--gutter);
-}
-
-.tool-start p {
-  margin: 0 0 10px;
-}
-
 .tool-main {
   display: grid;
   grid-template-columns: minmax(0, 1.25fr) minmax(320px, 1fr);
@@ -47,8 +38,7 @@ body.tool {
   padding: 8px var(--gutter) 32px;
 }
 
-.tool-main[hidden],
-.tool-start[hidden] {
+.tool-main[hidden] {
   display: none;
 }
 
@@ -73,7 +63,6 @@ body.tool {
 }
 
 .tool-side textarea,
-.tool-start input,
 .tool-side input[type='text'],
 .tool-side select,
 .tool-play select {
@@ -189,11 +178,6 @@ body.tool {
 }
 
 /* ── /qeyd/ ── */
-.tool-start ul {
-  margin: 0 0 10px;
-  padding-left: 20px;
-}
-
 .consent-text {
   font-size: 13.5px;
 }
@@ -204,16 +188,6 @@ body.tool {
   align-items: center;
   margin-top: 10px;
   font-size: 13px;
-}
-
-.tool-start select {
-  font: inherit;
-  font-size: 14px;
-  color: var(--ink);
-  background: var(--field);
-  border: 1px solid var(--line-2);
-  border-radius: var(--radius-sm);
-  padding: 8px 10px;
 }
 
 .no-mirror video,
@@ -403,6 +377,12 @@ body.tool .tool-modal__full {
 body.tool .tool-modal .consent-text,
 body.tool .tool-modal p {
   color: var(--tool-modal-text-2);
+  margin: 0 0 10px;
+}
+
+body.tool .tool-modal .consent-text ul {
+  margin: 0 0 10px;
+  padding-left: 20px;
 }
 
 body.tool .tool-modal .field span,
@@ -412,8 +392,12 @@ body.tool .tool-modal .hint {
 
 body.tool .tool-modal input,
 body.tool .tool-modal select {
+  font: inherit;
+  font-size: 14px;
   background: var(--tool-field-bg);
-  border-color: var(--tool-field-line);
+  border: 1px solid var(--tool-field-line);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
   color: var(--tool-modal-text);
 }
 

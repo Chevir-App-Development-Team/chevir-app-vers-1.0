@@ -32,60 +32,9 @@
       <span class="badge" id="who" hidden>-</span>
     </header>
 
-    <!-- razılıq (modal) -->
-    <div class="tool-modal" id="consent">
-      <div class="tool-modal__backdrop"></div>
-      <div class="tool-modal__panel tool-modal__panel--wide" id="consent-panel" role="dialog" aria-modal="true"
-        aria-labelledby="consent-title" tabindex="-1">
-        <div class="tool-modal__head">
-          <h2 id="consent-title">Razılıq</h2>
-          <button type="button" class="tool-modal__close" id="consent-close" aria-label="Bağla">
-            <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13" /></svg>
-          </button>
-        </div>
-        <div class="tool-modal__body tool-modal__body--2col">
-          <div class="tool-modal__col">
-            <div class="consent-text" id="consent-text">
-              <p>Chevir layihəsi Azərbaycan işarə dilini tanıyan və göstərən proqram hazırlayır. Bu səhifədə siz işarələri və
-                cümlələri kameraya göstərirsiniz. Hər yazılışda bunlar saxlanır:</p>
-              <ul>
-                <li>video (istəsəniz, aşağıda söndürə bilərsiniz);</li>
-                <li>əllərin, bədənin və üzün hərəkət nöqtələri (MediaPipe, cihazınızda hesablanır).</li>
-              </ul>
-              <p>Yazılar yalnız bu cihazda qalır, siz onları fayl kimi endirib komandaya özünüz verirsiniz. Komanda onları
-                açıq yerdə paylaşmır və git repozitoriyasına qoymur. Onlardan işarələri tanıma modelləri, avatarın işarələri və
-                test dəstləri hazırlanır; bu modellər və avatar proqramda hamıya açıq olacaq, amma sizin videonuz və adınız yox.
-                Razılığınızı istənilən vaxt geri ala bilərsiniz: komanda yazılarınızı silir.</p>
-            </div>
-          </div>
-          <div class="tool-modal__col tool-modal__col--divider">
-            <label class="field">
-              <span>İştirakçının kodu (adınızı yazmayın; komanda sizə kod verir, məsələn P01)</span>
-              <input type="text" id="code" maxlength="12" autocomplete="off" placeholder="P01" />
-            </label>
-            <div class="tool-modal__row-2">
-              <label class="field">
-                <span>Əsas əliniz</span>
-                <select id="hand">
-                  <option value="right">sağ</option>
-                  <option value="left">sol</option>
-                </select>
-              </label>
-              <label class="field">
-                <span>Kamera</span>
-                <select id="facing">
-                  <option value="user">ön kamera (noutbuk, selfi)</option>
-                  <option value="environment">arxa kamera (telefonu başqası tutur)</option>
-                </select>
-              </label>
-            </div>
-            <label class="check"><input type="checkbox" id="keep-video" checked /> Videonu da saxla (söndürülsə yalnız nöqtələr qalır)</label>
-            <label class="check"><input type="checkbox" id="agree" /> Yuxarıdakını oxudum və yazılışa razıyam</label>
-            <div class="row"><button class="btn btn-primary" id="btn-consent" disabled>Razıyam, başla</button></div>
-          </div>
-        </div>
-      </div>
-    </div>
+    <!-- razılıq (modal) - içəriyi src/qeyd/main.js JS-dən (src/lib/startModalUi.js, i18n
+         az/qeyd.json) doldurur ki, mətn başqa səhifədən açılan eyni pop-up-la təkrarlanmasın. -->
+    <div class="tool-modal" id="consent"></div>
 
     <main class="tool-main" id="rec" hidden>
       <section class="tool-stage">

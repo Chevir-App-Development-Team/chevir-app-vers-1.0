@@ -17,15 +17,13 @@ import { TextToSign, loadPoses } from '../tercume/t2s.js'
 import { csvLine, download } from '../tercume/tool.js'
 import { initToolTheme } from '../lib/toolTheme.js'
 import { initStartModal } from '../lib/startModal.js'
+import { renderReyModal } from '../lib/startModalUi.js'
+import { readStartHandoff, clearStartHandoff } from '../lib/startHandoff.js'
+import reyDict from '../i18n/az/rey.json'
 
 document.querySelector('#site-nav').outerHTML = navbarMarkup({ page: 'tercume' })
 initScrollShadow(document.querySelector('[data-navbar]'))
 initToolTheme()
-// TODO: /icma/ hazır olanda closeHref-i pageHref('icma') et
-initStartModal({
-  modal: document.querySelector('#start'), panel: document.querySelector('#start-panel'),
-  closeBtn: document.querySelector('#start-close'), closeHref: pageHref('home'),
-})
 
 const $ = (s) => document.querySelector(s)
 const $$ = (s) => [...document.querySelectorAll(s)]
@@ -49,12 +47,32 @@ async function boot() {
   st.release = data.release
   $('#release').textContent = `buraxılış ${data.release}`
   $('#release').hidden = false
+
+  // Modalın markup-u JS-dən qurulur (src/lib/startModalUi.js, az/rey.json) ki, mətn başqa
+  // səhifədən açılan eyni pop-up-la (src/lib/startModalLauncher.js) təkrarlanmasın.
+  $('#start').innerHTML = renderReyModal(reyDict)
+
+  // Başqa səhifədəki pop-up-dan "Başla" ilə gələn etibarlı seçim varsa, bu səhifənin öz
+  // pop-up-unu GÖSTƏRMƏ - kodu doldurub birbaşa begin()-i çağır.
+  const handoff = readStartHandoff('rey')
+  if (handoff) {
+    clearStartHandoff()
+    $('#code').value = handoff.code
+    await begin()
+    return
+  }
+
   const code = $('#code')
   code.value = localStorage.getItem('chevir-rey:code') ?? ''
   const ok = () => { $('#btn-begin').disabled = !/^[\p{L}\d_-]{1,12}$/u.test(code.value.trim()) }
   code.addEventListener('input', ok)
   ok()
   $('#btn-begin').addEventListener('click', begin)
+  // TODO: /icma/ hazır olanda onClose-u pageHref('icma')-ya keçir
+  initStartModal({
+    modal: $('#start'), panel: $('#start-panel'), closeBtn: $('#start-close'),
+    onClose: () => { window.location.href = pageHref('home') },
+  })
 }
 
 async function begin() {

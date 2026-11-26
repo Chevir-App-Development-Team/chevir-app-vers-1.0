@@ -54,3 +54,18 @@ export function t(key) {
   }
   return dict[key]
 }
+
+// Ayrıca yüklənən namespace-lər (məsələn `qeyd`/`rey`) üçün - yuxarıdakı statik `dict`-in
+// əksinə, bura yalnız LAZIM OLANDA (başqa səhifədən açılan başlanğıc pop-up-ı kimi) dinamik
+// import edilir ki, həmin namespace-lərə ehtiyacı olmayan səhifələrin ilkin yükünə girməsin.
+// Qaytarılan obyekt xam JSON-dur (açar prefiksi yoxdur) - `t()`-in paylaşılan lüğətindən asılı
+// deyil, çağıran özü saxlayır/işlədir.
+const namespaceCache = {}
+
+export function loadNamespace(lang, ns) {
+  const key = `${lang}/${ns}`
+  if (!namespaceCache[key]) {
+    namespaceCache[key] = import(`../i18n/${lang}/${ns}.json`).then((mod) => mod.default ?? mod)
+  }
+  return namespaceCache[key]
+}

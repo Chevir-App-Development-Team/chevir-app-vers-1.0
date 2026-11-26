@@ -32,31 +32,9 @@
       <span class="badge" id="release" hidden>-</span>
     </header>
 
-    <!-- başlanğıc (modal) -->
-    <div class="tool-modal" id="start">
-      <div class="tool-modal__backdrop"></div>
-      <div class="tool-modal__panel tool-modal__panel--narrow" id="start-panel" role="dialog" aria-modal="true"
-        aria-labelledby="start-title" tabindex="-1">
-        <div class="tool-modal__head">
-          <h2 id="start-title">Başlamaq</h2>
-          <button type="button" class="tool-modal__close" id="start-close" aria-label="Bağla">
-            <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13" /></svg>
-          </button>
-        </div>
-        <div class="tool-modal__body">
-          <p>Hər bənddə avatar ya bir cümləni göstərir (<b>mətn → işarə</b>), ya da bir iştirakçının göstərdiyi işarələri
-            təkrarlayır və proqramın onlardan yazdığı mətn görünür (<b>işarə → mətn</b>). Doğru və ya səhv cavab yoxdur:
-            bizə sizin gördüyünüz lazımdır.</p>
-          <label class="field">
-            <span>Rəy verənin kodu (adınızı yazmayın; məsələn R1, R2)</span>
-            <input type="text" id="code" maxlength="12" autocomplete="off" placeholder="R1" />
-          </label>
-          <p class="hint">Cavablar bu brauzerdə, bu kodla saxlanır: səhifəni bağlayıb sonra davam edə bilərsiniz.
-            Sonda <b>CSV endir</b> düyməsi ilə faylı komandaya göndərin. Heç nə avtomatik göndərilmir.</p>
-          <div class="row"><button class="btn btn-primary tool-modal__full" id="btn-begin" disabled>Başla</button></div>
-        </div>
-      </div>
-    </div>
+    <!-- başlanğıc (modal) - içəriyi src/rey/main.js JS-dən (src/lib/startModalUi.js, i18n
+         az/rey.json) doldurur ki, mətn başqa səhifədən açılan eyni pop-up-la təkrarlanmasın. -->
+    <div class="tool-modal" id="start"></div>
 
     <!-- bəndlər -->
     <main class="tool-main" id="review" hidden>

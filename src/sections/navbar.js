@@ -1,5 +1,9 @@
 import { BRAND_LOGO_MARKUP_WHITE, buildBrandLogoMarkupBlue, BRAND_LOGO_VIEWBOX } from '../lib/brandLogo.js'
 import { t, currentLang } from '../lib/i18n.js'
+// `[data-start-modal]`/`?start=` ilə İSTƏNİLƏN səhifədən açılan /qeyd/ və /rey/ başlanğıc
+// pop-up-ı - navbar.js hər səhifədə yükləndiyi üçün dinləyici bura qoşulur (bax faylın özü:
+// markup/CSS/mətn yalnız həqiqətən açılanda dinamik yüklənir, burda əlavə çəki yoxdur).
+import '../lib/startModalLauncher.js'
 
 // Naviqasiya paneli üçün loqonun iki nüsxəsi (ağ + göy) üst-üstə yerləşdirilir
 // və navbar.css-dəki .is-light sinfinə görə bir-birinin üzərinə sönür/yanır -

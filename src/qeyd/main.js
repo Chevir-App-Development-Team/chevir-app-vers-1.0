@@ -16,15 +16,13 @@ import { createLandmarkers, detectFrame, FRAME_SIZES, EXTRA_SIZES } from '../ter
 import { download, zipStore } from '../tercume/tool.js'
 import { initToolTheme } from '../lib/toolTheme.js'
 import { initStartModal } from '../lib/startModal.js'
+import { renderQeydModal } from '../lib/startModalUi.js'
+import { readStartHandoff, clearStartHandoff } from '../lib/startHandoff.js'
+import qeydDict from '../i18n/az/qeyd.json'
 
 document.querySelector('#site-nav').outerHTML = navbarMarkup({ page: 'tercume' })
 initScrollShadow(document.querySelector('[data-navbar]'))
 initToolTheme()
-// TODO: /icma/ hazır olanda closeHref-i pageHref('icma') et
-initStartModal({
-  modal: document.querySelector('#consent'), panel: document.querySelector('#consent-panel'),
-  closeBtn: document.querySelector('#consent-close'), closeHref: pageHref('home'),
-})
 
 const $ = (s) => document.querySelector(s)
 const BASE = import.meta.env?.BASE_URL ?? '/'
@@ -60,6 +58,24 @@ async function boot() {
   const data = await fetch(`${BASE}qeyd/prompts.json`).then((r) => r.json())
   st.prompts = data.prompts
   st.groups = [...new Set(st.prompts.map((p) => p.group))]
+
+  // Modalın markup-u JS-dən qurulur (src/lib/startModalUi.js, az/qeyd.json) ki, mətn başqa
+  // səhifədən açılan eyni pop-up-la (src/lib/startModalLauncher.js) təkrarlanmasın.
+  $('#consent').innerHTML = renderQeydModal(qeydDict)
+
+  // Başqa səhifədəki pop-up-dan "Razıyam, başla" ilə gələn etibarlı seçim varsa, bu
+  // səhifənin öz pop-up-unu GÖSTƏRMƏ - sahələri doldurub birbaşa start()-u çağır.
+  const handoff = readStartHandoff('qeyd')
+  if (handoff) {
+    clearStartHandoff()
+    $('#code').value = handoff.code
+    $('#hand').value = handoff.hand ?? 'right'
+    $('#facing').value = handoff.facing ?? 'user'
+    $('#keep-video').checked = handoff.keepVideo !== false
+    await start()
+    return
+  }
+
   const saved = JSON.parse(localStorage.getItem('chevir-qeyd:last') ?? '{}')
   $('#code').value = saved.code ?? ''
   $('#hand').value = saved.hand ?? 'right'
@@ -69,6 +85,11 @@ async function boot() {
   $('#agree').addEventListener('change', ok)
   ok()
   $('#btn-consent').addEventListener('click', start)
+  // TODO: /icma/ hazır olanda onClose-u pageHref('icma')-ya keçir
+  initStartModal({
+    modal: $('#consent'), panel: $('#consent-panel'), closeBtn: $('#consent-close'),
+    onClose: () => { window.location.href = pageHref('home') },
+  })
 }
 
 async function start() {

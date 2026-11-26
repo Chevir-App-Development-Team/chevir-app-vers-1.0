@@ -1,0 +1,19 @@
+{
+  "title": "Razılıq",
+  "closeLabel": "Bağla",
+  "consentP1": "Chevir layihəsi Azərbaycan işarə dilini tanıyan və göstərən proqram hazırlayır. Bu səhifədə siz işarələri və cümlələri kameraya göstərirsiniz. Hər yazılışda bunlar saxlanır:",
+  "consentLi1": "video (istəsəniz, aşağıda söndürə bilərsiniz);",
+  "consentLi2": "əllərin, bədənin və üzün hərəkət nöqtələri (MediaPipe, cihazınızda hesablanır).",
+  "consentP2": "Yazılar yalnız bu cihazda qalır, siz onları fayl kimi endirib komandaya özünüz verirsiniz. Komanda onları açıq yerdə paylaşmır və git repozitoriyasına qoymur. Onlardan işarələri tanıma modelləri, avatarın işarələri və test dəstləri hazırlanır; bu modellər və avatar proqramda hamıya açıq olacaq, amma sizin videonuz və adınız yox. Razılığınızı istənilən vaxt geri ala bilərsiniz: komanda yazılarınızı silir.",
+  "codeLabel": "İştirakçının kodu (adınızı yazmayın; komanda sizə kod verir, məsələn P01)",
+  "codePlaceholder": "P01",
+  "handLabel": "Əsas əliniz",
+  "handRight": "sağ",
+  "handLeft": "sol",
+  "cameraLabel": "Kamera",
+  "cameraUser": "ön kamera (noutbuk, selfi)",
+  "cameraEnvironment": "arxa kamera (telefonu başqası tutur)",
+  "keepVideoLabel": "Videonu da saxla (söndürülsə yalnız nöqtələr qalır)",
+  "agreeLabel": "Yuxarıdakını oxudum və yazılışa razıyam",
+  "submitLabel": "Razıyam, başla"
+}
