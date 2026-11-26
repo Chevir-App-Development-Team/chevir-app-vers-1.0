@@ -134,7 +134,7 @@ const joinMarkup = `
 
         <div class="icma-form__row">
           <div class="icma-field">
-            <label for="phone">${t('icma.form.phone')}</label>
+            <label for="phone">${t('icma.form.phone')} <span class="icma-field__optional">${t('icma.form.phoneOptional')}</span></label>
             <input id="phone" name="phone" type="tel" maxlength="30" autocomplete="tel" placeholder="${t('icma.form.phonePlaceholder')}" />
           </div>
         </div>

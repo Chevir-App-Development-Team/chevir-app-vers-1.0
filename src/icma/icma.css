@@ -355,6 +355,11 @@ body.icma .icma-field label {
   color: var(--ink-on-light);
 }
 
+body.icma .icma-field__optional {
+  font-weight: 400;
+  color: var(--ink-on-light-muted);
+}
+
 body.icma .icma-field input {
   width: 100%;
   min-width: 0;
