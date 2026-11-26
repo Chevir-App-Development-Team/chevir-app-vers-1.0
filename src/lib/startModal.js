@@ -4,9 +4,18 @@
 // startModalLauncher.js) sadəcə pop-up-ı DOM-dan silir və fokusu geri qaytarır. Modalın
 // özünün açıq/bağlı vəziyyəti valideyn `hidden` atributu ilə idarə olunur.
 const FOCUSABLE = 'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+const FIELD_FOCUSABLE = 'input, select, textarea'
 
 function focusableIn(panel) {
   return [...panel.querySelectorAll(FOCUSABLE)].filter((el) => !el.disabled && el.offsetParent !== null)
+}
+
+// İlkin fokus × bağlama düyməsinə yox, birinci doldurulan sahəyə (kod sahəsi) düşsün - əks
+// halda × skript ilə fokuslanmış kimi "basılmış" görünürdü (bax tool.css/start-modal.css-dəki
+// :focus-visible qaydası).
+function firstFieldIn(panel) {
+  const fields = [...panel.querySelectorAll(FIELD_FOCUSABLE)].filter((el) => !el.disabled && el.offsetParent !== null)
+  return fields[0] ?? focusableIn(panel)[0]
 }
 
 export function initStartModal({ modal, panel, closeBtn, onClose }) {
@@ -35,5 +44,5 @@ export function initStartModal({ modal, panel, closeBtn, onClose }) {
     else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus() }
   })
 
-  focusableIn(panel)[0]?.focus()
+  firstFieldIn(panel)?.focus()
 }

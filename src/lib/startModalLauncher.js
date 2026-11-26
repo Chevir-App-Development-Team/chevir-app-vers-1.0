@@ -29,6 +29,38 @@ function detectModalTheme() {
   }
 }
 
+// Hədəfi /qeyd/ və ya /rey/ olan keçidləri tutmaq üçün: dil prefiksi (en/ru) və baş/son
+// sleş-lər normallaşdırılır, /danis/, /tercume/ və bunların alt-yolları (məsələn /qeydiyyat/)
+// toxunulmadan ötürülür (yalnız TAM "qeyd"/"rey" seqmentinə uyğun gəlsə tutulur).
+function matchToolKind(href) {
+  let url
+  try {
+    url = new URL(href, location.href)
+  } catch {
+    return null
+  }
+  if (url.origin !== location.origin) return null
+  const path = url.pathname.replace(/^\/+|\/+$/g, '').replace(/^(en|ru)\//, '')
+  if (path === 'qeyd') return 'qeyd'
+  if (path === 'rey') return 'rey'
+  return null
+}
+
+// Keçid tutulanda mobil hamburger menyusu və masaüstü açılan dropdown-u bağlanır (navbar.js-in
+// özü işlətdiyi eyni siniflər/atributlar - navbar.js-ə toxunmadan, sadəcə DOM-dan oxunur).
+function closeOpenNavMenus() {
+  const openNavbar = document.querySelector('.navbar.is-menu-open')
+  if (openNavbar) {
+    openNavbar.classList.remove('is-menu-open')
+    openNavbar.querySelector('.navbar__toggle')?.setAttribute('aria-expanded', 'false')
+  }
+  document.querySelectorAll('[data-dropdown].is-open').forEach((el) => {
+    el.dataset.pinned = 'false'
+    el.classList.remove('is-open')
+    el.querySelector('.navbar__link--trigger')?.setAttribute('aria-expanded', 'false')
+  })
+}
+
 function wireSubmit(kind, root) {
   const code = root.querySelector('#code')
   const agree = kind === 'qeyd' ? root.querySelector('#agree') : null
@@ -100,9 +132,23 @@ async function openStartModal(kind) {
 
 document.addEventListener('click', (e) => {
   const trigger = e.target.closest('[data-start-modal]')
-  if (!trigger) return
+  if (trigger) {
+    e.preventDefault()
+    closeOpenNavMenus()
+    openStartModal(trigger.dataset.startModal)
+    return
+  }
+
+  // Ctrl/Cmd/Shift/Alt, orta düymə və ya target="_blank" olan keçidlər toxunulmadan adi
+  // davranışını (yeni tab və s.) saxlayır.
+  if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+  const link = e.target.closest('a[href]')
+  if (!link || link.target === '_blank') return
+  const kind = matchToolKind(link.href)
+  if (!kind || matchToolKind(location.href) === kind) return
   e.preventDefault()
-  openStartModal(trigger.dataset.startModal)
+  closeOpenNavMenus()
+  openStartModal(kind)
 })
 
 const urlStart = new URLSearchParams(location.search).get('start')

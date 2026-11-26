@@ -98,6 +98,17 @@
   color: var(--tool-modal-text);
 }
 
+/* Siçan/proqram ilə fokuslananda halqa yoxdur, yalnız klaviatura ilə (Tab) fokuslananda
+   görünür - əks halda pop-up açılanda (və ya siçanla klikləndə) × "basılmış" kimi görünürdü. */
+.start-modal-root .tool-modal__close:focus {
+  outline: none;
+}
+
+.start-modal-root .tool-modal__close:focus-visible {
+  outline: 2px solid var(--chevir-blue);
+  outline-offset: 2px;
+}
+
 .start-modal-root .tool-modal__body {
   padding-top: 24px;
   color: var(--tool-modal-text-2);
