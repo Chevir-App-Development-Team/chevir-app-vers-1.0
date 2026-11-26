@@ -42,7 +42,7 @@
   margin: 0;
   font-size: clamp(2rem, 1.5rem + 2vw, 2.25rem);
   line-height: 1.1;
-  font-weight: 300;
+  font-weight: 400;
   color: #6081a9;
   letter-spacing: -0.01em;
 }
