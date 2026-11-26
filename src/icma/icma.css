@@ -186,9 +186,14 @@ body.icma .icma-join__panel {
 
 @media (min-width: 980px) {
   body.icma .icma-join__panel {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 26rem);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 32rem);
     gap: 3rem;
   }
+}
+
+body.icma .icma-join__intro,
+body.icma .icma-form-card {
+  min-width: 0;
 }
 
 body.icma .icma-join__heading {
@@ -252,21 +257,36 @@ body.icma .icma-form__roles {
   margin-top: 1.25rem;
   display: flex;
   flex-wrap: wrap;
-  gap: 0.6rem;
+  gap: 0.4rem;
 }
 
 body.icma .icma-chip {
   display: inline-flex;
   align-items: center;
-  gap: 0.45rem;
-  padding: 0.5rem 0.9rem;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 0.5rem 0.65rem;
   border-radius: 999px;
   border: 1px solid rgba(9, 22, 56, 0.16);
-  font-size: var(--fs-small);
+  font-size: 0.78rem;
   font-weight: 500;
   color: var(--ink-on-light-muted);
+  white-space: nowrap;
   cursor: pointer;
   transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+
+@media (max-width: 420px) {
+  body.icma .icma-form__roles {
+    flex-direction: column;
+    flex-wrap: nowrap;
+  }
+
+  body.icma .icma-chip {
+    justify-content: flex-start;
+    padding: 0.5rem 0.75rem;
+    font-size: var(--fs-small);
+  }
 }
 
 body.icma .icma-chip input {
@@ -326,6 +346,7 @@ body.icma .icma-field {
   display: flex;
   flex-direction: column;
   gap: 0.4rem;
+  min-width: 0;
 }
 
 body.icma .icma-field label {
@@ -335,17 +356,25 @@ body.icma .icma-field label {
 }
 
 body.icma .icma-field input {
+  width: 100%;
+  min-width: 0;
   font: inherit;
   font-size: var(--fs-small);
   padding: 0.65rem 0.85rem;
   border-radius: 0.6rem;
-  border: 1px solid rgba(9, 22, 56, 0.16);
-  background: var(--cloud);
+  border: 1px solid #d5e0f1;
+  background: #fff;
   color: var(--ink-on-light);
 }
 
 body.icma .icma-field input::placeholder {
   color: var(--ink-on-light-muted);
+}
+
+body.icma .icma-field input:focus-visible {
+  outline: none;
+  border-color: var(--chevir-blue);
+  box-shadow: 0 0 0 3px rgba(0, 113, 239, 0.16);
 }
 
 body.icma .icma-field input[aria-invalid='true'] {
@@ -369,12 +398,43 @@ body.icma .icma-form__consent {
   font-size: 0.82rem;
   line-height: 1.5;
   color: var(--ink-on-light-muted);
+  cursor: pointer;
 }
 
 body.icma .icma-form__consent input {
-  margin-top: 0.2rem;
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+
+body.icma .icma-checkbox-box {
   flex: none;
-  accent-color: var(--chevir-blue);
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  margin-top: 0.1rem;
+  border-radius: 4px;
+  border: 1.5px solid rgba(9, 22, 56, 0.3);
+  background: #fff;
+  color: transparent;
+}
+
+body.icma .icma-checkbox-box svg {
+  width: 11px;
+  height: 11px;
+}
+
+body.icma .icma-form__consent input:checked ~ .icma-checkbox-box {
+  border-color: var(--chevir-blue);
+  background: var(--chevir-blue);
+  color: #fff;
+}
+
+body.icma .icma-form__consent input:focus-visible ~ .icma-checkbox-box {
+  outline: 2px solid var(--chevir-blue);
+  outline-offset: 2px;
 }
 
 body.icma .icma-honeypot {

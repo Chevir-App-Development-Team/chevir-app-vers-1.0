@@ -114,12 +114,12 @@ const joinMarkup = `
         <div class="icma-form__row icma-form__row--2col">
           <div class="icma-field">
             <label for="firstName">${t('icma.form.firstName')}</label>
-            <input id="firstName" name="firstName" type="text" maxlength="80" autocomplete="given-name" aria-describedby="err-firstName" />
+            <input id="firstName" name="firstName" type="text" maxlength="80" autocomplete="given-name" placeholder="${t('icma.form.firstNamePlaceholder')}" aria-describedby="err-firstName" />
             <p class="icma-field__error" id="err-firstName"></p>
           </div>
           <div class="icma-field">
             <label for="lastName">${t('icma.form.lastName')}</label>
-            <input id="lastName" name="lastName" type="text" maxlength="80" autocomplete="family-name" aria-describedby="err-lastName" />
+            <input id="lastName" name="lastName" type="text" maxlength="80" autocomplete="family-name" placeholder="${t('icma.form.lastNamePlaceholder')}" aria-describedby="err-lastName" />
             <p class="icma-field__error" id="err-lastName"></p>
           </div>
         </div>
@@ -127,7 +127,7 @@ const joinMarkup = `
         <div class="icma-form__row">
           <div class="icma-field">
             <label for="email">${t('icma.form.email')}</label>
-            <input id="email" name="email" type="email" maxlength="160" autocomplete="email" aria-describedby="err-email" />
+            <input id="email" name="email" type="email" maxlength="160" autocomplete="email" placeholder="${t('icma.form.emailPlaceholder')}" aria-describedby="err-email" />
             <p class="icma-field__error" id="err-email"></p>
           </div>
         </div>
@@ -146,6 +146,7 @@ const joinMarkup = `
 
         <label class="icma-form__consent">
           <input type="checkbox" id="consent" name="consent" aria-describedby="err-consent" />
+          <span class="icma-checkbox-box">${ICON_SMALL_CHECK}</span>
           <span>${t('icma.form.consent')}</span>
         </label>
         <p class="icma-field__error" id="err-consent"></p>

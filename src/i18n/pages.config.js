@@ -21,7 +21,9 @@ export const NAMESPACES_BY_PAGE = {
   komanda: ['common', 'home', 'komanda'],
   ugurlar: ['common', 'home', 'ugurlar'],
   merheleler: ['common', 'home', 'merheleler'],
-  icma: ['common', 'icma'],
+  // "home" lazımdır - footerMarkup (contentSections.js) home.contact.* açarlarını işlədir,
+  // digər alt-səhifələr (haqqimizda/komanda/...) eyni səbəbdən "home"-u artıq daşıyır.
+  icma: ['common', 'home', 'icma'],
 }
 
 // HTML giriş nöqtəsi (layihə kökündən nisbi yol, vite.config.js-dəki
