@@ -11,12 +11,20 @@ import '../styles/base.css'
 import '../styles/sections/navbar.css'
 import '../tercume/tercume.css'
 import '../tercume/tool.css'
-import { navbarMarkup, initScrollShadow } from '../sections/navbar.js'
+import { navbarMarkup, initScrollShadow, pageHref } from '../sections/navbar.js'
 import { createLandmarkers, detectFrame, FRAME_SIZES, EXTRA_SIZES } from '../tercume/landmarks.js'
 import { download, zipStore } from '../tercume/tool.js'
+import { initToolTheme } from '../lib/toolTheme.js'
+import { initStartModal } from '../lib/startModal.js'
 
 document.querySelector('#site-nav').outerHTML = navbarMarkup({ page: 'tercume' })
 initScrollShadow(document.querySelector('[data-navbar]'))
+initToolTheme()
+// TODO: /icma/ hazır olanda closeHref-i pageHref('icma') et
+initStartModal({
+  modal: document.querySelector('#consent'), panel: document.querySelector('#consent-panel'),
+  closeBtn: document.querySelector('#consent-close'), closeHref: pageHref('home'),
+})
 
 const $ = (s) => document.querySelector(s)
 const BASE = import.meta.env?.BASE_URL ?? '/'
@@ -74,6 +82,7 @@ async function start() {
   localStorage.setItem(`chevir-qeyd:consent:${st.code}`, JSON.stringify(consent))
   localStorage.setItem('chevir-qeyd:last', JSON.stringify({ code: st.code, hand: st.hand, facing: st.facing }))
   $('#who').textContent = `${st.code} · ${st.hand === 'right' ? 'sağ əl' : 'sol əl'}${st.keepVideo ? '' : ' · videosuz'}`
+  $('#who').hidden = false
   $('#consent').hidden = true
   $('#rec').hidden = false
   $('#stage').classList.toggle('no-mirror', st.facing === 'environment')
@@ -233,6 +242,7 @@ function showPrompt(i) {
   $('#prompt-group').textContent = p.group
   const inGroup = st.prompts.filter((x) => x.group === p.group)
   $('#prompt-pos').textContent = `${inGroup.indexOf(p) + 1}/${inGroup.length}`
+  $('#prompt-pos').hidden = false
   $('#prompt-text').textContent = p.text
   $('#prompt-note').textContent = p.note ?? ''
   $('#prompt-how').textContent = p.kind === 'sentence'
@@ -254,6 +264,7 @@ function renderList() {
     title="${p.text.replace(/"/g, '&quot;')}">${p.kind === 'sentence' ? p.id : p.text}${n(p) > 1 ? ` ×${n(p)}` : ''}</button>`).join('')
   const done = st.prompts.filter((p) => n(p)).length
   $('#done-count').textContent = `${done}/${st.prompts.length}`
+  $('#done-count').hidden = false
 }
 
 async function refreshClips() {
@@ -261,6 +272,7 @@ async function refreshClips() {
   const bytes = st.clips.reduce((s, c) => s + (c.video?.size ?? 0) + c.t.length * 562 * 4, 0)
   const fresh = st.clips.filter((c) => !c.exported).length
   $('#store-info').textContent = `${st.clips.length} yazı · ${(bytes / 1e6).toFixed(1)} MB · ${fresh} yeni`
+  $('#store-info').hidden = false
 }
 
 /* ── endirmə ── */
@@ -326,4 +338,4 @@ document.addEventListener('keydown', (e) => {
   toggleRecording()
 })
 
-boot().catch((err) => { console.error(err); $('#who').textContent = `yüklənmədi: ${err.message}` })
+boot().catch((err) => { console.error(err); $('#who').textContent = `yüklənmədi: ${err.message}`; $('#who').hidden = false })

@@ -10,14 +10,22 @@ import '../styles/base.css'
 import '../styles/sections/navbar.css'
 import '../tercume/tercume.css'
 import '../tercume/tool.css'
-import { navbarMarkup, initScrollShadow } from '../sections/navbar.js'
+import { navbarMarkup, initScrollShadow, pageHref } from '../sections/navbar.js'
 import { ASSET_BASE, WORDS_BASE } from '../tercume/paths.js'
 import { WordLexicon } from '../tercume/words.js'
 import { TextToSign, loadPoses } from '../tercume/t2s.js'
 import { csvLine, download } from '../tercume/tool.js'
+import { initToolTheme } from '../lib/toolTheme.js'
+import { initStartModal } from '../lib/startModal.js'
 
 document.querySelector('#site-nav').outerHTML = navbarMarkup({ page: 'tercume' })
 initScrollShadow(document.querySelector('[data-navbar]'))
+initToolTheme()
+// TODO: /icma/ hazır olanda closeHref-i pageHref('icma') et
+initStartModal({
+  modal: document.querySelector('#start'), panel: document.querySelector('#start-panel'),
+  closeBtn: document.querySelector('#start-close'), closeHref: pageHref('home'),
+})
 
 const $ = (s) => document.querySelector(s)
 const $$ = (s) => [...document.querySelectorAll(s)]
@@ -40,6 +48,7 @@ async function boot() {
   st.items = data.items
   st.release = data.release
   $('#release').textContent = `buraxılış ${data.release}`
+  $('#release').hidden = false
   const code = $('#code')
   code.value = localStorage.getItem('chevir-rey:code') ?? ''
   const ok = () => { $('#btn-begin').disabled = !/^[\p{L}\d_-]{1,12}$/u.test(code.value.trim()) }
@@ -97,6 +106,7 @@ function show(i) {
   const t2s = it.dir === 't2s'
   $('#item-title').textContent = `${it.id} · ${t2s ? 'mətn → işarə' : 'işarə → mətn'}`
   $('#progress').textContent = `${i + 1}/${st.items.length}`
+  $('#progress').hidden = false
   for (const el of $$('[data-dir]')) el.hidden = el.dataset.dir !== it.dir
   $('#answer').value = a.answer ?? ''
   $('#correction').value = a.correction ?? ''
@@ -132,6 +142,7 @@ function collect() {
 function renderList() {
   const done = st.items.filter((it) => st.answers[it.id]?.done).length
   $('#done-count').textContent = `${done}/${st.items.length}`
+  $('#done-count').hidden = false
   $('#items').innerHTML = st.items.map((it, k) => `<button data-k="${k}" class="${st.answers[it.id]?.done ? 'done' : ''}${k === st.i ? ' is-on' : ''}"
     title="${it.dir === 't2s' ? 'mətn → işarə' : 'işarə → mətn'}">${it.id}</button>`).join('')
 }
@@ -160,4 +171,4 @@ $('#items').addEventListener('click', (e) => {
 })
 $('#btn-export').addEventListener('click', exportCsv)
 
-boot().catch((err) => { console.error(err); $('#release').textContent = `yüklənmədi: ${err.message}` })
+boot().catch((err) => { console.error(err); $('#release').textContent = `yüklənmədi: ${err.message}`; $('#release').hidden = false })

@@ -2,6 +2,19 @@
 <html lang="az" data-page="tercume">
   <head>
     <meta charset="UTF-8" />
+    <!-- Flaş qarşısı: CSS-dən/modul skriptindən ƏVVƏL, data-theme-i localStorage-dən
+         sinxron təyin edir ki, ilk boyada yanlış tema görünməsin (bax tercume/index.html). -->
+    <script>
+      (function () {
+        var theme = 'dark';
+        try {
+          var saved = localStorage.getItem('chevir-tercume-theme');
+          if (saved === 'light' || saved === 'dark') theme = saved;
+        } catch (e) {}
+        document.documentElement.setAttribute('data-theme', theme);
+        document.documentElement.style.colorScheme = theme;
+      })();
+    </script>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=3" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="dark" />
@@ -16,23 +29,34 @@
         <h1>İşarə dili daşıyıcılarının rəyi</h1>
         <p class="muted">Avatarın göstərdiyini və proqramın yazdığını qiymətləndirin. Cavablar yalnız bu brauzerdə saxlanır.</p>
       </div>
-      <span class="badge" id="release">-</span>
+      <span class="badge" id="release" hidden>-</span>
     </header>
 
-    <!-- başlanğıc -->
-    <section class="tool-start card" id="start">
-      <div class="card-head"><h2>Başlamaq</h2></div>
-      <p>Hər bənddə avatar ya bir cümləni göstərir (<b>mətn → işarə</b>), ya da bir iştirakçının göstərdiyi işarələri
-        təkrarlayır və proqramın onlardan yazdığı mətn görünür (<b>işarə → mətn</b>). Doğru və ya səhv cavab yoxdur:
-        bizə sizin gördüyünüz lazımdır.</p>
-      <label class="field">
-        <span>Rəy verənin kodu (adınızı yazmayın; məsələn R1, R2)</span>
-        <input type="text" id="code" maxlength="12" autocomplete="off" placeholder="R1" />
-      </label>
-      <p class="hint">Cavablar bu brauzerdə, bu kodla saxlanır: səhifəni bağlayıb sonra davam edə bilərsiniz.
-        Sonda <b>CSV endir</b> düyməsi ilə faylı komandaya göndərin. Heç nə avtomatik göndərilmir.</p>
-      <div class="row"><button class="btn btn-primary" id="btn-begin" disabled>Başla</button></div>
-    </section>
+    <!-- başlanğıc (modal) -->
+    <div class="tool-modal" id="start">
+      <div class="tool-modal__backdrop"></div>
+      <div class="tool-modal__panel tool-modal__panel--narrow" id="start-panel" role="dialog" aria-modal="true"
+        aria-labelledby="start-title" tabindex="-1">
+        <div class="tool-modal__head">
+          <h2 id="start-title">Başlamaq</h2>
+          <button type="button" class="tool-modal__close" id="start-close" aria-label="Bağla">
+            <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13" /></svg>
+          </button>
+        </div>
+        <div class="tool-modal__body">
+          <p>Hər bənddə avatar ya bir cümləni göstərir (<b>mətn → işarə</b>), ya da bir iştirakçının göstərdiyi işarələri
+            təkrarlayır və proqramın onlardan yazdığı mətn görünür (<b>işarə → mətn</b>). Doğru və ya səhv cavab yoxdur:
+            bizə sizin gördüyünüz lazımdır.</p>
+          <label class="field">
+            <span>Rəy verənin kodu (adınızı yazmayın; məsələn R1, R2)</span>
+            <input type="text" id="code" maxlength="12" autocomplete="off" placeholder="R1" />
+          </label>
+          <p class="hint">Cavablar bu brauzerdə, bu kodla saxlanır: səhifəni bağlayıb sonra davam edə bilərsiniz.
+            Sonda <b>CSV endir</b> düyməsi ilə faylı komandaya göndərin. Heç nə avtomatik göndərilmir.</p>
+          <div class="row"><button class="btn btn-primary tool-modal__full" id="btn-begin" disabled>Başla</button></div>
+        </div>
+      </div>
+    </div>
 
     <!-- bəndlər -->
     <main class="tool-main" id="review" hidden>
@@ -54,7 +78,7 @@
 
       <section class="tool-side">
         <div class="card">
-          <div class="card-head"><h2 id="item-title">-</h2><span class="badge" id="progress">-</span></div>
+          <div class="card-head"><h2 id="item-title">-</h2><span class="badge" id="progress" hidden>-</span></div>
 
           <div data-dir="t2s">
             <label class="field">
@@ -108,7 +132,7 @@
         </div>
 
         <div class="card">
-          <div class="card-head"><h2>Bəndlər</h2><span class="badge" id="done-count">-</span></div>
+          <div class="card-head"><h2>Bəndlər</h2><span class="badge" id="done-count" hidden>-</span></div>
           <div class="tool-items" id="items"></div>
           <div class="row"><button class="btn" id="btn-export">CSV endir</button></div>
           <p class="hint">Faylda kodunuz, cavablarınız və qiymətləriniz var; adınız yoxdur.</p>

@@ -2,6 +2,19 @@
 <html lang="az" data-page="tercume">
   <head>
     <meta charset="UTF-8" />
+    <!-- Flaş qarşısı: CSS-dən/modul skriptindən ƏVVƏL, data-theme-i localStorage-dən
+         sinxron təyin edir ki, ilk boyada yanlış tema görünməsin (bax tercume/index.html). -->
+    <script>
+      (function () {
+        var theme = 'dark';
+        try {
+          var saved = localStorage.getItem('chevir-tercume-theme');
+          if (saved === 'light' || saved === 'dark') theme = saved;
+        } catch (e) {}
+        document.documentElement.setAttribute('data-theme', theme);
+        document.documentElement.style.colorScheme = theme;
+      })();
+    </script>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=3" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="dark" />
@@ -16,46 +29,63 @@
         <h1>İşarələrin yazılışı</h1>
         <p class="muted">Çatışmayan işarələr və test cümlələri. Video və nöqtələr yalnız bu cihazda saxlanır.</p>
       </div>
-      <span class="badge" id="who">-</span>
+      <span class="badge" id="who" hidden>-</span>
     </header>
 
-    <!-- razılıq -->
-    <section class="tool-start card" id="consent">
-      <div class="card-head"><h2>Razılıq</h2></div>
-      <div class="consent-text" id="consent-text">
-        <p>Chevir layihəsi Azərbaycan işarə dilini tanıyan və göstərən proqram hazırlayır. Bu səhifədə siz işarələri və
-          cümlələri kameraya göstərirsiniz. Hər yazılışda bunlar saxlanır:</p>
-        <ul>
-          <li>video (istəsəniz, aşağıda söndürə bilərsiniz);</li>
-          <li>əllərin, bədənin və üzün hərəkət nöqtələri (MediaPipe, cihazınızda hesablanır).</li>
-        </ul>
-        <p>Yazılar yalnız bu cihazda qalır, siz onları fayl kimi endirib komandaya özünüz verirsiniz. Komanda onları
-          açıq yerdə paylaşmır və git repozitoriyasına qoymur. Onlardan işarələri tanıma modelləri, avatarın işarələri və
-          test dəstləri hazırlanır; bu modellər və avatar proqramda hamıya açıq olacaq, amma sizin videonuz və adınız yox.
-          Razılığınızı istənilən vaxt geri ala bilərsiniz: komanda yazılarınızı silir.</p>
+    <!-- razılıq (modal) -->
+    <div class="tool-modal" id="consent">
+      <div class="tool-modal__backdrop"></div>
+      <div class="tool-modal__panel tool-modal__panel--wide" id="consent-panel" role="dialog" aria-modal="true"
+        aria-labelledby="consent-title" tabindex="-1">
+        <div class="tool-modal__head">
+          <h2 id="consent-title">Razılıq</h2>
+          <button type="button" class="tool-modal__close" id="consent-close" aria-label="Bağla">
+            <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13" /></svg>
+          </button>
+        </div>
+        <div class="tool-modal__body tool-modal__body--2col">
+          <div class="tool-modal__col">
+            <div class="consent-text" id="consent-text">
+              <p>Chevir layihəsi Azərbaycan işarə dilini tanıyan və göstərən proqram hazırlayır. Bu səhifədə siz işarələri və
+                cümlələri kameraya göstərirsiniz. Hər yazılışda bunlar saxlanır:</p>
+              <ul>
+                <li>video (istəsəniz, aşağıda söndürə bilərsiniz);</li>
+                <li>əllərin, bədənin və üzün hərəkət nöqtələri (MediaPipe, cihazınızda hesablanır).</li>
+              </ul>
+              <p>Yazılar yalnız bu cihazda qalır, siz onları fayl kimi endirib komandaya özünüz verirsiniz. Komanda onları
+                açıq yerdə paylaşmır və git repozitoriyasına qoymur. Onlardan işarələri tanıma modelləri, avatarın işarələri və
+                test dəstləri hazırlanır; bu modellər və avatar proqramda hamıya açıq olacaq, amma sizin videonuz və adınız yox.
+                Razılığınızı istənilən vaxt geri ala bilərsiniz: komanda yazılarınızı silir.</p>
+            </div>
+          </div>
+          <div class="tool-modal__col tool-modal__col--divider">
+            <label class="field">
+              <span>İştirakçının kodu (adınızı yazmayın; komanda sizə kod verir, məsələn P01)</span>
+              <input type="text" id="code" maxlength="12" autocomplete="off" placeholder="P01" />
+            </label>
+            <div class="tool-modal__row-2">
+              <label class="field">
+                <span>Əsas əliniz</span>
+                <select id="hand">
+                  <option value="right">sağ</option>
+                  <option value="left">sol</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Kamera</span>
+                <select id="facing">
+                  <option value="user">ön kamera (noutbuk, selfi)</option>
+                  <option value="environment">arxa kamera (telefonu başqası tutur)</option>
+                </select>
+              </label>
+            </div>
+            <label class="check"><input type="checkbox" id="keep-video" checked /> Videonu da saxla (söndürülsə yalnız nöqtələr qalır)</label>
+            <label class="check"><input type="checkbox" id="agree" /> Yuxarıdakını oxudum və yazılışa razıyam</label>
+            <div class="row"><button class="btn btn-primary" id="btn-consent" disabled>Razıyam, başla</button></div>
+          </div>
+        </div>
       </div>
-      <label class="field">
-        <span>İştirakçının kodu (adınızı yazmayın; komanda sizə kod verir, məsələn P01)</span>
-        <input type="text" id="code" maxlength="12" autocomplete="off" placeholder="P01" />
-      </label>
-      <label class="field">
-        <span>Əsas əliniz</span>
-        <select id="hand">
-          <option value="right">sağ</option>
-          <option value="left">sol</option>
-        </select>
-      </label>
-      <label class="field">
-        <span>Kamera</span>
-        <select id="facing">
-          <option value="user">ön kamera (noutbuk, selfi)</option>
-          <option value="environment">arxa kamera (telefonu başqası tutur)</option>
-        </select>
-      </label>
-      <label class="check"><input type="checkbox" id="keep-video" checked /> Videonu da saxla (söndürülsə yalnız nöqtələr qalır)</label>
-      <label class="check"><input type="checkbox" id="agree" /> Yuxarıdakını oxudum və yazılışa razıyam</label>
-      <div class="row"><button class="btn btn-primary" id="btn-consent" disabled>Razıyam, başla</button></div>
-    </section>
+    </div>
 
     <main class="tool-main" id="rec" hidden>
       <section class="tool-stage">
@@ -74,7 +104,7 @@
 
       <section class="tool-side">
         <div class="card">
-          <div class="card-head"><h2 id="prompt-group">-</h2><span class="badge" id="prompt-pos">-</span></div>
+          <div class="card-head"><h2 id="prompt-group">-</h2><span class="badge" id="prompt-pos" hidden>-</span></div>
           <p class="prompt-text" id="prompt-text">-</p>
           <p class="hint" id="prompt-note"></p>
           <p class="hint" id="prompt-how"></p>
@@ -92,13 +122,13 @@
         </div>
 
         <div class="card">
-          <div class="card-head"><h2>Tapşırıqlar</h2><span class="badge" id="done-count">-</span></div>
+          <div class="card-head"><h2>Tapşırıqlar</h2><span class="badge" id="done-count" hidden>-</span></div>
           <label class="field inline"><span>Bölmə</span><select id="group"></select></label>
           <div class="tool-items" id="items"></div>
         </div>
 
         <div class="card">
-          <div class="card-head"><h2>Bu cihazdakı yazılar</h2><span class="badge" id="store-info">-</span></div>
+          <div class="card-head"><h2>Bu cihazdakı yazılar</h2><span class="badge" id="store-info" hidden>-</span></div>
           <div class="row">
             <button class="btn btn-primary" id="btn-export-new">Yeniləri endir (ZIP)</button>
             <button class="btn" id="btn-export-all">Hamısını endir</button>
