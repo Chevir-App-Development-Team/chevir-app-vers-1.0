@@ -1,0 +1,324 @@
+/**
+ * /icma/ - icma qeydiyyat səhifəsi: üç rol kartı (qeyd/rey/danış), "qoşulanda nə olur" + forma.
+ * Forma Supabase-ə insert-only yazır (src/lib/community.js), real say rəqəmləri hələ yoxdur
+ * (src/data/community-stats.js - TODO).
+ */
+import '../styles/base.css'
+import '../styles/type-scale.css'
+import '../styles/sections/navbar.css'
+import '../styles/sections/content.css'
+import './icma.css'
+
+import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import '../lib/gsapSetup.js'
+import { createLenis } from '../lib/lenis.js'
+import { navbarMarkup, initScrollShadow, initNavbarSectionMode, pageHref } from '../sections/navbar.js'
+import { footerMarkup } from '../sections/contentSections.js'
+import { setupReveal } from '../lib/sectionEffects.js'
+import { t } from '../lib/i18n.js'
+import { communityStats } from '../data/community-stats.js'
+import { submitCommunitySignup } from '../lib/community.js'
+
+const ICON_WRITE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg>'
+const ICON_CHECK_BADGE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.5 2.5L16 9.5"/></svg>'
+const ICON_CHAT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v10H9l-4 4V5z"/></svg>'
+const ICON_SMALL_CHECK = '<svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 5l2.3 2.3L8.5 2.5"/></svg>'
+const ICON_POINT_CHECK = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg>'
+
+const CARDS = [
+  { icon: ICON_WRITE, statKey: 'qeyd', href: pageHref('qeyd'), modal: 'qeyd' },
+  { icon: ICON_CHECK_BADGE, statKey: 'rey', href: pageHref('rey'), modal: 'rey' },
+  { icon: ICON_CHAT, statKey: 'test', href: pageHref('danis'), modal: null },
+]
+
+function statBlockMarkup(stat, label) {
+  if (stat.value == null || stat.target == null) return ''
+  const pct = Math.max(0, Math.min(100, (stat.value / stat.target) * 100))
+  return `
+      <div class="icma-card__stat">
+        <span class="icma-card__stat-numbers">${stat.value}</span><span class="icma-card__stat-target"> / ${stat.target}</span>
+        <div class="icma-card__stat-bar"><div class="icma-card__stat-bar-fill" style="width:${pct}%"></div></div>
+        <p class="icma-card__stat-label">${label}</p>
+      </div>`
+}
+
+function cardMarkup(card, i) {
+  const modalAttr = card.modal ? ` data-start-modal="${card.modal}"` : ''
+  return `
+    <div class="icma-card">
+      <span class="icma-card__icon">${card.icon}</span>
+      <p class="icma-card__kicker">${t(`icma.cards.${i}.kicker`)}</p>
+      <h3 class="icma-card__title">${t(`icma.cards.${i}.title`)}</h3>
+      <p class="icma-card__desc">${t(`icma.cards.${i}.desc`)}</p>
+      ${statBlockMarkup(communityStats[card.statKey], t(`icma.cards.${i}.statLabel`))}
+      <a class="icma-card__cta" href="${card.href}"${modalAttr}>${t(`icma.cards.${i}.cta`)}</a>
+    </div>`
+}
+
+const heroMarkup = `
+<section class="icma-hero" aria-labelledby="icma-hero-heading">
+  <div class="reveal">
+    <h1 id="icma-hero-heading" class="icma-hero__title">
+      <span class="icma-hero__title-light">${t('icma.hero.title.light')}</span>
+      <span class="icma-hero__title-bold">${t('icma.hero.title.bold')}</span>
+    </h1>
+    <p class="icma-hero__lead">${t('icma.hero.lead')}</p>
+  </div>
+</section>`
+
+const cardsMarkup = `
+<section class="icma-cards" aria-label="${t('icma.hero.title.light')} ${t('icma.hero.title.bold')}">
+  <div class="reveal icma-cards__grid">
+    ${CARDS.map(cardMarkup).join('\n    ')}
+  </div>
+</section>`
+
+const joinMarkup = `
+<section class="icma-join" id="qosul" aria-labelledby="icma-join-heading">
+  <div class="reveal icma-join__panel">
+    <div class="icma-join__intro">
+      <h2 id="icma-join-heading" class="icma-join__heading">${t('icma.qosul.heading')}</h2>
+      <ul class="icma-join__points">
+        <li><span class="icma-join__point-icon">${ICON_POINT_CHECK}</span><span>${t('icma.qosul.points.0')}</span></li>
+        <li><span class="icma-join__point-icon">${ICON_POINT_CHECK}</span><span>${t('icma.qosul.points.1')}</span></li>
+        <li><span class="icma-join__point-icon">${ICON_POINT_CHECK}</span><span>${t('icma.qosul.points.2')}</span></li>
+      </ul>
+    </div>
+    <div class="icma-form-card">
+      <div id="icma-form-success" class="icma-form__success" hidden>
+        <p>${t('icma.form.success')}</p>
+      </div>
+      <form id="icma-form" novalidate>
+        <h2 class="icma-form-card__heading">${t('icma.form.heading')}</h2>
+        <p class="icma-form-card__lead">${t('icma.form.lead')}</p>
+
+        <div class="icma-form__roles" role="group" aria-label="${t('icma.form.heading')}">
+          <label class="icma-chip is-checked" data-role="qeyd">
+            <input type="checkbox" name="roles" value="qeyd" checked />
+            <span class="icma-chip__check">${ICON_SMALL_CHECK}</span>
+            <span>${t('icma.form.roles.qeyd')}</span>
+          </label>
+          <label class="icma-chip" data-role="rey">
+            <input type="checkbox" name="roles" value="rey" />
+            <span class="icma-chip__check">${ICON_SMALL_CHECK}</span>
+            <span>${t('icma.form.roles.rey')}</span>
+          </label>
+          <label class="icma-chip" data-role="danis">
+            <input type="checkbox" name="roles" value="danis" />
+            <span class="icma-chip__check">${ICON_SMALL_CHECK}</span>
+            <span>${t('icma.form.roles.danis')}</span>
+          </label>
+        </div>
+        <p class="icma-field__error" id="err-roles"></p>
+
+        <div class="icma-form__row icma-form__row--2col">
+          <div class="icma-field">
+            <label for="firstName">${t('icma.form.firstName')}</label>
+            <input id="firstName" name="firstName" type="text" maxlength="80" autocomplete="given-name" aria-describedby="err-firstName" />
+            <p class="icma-field__error" id="err-firstName"></p>
+          </div>
+          <div class="icma-field">
+            <label for="lastName">${t('icma.form.lastName')}</label>
+            <input id="lastName" name="lastName" type="text" maxlength="80" autocomplete="family-name" aria-describedby="err-lastName" />
+            <p class="icma-field__error" id="err-lastName"></p>
+          </div>
+        </div>
+
+        <div class="icma-form__row">
+          <div class="icma-field">
+            <label for="email">${t('icma.form.email')}</label>
+            <input id="email" name="email" type="email" maxlength="160" autocomplete="email" aria-describedby="err-email" />
+            <p class="icma-field__error" id="err-email"></p>
+          </div>
+        </div>
+
+        <div class="icma-form__row">
+          <div class="icma-field">
+            <label for="phone">${t('icma.form.phone')}</label>
+            <input id="phone" name="phone" type="tel" maxlength="30" autocomplete="tel" placeholder="${t('icma.form.phonePlaceholder')}" />
+          </div>
+        </div>
+
+        <div class="icma-honeypot" aria-hidden="true">
+          <label for="website">Website</label>
+          <input type="text" id="website" name="website" tabindex="-1" autocomplete="off" />
+        </div>
+
+        <label class="icma-form__consent">
+          <input type="checkbox" id="consent" name="consent" aria-describedby="err-consent" />
+          <span>${t('icma.form.consent')}</span>
+        </label>
+        <p class="icma-field__error" id="err-consent"></p>
+
+        <button type="submit" class="icma-form__submit" id="icma-submit">${t('icma.form.submit')}</button>
+        <p class="icma-form__generic-error" id="icma-generic-error" hidden></p>
+      </form>
+    </div>
+  </div>
+</section>`
+
+document.querySelector('#app').innerHTML = `
+${navbarMarkup({ page: 'icma' })}
+${heroMarkup}
+${cardsMarkup}
+${joinMarkup}
+${footerMarkup}
+`
+
+createLenis()
+
+const navbarEl = document.querySelector('[data-navbar]')
+initScrollShadow(navbarEl)
+initNavbarSectionMode(navbarEl, { lightSelector: '.icma-hero, .icma-cards, .icma-join' })
+
+setupReveal()
+
+/* ---------- forma ---------- */
+const $ = (s, r = document) => r.querySelector(s)
+const $$ = (s, r = document) => [...r.querySelectorAll(s)]
+
+const JOINED_KEY = 'chevir-community-joined'
+const MIN_FILL_MS = 3000
+const formLoadedAt = Date.now()
+
+function hasJoined() {
+  try {
+    return localStorage.getItem(JOINED_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
+function markJoined() {
+  try {
+    localStorage.setItem(JOINED_KEY, '1')
+  } catch {
+    // localStorage yoxdursa sadəcə bu dəfəlik xatırlanmır
+  }
+}
+
+function showSuccess() {
+  $('#icma-form').hidden = true
+  $('#icma-form-success').hidden = false
+}
+
+function setFieldError(id, message = '') {
+  const input = $(`#${id}`)
+  const err = $(`#err-${id}`)
+  if (err) err.textContent = message
+  if (input) input.setAttribute('aria-invalid', message ? 'true' : 'false')
+}
+
+function cleanPhone(value) {
+  return value.replace(/[^\d+\-\s]/g, '')
+}
+
+function validate(data) {
+  let firstInvalid = null
+  const markInvalid = (id) => { if (!firstInvalid) firstInvalid = id }
+
+  let ok = true
+  if (!data.firstName) { setFieldError('firstName', t('icma.form.errors.required')); markInvalid('firstName'); ok = false }
+  else setFieldError('firstName')
+
+  if (!data.lastName) { setFieldError('lastName', t('icma.form.errors.required')); markInvalid('lastName'); ok = false }
+  else setFieldError('lastName')
+
+  const emailLooksValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)
+  if (!data.email) { setFieldError('email', t('icma.form.errors.required')); markInvalid('email'); ok = false }
+  else if (!emailLooksValid) { setFieldError('email', t('icma.form.errors.email')); markInvalid('email'); ok = false }
+  else setFieldError('email')
+
+  const rolesErr = $('#err-roles')
+  if (!data.roles.length) {
+    markInvalid('roles')
+    if (rolesErr) rolesErr.textContent = t('icma.form.errors.roles')
+    ok = false
+  } else if (rolesErr) rolesErr.textContent = ''
+
+  const consentErr = $('#err-consent')
+  if (!data.consent) {
+    markInvalid('consent')
+    if (consentErr) consentErr.textContent = t('icma.form.errors.consent')
+    ok = false
+  } else if (consentErr) consentErr.textContent = ''
+
+  return { ok, firstInvalid }
+}
+
+function focusInvalid(id) {
+  if (id === 'roles') { $('input[name="roles"]')?.focus(); return }
+  if (id === 'consent') { $('#consent')?.focus(); return }
+  $(`#${id}`)?.focus()
+}
+
+if (hasJoined()) {
+  showSuccess()
+} else {
+  $$('.icma-chip').forEach((chip) => {
+    const input = $('input', chip)
+    input.addEventListener('change', () => chip.classList.toggle('is-checked', input.checked))
+  })
+
+  const form = $('#icma-form')
+  const submitBtn = $('#icma-submit')
+  const genericError = $('#icma-generic-error')
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault()
+
+    // honeypot: botlar adətən görünən/görünməyən bütün sahələri doldurur - doluysa
+    // uğur göstərilir, amma heç nə göndərilmir.
+    if ($('#website').value.trim()) {
+      showSuccess()
+      return
+    }
+
+    const data = {
+      firstName: $('#firstName').value.trim().slice(0, 80),
+      lastName: $('#lastName').value.trim().slice(0, 80),
+      email: $('#email').value.trim().slice(0, 160),
+      phone: cleanPhone($('#phone').value.trim()).slice(0, 30),
+      roles: $$('input[name="roles"]:checked').map((el) => el.value),
+      consent: $('#consent').checked,
+    }
+
+    // çox tez göndərmə (bot) - sakitcə uğur göstərilir, göndərilmir.
+    if (Date.now() - formLoadedAt < MIN_FILL_MS) {
+      showSuccess()
+      return
+    }
+
+    const { ok, firstInvalid } = validate(data)
+    if (!ok) {
+      focusInvalid(firstInvalid)
+      return
+    }
+
+    genericError.hidden = true
+    submitBtn.disabled = true
+    submitBtn.textContent = t('icma.form.submitting')
+
+    const result = await submitCommunitySignup({
+      first_name: data.firstName,
+      last_name: data.lastName,
+      email: data.email,
+      phone: data.phone || null,
+      roles: data.roles,
+      consent: true,
+      lang: 'az',
+    })
+
+    if (result.ok) {
+      markJoined()
+      showSuccess()
+    } else {
+      submitBtn.disabled = false
+      submitBtn.textContent = t('icma.form.submit')
+      genericError.textContent = t('icma.form.errors.generic')
+      genericError.hidden = false
+    }
+  })
+}
+
+window.addEventListener('load', () => ScrollTrigger.refresh())

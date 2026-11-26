@@ -21,6 +21,7 @@ export const NAMESPACES_BY_PAGE = {
   komanda: ['common', 'home', 'komanda'],
   ugurlar: ['common', 'home', 'ugurlar'],
   merheleler: ['common', 'home', 'merheleler'],
+  icma: ['common', 'icma'],
 }
 
 // HTML giriş nöqtəsi (layihə kökündən nisbi yol, vite.config.js-dəki
@@ -41,4 +42,7 @@ export const HTML_ENTRIES = {
   'merheleler/index.html': { page: 'merheleler', lang: 'az', path: '/merheleler/' },
   'en/merheleler/index.html': { page: 'merheleler', lang: 'en', path: '/en/merheleler/' },
   'ru/merheleler/index.html': { page: 'merheleler', lang: 'ru', path: '/ru/merheleler/' },
+  // AZ-only (EN/RU hələ yoxdur, bax qeyd/rey) - tək sibling olduğu üçün canonical/hreflang
+  // avtomatik yalnız az + x-default kimi yaranır (html-plugin.js).
+  'icma/index.html': { page: 'icma', lang: 'az', path: '/icma/' },
 }

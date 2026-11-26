@@ -19,7 +19,7 @@ __pycache__/
 venv/
 
 # AzSLD dataseti (Zenodo 14222948) — böyükdür, yerli saxlanılır
-data/
+/data/
 
 # VRoid nümunə avatarları (AvatarSample_*) — lisenziyası yenidən paylaşmağa icazə vermir
 AvatarSample_*.vrm

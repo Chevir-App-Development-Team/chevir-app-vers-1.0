@@ -74,6 +74,7 @@ export default defineConfig({
         merheleler: resolve(import.meta.dirname, 'merheleler/index.html'),
         merhelelerEn: resolve(import.meta.dirname, 'en/merheleler/index.html'),
         merhelelerRu: resolve(import.meta.dirname, 'ru/merheleler/index.html'),
+        icma: resolve(import.meta.dirname, 'icma/index.html'),
       },
     },
   },

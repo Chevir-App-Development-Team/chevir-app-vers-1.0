@@ -94,11 +94,12 @@ function buildMenu() {
       label: t('common.nav.menu.community.label'),
       type: 'dropdown',
       items: [
+        // items.3 /icma/ hazır olanda bura, ilk yerə köçürülüb (əvvəl todo:true, href:'#' idi -
+        // eyni etiket/təsvir artıq "İcmaya qoşul" üçün hazırlanmışdı, bax i18n az/common.json).
+        { label: t('common.nav.menu.community.items.3.label'), desc: t('common.nav.menu.community.items.3.desc'), href: pageHref('icma') },
         { label: t('common.nav.menu.community.items.0.label'), desc: t('common.nav.menu.community.items.0.desc'), href: pageHref('qeyd') },
         { label: t('common.nav.menu.community.items.1.label'), desc: t('common.nav.menu.community.items.1.desc'), href: pageHref('rey') },
         { label: t('common.nav.menu.community.items.2.label'), desc: t('common.nav.menu.community.items.2.desc'), href: pageHref('danis') },
-        // TODO: /icma/ hazır olanda href yenilə
-        { label: t('common.nav.menu.community.items.3.label'), desc: t('common.nav.menu.community.items.3.desc'), href: '#', todo: true },
       ],
     },
     { key: 'team', label: t('common.nav.menu.team.label'), type: 'link', href: pageHref('komanda') },
