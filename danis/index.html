@@ -2,6 +2,19 @@
 <html lang="az" data-page="tercume">
   <head>
     <meta charset="UTF-8" />
+    <!-- Flaş qarşısı: CSS-dən/modul skriptindən ƏVVƏL, data-theme-i localStorage-dən
+         sinxron təyin edir ki, ilk boyada yanlış tema görünməsin (bax tercume/index.html). -->
+    <script>
+      (function () {
+        var theme = 'dark';
+        try {
+          var saved = localStorage.getItem('chevir-tercume-theme');
+          if (saved === 'light' || saved === 'dark') theme = saved;
+        } catch (e) {}
+        document.documentElement.setAttribute('data-theme', theme);
+        document.documentElement.style.colorScheme = theme;
+      })();
+    </script>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=3" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="dark" />
@@ -51,7 +64,7 @@
             nöqtələr yalnız bu cihazda emal olunur, heç yerə göndərilmir.</p>
           <p class="hint">Cümlə səhvdirsə, altındakı başqa varianta toxunun və ya "Düzəlt" ilə özünüz yazın. Düzəlişlər
             yalnız bu cihazda saxlanılır; faylı yalnız siz "Yüklə" düyməsini basanda yaranır.</p>
-          <p class="hint"><a href="../tercume/">Tərcümə sistemi</a>: hərflər, ayrı sözlər, mətn → avatar.</p>
+          <p class="hint"><a href="../tercume/" class="danis-tercume-link">Tərcümə sistemi</a>: hərflər, ayrı sözlər, mətn → avatar.</p>
         </div>
       </aside>
     </main>

@@ -41,10 +41,11 @@ export function pageHref(key) {
   return azHref
 }
 
-// /tercume-ə xas tema (dark/light) keçid düyməsi - yalnız bu səhifənin
-// navbar-ına əlavə olunur (bax navbarMarkup-dakı `page === 'tercume'` şərti),
-// digər səhifələrin markup-u dəyişmir. localStorage/klik məntiqi
-// src/tercume/layout.js-dədir (id ilə seçir, DOM-dakı yerindən asılı deyil).
+// Alət səhifələrinə xas tema (dark/light) keçid düyməsi - `page === 'tercume'` ötürən
+// səhifələrin (/tercume/, /qeyd/, /rey/, /danis/ - bunların hamısı eyni açarı ötürür)
+// navbar-ına əlavə olunur, digər səhifələrin markup-u dəyişmir. Klik/localStorage məntiqi
+// /tercume/-də src/tercume/layout.js-dədir, qeyd/rey/danis-da isə src/lib/toolTheme.js-dədir
+// (id ilə seçir, DOM-dakı yerindən asılı deyil).
 const TERCUME_THEME_TOGGLE_MARKUP = `
     <button type="button" id="theme-toggle" class="theme-toggle" aria-pressed="false" aria-label="Açıq rejimə keç">
       <svg class="theme-toggle__sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -279,7 +280,7 @@ export function navbarMarkup({ page = 'home', light = false } = {}) {
     ${links}${menuLangBlock}${menuCtaBlock}
   </nav>
   <div class="navbar__end">
-    ${langSwitchMarkup(page)}${tryButtonMarkup}${page === 'tercume' ? TERCUME_THEME_TOGGLE_MARKUP : ''}
+    ${langSwitchMarkup(page)}${page === 'tercume' ? TERCUME_THEME_TOGGLE_MARKUP : ''}${tryButtonMarkup}
     <a class="navbar__cta" href="${home ? '' : pageHref('home')}#pilot">${t('common.nav.cta')}</a>
   </div>
   <button class="navbar__toggle" type="button" aria-expanded="false" aria-controls="navbar-links" aria-label="${t('common.nav.toggleAriaLabel')}">

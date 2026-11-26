@@ -274,3 +274,238 @@ body.tool {
   background: #d6334a;
   border-color: #d6334a;
 }
+
+/* ── başlanğıc modalı (/qeyd/ "Razılıq", /rey/ "Başlamaq") ──
+   Rəng dəyişənləri bu komponentə xasdır (dark dəyərlər mövcud --t-* tokenləri ilə üst-üstə
+   düşür, light dəyərlər isə istifadəçinin verdiyi dəqiq spesifikasiyadır - --t-card-solid
+   kimi ümumi tokenlərdən bilərəkdən bir az fərqlənir). */
+body.tool {
+  --tool-modal-bg: #0e1f4a;
+  --tool-modal-line: #2a447e;
+  --tool-modal-shadow: none;
+  --tool-modal-dim: rgba(3, 8, 24, 0.66);
+  --tool-modal-text: #eef3fc;
+  --tool-modal-text-2: #eef3fc;
+  --tool-modal-muted: #93a7cc;
+  --tool-field-bg: #091638;
+  --tool-field-line: #2a447e;
+}
+
+html[data-theme='light'] body.tool {
+  --tool-modal-bg: #ffffff;
+  --tool-modal-line: rgba(150, 180, 225, 0.7);
+  --tool-modal-shadow: 0 40px 100px rgba(9, 22, 56, 0.32);
+  --tool-modal-dim: rgba(9, 22, 56, 0.26);
+  --tool-modal-text: #091638;
+  --tool-modal-text-2: #3b4a6b;
+  --tool-modal-muted: #5d6e90;
+  --tool-field-bg: #f3f7fc;
+  --tool-field-line: #d5e0f1;
+}
+
+body.tool .tool-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+}
+
+body.tool .tool-modal[hidden] {
+  display: none;
+}
+
+body.tool .tool-modal__backdrop {
+  position: absolute;
+  inset: 0;
+  background: var(--tool-modal-dim);
+  backdrop-filter: blur(6px);
+}
+
+body.tool .tool-modal__panel {
+  position: relative;
+  width: 100%;
+  background: var(--tool-modal-bg);
+  border: 1px solid var(--tool-modal-line);
+  border-radius: 28px;
+  box-shadow: var(--tool-modal-shadow);
+  padding: 32px;
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+}
+
+body.tool .tool-modal__panel--wide {
+  max-width: 1040px;
+}
+
+body.tool .tool-modal__panel--narrow {
+  max-width: 560px;
+}
+
+body.tool .tool-modal__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+body.tool .tool-modal__head h2 {
+  margin: 0;
+  font-size: 22px;
+  color: var(--tool-modal-text);
+}
+
+body.tool .tool-modal__close {
+  appearance: none;
+  background: none;
+  border: 0;
+  padding: 4px;
+  margin: -4px;
+  line-height: 0;
+  color: var(--tool-modal-muted);
+  cursor: pointer;
+}
+
+body.tool .tool-modal__close:hover {
+  color: var(--tool-modal-text);
+}
+
+body.tool .tool-modal__body {
+  padding-top: 24px;
+  color: var(--tool-modal-text-2);
+}
+
+body.tool .tool-modal__body--2col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 32px;
+}
+
+body.tool .tool-modal__col--divider {
+  border-left: 1px solid var(--tool-modal-line);
+  padding-left: 32px;
+}
+
+body.tool .tool-modal__row-2 {
+  display: flex;
+  gap: 12px;
+}
+
+body.tool .tool-modal__row-2 .field {
+  flex: 1;
+}
+
+body.tool .tool-modal__full {
+  width: 100%;
+}
+
+body.tool .tool-modal .consent-text,
+body.tool .tool-modal p {
+  color: var(--tool-modal-text-2);
+}
+
+body.tool .tool-modal .field span,
+body.tool .tool-modal .hint {
+  color: var(--tool-modal-muted);
+}
+
+body.tool .tool-modal input,
+body.tool .tool-modal select {
+  background: var(--tool-field-bg);
+  border-color: var(--tool-field-line);
+  color: var(--tool-modal-text);
+}
+
+body.tool .tool-modal ::placeholder {
+  color: var(--tool-modal-muted);
+}
+
+body.tool input[type='checkbox'] {
+  accent-color: var(--t-accent);
+}
+
+@media (max-width: 720px) {
+  body.tool .tool-modal {
+    padding: 16px;
+  }
+
+  body.tool .tool-modal__panel {
+    max-width: none;
+    padding: 24px;
+  }
+
+  body.tool .tool-modal__body--2col {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+
+  body.tool .tool-modal__col--divider {
+    border-left: 0;
+    padding-left: 0;
+    border-top: 1px solid var(--tool-modal-line);
+    padding-top: 20px;
+  }
+}
+
+/* ── açıq temada kamera/avatar paneli (bax /tercume/-dəki eyni məntiq, tercume.css
+   #tab-s2t .stage .viewport:first-child) - boz inset vinyet əvəzinə /tercume/-dəki "Sistemi
+   sına" panelləri kimi açıq mavi gradient + yumşaq kölgə. Video/canvas elementlərinə
+   toxunulmur, yalnız valideyn .viewport-un boş/letterbox fonu dəyişir. */
+html[data-theme='light'] body.tool .tool-stage .viewport,
+html[data-theme='light'] body.tool .danis-stage .viewport {
+  background: linear-gradient(180deg, var(--t-panel-bg-top), var(--t-panel-bg-bottom));
+  box-shadow: 0 12px 32px rgba(70, 110, 180, 0.16);
+}
+
+/* ── /danis/ açıq temada oxunaqlılıq ── */
+html[data-theme='light'] body.tool .danis-caption {
+  background: linear-gradient(to top, rgba(255, 255, 255, 0.94) 60%, transparent);
+}
+
+html[data-theme='light'] body.tool .danis-text {
+  color: #091638;
+}
+
+html[data-theme='light'] body.tool .danis-text .muted {
+  color: #5d6e90;
+}
+
+html[data-theme='light'] body.tool .danis-status {
+  background: rgba(255, 255, 255, 0.92);
+  color: #091638;
+  border: 1px solid rgba(150, 180, 225, 0.8);
+}
+
+body.tool .danis-tercume-link {
+  color: var(--t-accent);
+}
+
+/* ── xırda səliqə: mono+ALL-CAPS etiketlər Poppins-ə keçir, mətnin özü dəyişmir ── */
+body.tool .card-head h2 {
+  font-family: var(--sans);
+  text-transform: none;
+  letter-spacing: normal;
+  font-weight: 600;
+}
+
+body.tool .badge {
+  font-family: var(--sans);
+  font-weight: 500;
+}
+
+body.tool .tool-items button {
+  font-family: var(--sans);
+  font-weight: 500;
+}
+
+/* ── /rey/: "Sürət" seçimi düymə ilə eyni xəttdə və hündürlükdə ── */
+body.tool .tool-play .field.inline {
+  margin-top: 0;
+}
+
+body.tool .tool-play .btn,
+body.tool .tool-play .field.inline select {
+  height: 40px;
+  box-sizing: border-box;
+}
