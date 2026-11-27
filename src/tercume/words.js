@@ -97,8 +97,12 @@ export class WordLexicon {
     // təhlilini dəyişməsin: atam → ATA (AT yox), ayında → AY (AYI yox), deyin → DEMƏK (E24)
     const prefixes = added ? [] : (index?.sources ?? []).map((s) => s.prefix);
     const fromSource = (w) => prefixes.some((p) => w.id?.startsWith(p));
-    const more = this.entries.filter(fromSource);
-    const core = more.length ? this.entries.filter((w) => !fromSource(w)) : this.entries;
+    // "lookup": false — yazılışı AzSLD lüğətində də olan ikinci işarə (ad, ana, ay (peyk)): yalnız lüğət vərəqində
+    // oynayır, mətn AzSLD işarəsinə gedir. Daxili lüğətə girmir: onun kökləri (etmək, bilmək) əlavə mənbənin
+    // ifadələrinin tutuşunu dəyişməsin (təbrik edirəm → TƏBRİK EDİRƏM qalır, E42)
+    const fromAny = this.entries.filter(fromSource);
+    const more = fromAny.filter((w) => w.lookup !== false);
+    const core = fromAny.length ? this.entries.filter((w) => !fromSource(w)) : this.entries;
     this.extra = more.length ? new WordLexicon({ words: more }, { native, added: true }) : null;
     this.addedIds = new Set(more.map((w) => w.id));
     // Lüğət üzrə ölçülər hər sözə qoşulur: üz blendshape-lərinin adları və diapazonu (avatarın

@@ -4572,3 +4572,78 @@ Files: src/tercume/space.js (new), t2s.js (switch, #stepWord), vrm.js (#spaceSol
 tools/verify_space.mjs (new), tools/backtranslate.js and avatar_sheet.mjs (view), tools/render_avatar_clips.mjs
 (opts, view, hmr off), tools/build_native_review.py, tools/native_review/review.js and sections.json,
 tools/apply_native_review.py. Local: D:/chevir/scripts/e43, D:/chevir/eval/e43 (sheets, measure.json, V3 reports).
+
+## E42 — Avatar lexicon to 3,500 signs: the JestDili.az words that were not signs (D2, A2, D3; no training)
+
+**Why 379 of JestDili.az's 2,766 words were not signs.** Nothing was lost to a filter. Every word was classified
+against the build (`data/jestdili/avatar`) and the lexicon:
+
+| | words |
+|---|---|
+| installed in E24 (first variant of each word with no AzSLD spelling) | 2,387 |
+| **skipped by design**: the AzSLD lexicon has the same spelling (text or alt), so `build_jestdili_words.py` never extracted them | **362** |
+| built in E24 but not installed: second variants ("Almanya (variant 2)", "Əsas (variant 2)") | 17 |
+| dropped by the quality gate (`--min-score 0.45`) | 0 |
+| extraction failures | 0 |
+
+E24's false-match guard drops no sign (it only limits which text forms reach a `jd-` sign), and the multi-word
+entries ("xəstə, xəstəlik") were split into text + alt in E27. So the missing ~380 are a second signer's version of
+words the avatar already signs from AzSLD, plus 17 second variants: recovering them adds signs, not words.
+
+**Built:** `build_jestdili_words.py --all` (the 2,404 cached results reused; the 2,404 built files came out
+byte-identical, same ids) extracted the 362: quality min 0.46, median 0.93; 226 two-handed, 136 right. 54 of them carry a
+sense the AzSLD sign may not have: ay (peyk) / ay (zaman ölçü vahidi), çay (axar) / çay (içməli), qaz (heyvan) /
+qaz (maddə), saat (cihaz) / saat (müddət), göy (rəng) / göy (səma), yaş (nəm) / yaş (təvəllüd), kurs (məzənnə) /
+kurs (sinif), bazar (alış-veriş yeri) / bazar (həftənin günü). Contact sheet (ÇAY, QAZ, SAAT, AY: AzSLD next to both
+JestDili.az senses, `D:/chevir/eval/e42/sheet_second.jpg`): different signs where the sense differs, as expected.
+
+**Installed: all 379, the lexicon has 3,552 signs** (786 AzSLD, 2,766 JestDili.az; +19 MB, 190 MB in all). `--install`
+now copies every built sign; for one spelling the text still goes to variant 1's best-quality sign. The 362 get
+`"lookup": false` in the index: a second sign, shown and played on the lexicon sheet ("ay 1" AzSLD, "ay (peyk)",
+"ay (zaman ölçü vahidi)"), never chosen by text, which stays with the AzSLD sign.
+
+The flag was needed: the first install put the 362 into the JestDili.az inner lexicon, and its roots (etmək, bilmək,
+həkim) let the inner lexicon's own phrases match more verb forms. "təbrik edirəm" became JestDili.az's TƏBRİK ETMƏK
+instead of AzSLD's TƏBRİK EDİRƏM, "zəng edə bilər" lost AzSLD's ZƏNG EDƏ BİLMƏK (ZƏNG ETMƏK + BİLƏR), "qəbul edir"
+became QƏBUL ETMƏK; 4 AzSLD sentences, 4 JestDili.az sentences and 2 set C sentences changed. `WordLexicon` now leaves
+`lookup: false` entries out of the inner lexicon. Some of these matches were right ("diş həkiminə" → DİŞ HƏKİMİ, not DİŞ +
+HƏKİM): giving the inner lexicon the AzSLD roots would be a separate text → sign change, judged by the gates.
+
+**Text → sign unchanged** (`WordLexicon.segment` with the old and the new index, both styles): 0 sentences differ in
+AzSLD (492), JestDili.az (500), set C (150) and 50,000 web sentences. Words as signs on set C's draft stay at **92.4 %**
+(559 / 605). The only new spelling text reaches is "almanya" (JestDili.az's "Almanya (variant 2)"; AzSLD writes Almaniya). Of set C's 46 spelled words, none
+has a JestDili.az sign: yorğun, kommunal, bankomat, maaş, şikayət, əmanət, nağd, məzənnə, çöldə, yavaş, gicəllənir …
+(D4); "ASAN xidmətdə" keeps A-S-A-N spelled (AzSLD's signers spelled it in "Məni ASAN Xidmətdən bura göndəriblər").
+The one source that adds words is Slovo (below).
+
+**Hand checks** (`node tools/measure_hands.mjs` over all 3,552 signs in one run, default avatar, 57 min; per word,
+`D:/chevir/eval/e42/hands_all.json`):
+
+| | signs | hand in hand > 5 mm | deeper than the signer | in playback | hand in arm | placement median / p90 | palm in body | arm in body | out of frame | wrist > 5° | over the ceiling |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| AzSLD | 786 | 3.9 % | 0.8 % | 5.1 % | 1.7 % | 1.1 / 3.9 cm | 34.7 % | 64.6 % | 4.6 % | 46.6 % | 1.7 % |
+| JestDili.az, E24 | 2,387 | 5.1 % | 0.8 % | 6.2 % | 3.2 % | 1.1 / 4.1 cm | 44.3 % | 69.2 % | 20.7 % | 77.8 % | 12.4 % |
+| **JestDili.az, new** | 379 | 5.0 % | 0.5 % | 4.7 % | 2.6 % | 1.1 / 4.1 cm | 38.3 % | 62.8 % | 20.1 % | 74.9 % | 10.6 % |
+| AzSLD signs of the same 362 spellings | 325 | 5.8 % | 1.2 % | 6.2 % | 2.5 % | 1.1 / 4.0 cm | 34.8 % | 60.3 % | 4.0 % | 42.5 % | 0.9 % |
+| whole lexicon before / after | 3,173 / 3,552 | 4.8 / 4.8 % | 0.8 / 0.8 % | 5.9 / 5.8 % | 2.8 / 2.8 % | 1.1 / 4.1 cm | 41.9 / 41.5 % | 68.0 / 67.5 % | 16.7 / 17.0 % | 70.1 / 70.6 % | 9.8 / 9.9 % |
+
+The new signs are level with or better than the shipped JestDili.az signs on every check (their worst: arm −2.5 cm, hands
+0.9 cm deeper than the signer's own, against −5.0 and −2.6 cm in E24's), so all are kept. The whole lexicon's out of
+frame and wrist rates rise by 0.1–0.5 points only because the standing JestDili.az signer's share grows (75 → 78 %).
+For A2 (clip choice): on the same spellings the JestDili.az version has fewer overlaps in playback (4.7 against 6.2 %)
+but the standing signer's low hands and wrists (out of frame 20 against 4 %); the AzSLD sign stays the default, the
+JestDili.az one is now a candidate for session 13's per-sign readability choice.
+
+**Checks:** all `node tools/verify_*.mjs` pass (`verify_words` has the second-sign cases: təbrik edirəm stays TƏBRİK
+EDİRƏM with JestDili.az's ETMƏK flagged, and leaks without the flag; every `lookup: false` spelling is an AzSLD spelling;
+"ay" → AzSLD AY). `node tools/ci_gates.mjs` and `--tagger D:/chevir/e33/r2` pass with unchanged numbers: text → sign
+F1 0.890 / 0.853, words as signs 96.4 %; sign → text WER dev 41.9, test 42.8; with the form tagger 37.9 / 39.3, recognized
+new sentence 42.5.
+
+**Slovo signs (D3): not built, asked the user.** E28's 101 checked classes (rank ≤ 10) are all JestDili.az words, so
+all 101 already have an AzSL avatar sign: there is nothing to add from them. Of the 407 Slovo glosses translated in E28
+(`D:/chevir/slovo/r4/ru_az.txt`), 82 have no sign in our lexicon (ürək, yavaş, gənc, inək, tülkü, sevgi, qorxu,
+təmiz, səs, sıfır, iyirmi …). None can be checked against an AzSL clip, and in E28 only about half of the Slovo signs
+that could be checked against JestDili.az looked like the AzSL sign (the rest scored 0.09 top-1 on the AzSL person). On set
+C they would add 3 words (ürəyim, ürək, yavaş: 92.4 → 92.9 %). The files would be adapted Slovo material in the public
+repository (attribution, share-alike under CC BY-SA 4.0 for those files). Building them waits on the user's answer.

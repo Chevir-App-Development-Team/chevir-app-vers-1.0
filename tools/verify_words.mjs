@@ -125,6 +125,23 @@ for (const [text, want] of [['onu', 'w:o'], ['ona', 'w:o'], ['qarşı', 't:qarş
   }
 }
 
+// Yazılışı AzSLD-də də olan ikinci işarə ("lookup": false, E42): mətn AzSLD işarəsinə gedir; ikinci işarə daxili lüğətə
+// girmir, onun kökü (etmək) əlavə ifadənin tutuşunu dəyişmir (təbrik edirəm → TƏBRİK EDİRƏM qalır); lüğət vərəqində var
+{
+  const words = [{ id: 'təbrik', text: 'təbrik' }, { id: 'edirəm', text: 'edirəm' }, { id: 'etmək', text: 'etmək' },
+    { id: 'ay', text: 'ay' }, jd('təbrik etmək'), { id: 'jd-ay', text: 'ay', sense: 'peyk' }, { id: 'jd-etmək', text: 'etmək' }];
+  const second = (flag) => new WordLexicon({ sources: [{ prefix: 'jd-' }],
+    words: words.map((w) => (flag && ['jd-ay', 'jd-etmək'].includes(w.id) ? { ...w, lookup: false } : w)) }, { native: false });
+  const ids = (lex, text) => lex.segment(text).filter((s) => s.kind === 'word').map((s) => s.entry.id).join(' ');
+  for (const [text, want] of [['təbrik edirəm', 'təbrik edirəm'], ['ay', 'ay'], ['etmək', 'etmək'], ['təbrik etdim', 'jd-təbrik etmək']]) {
+    const got = ids(second(true), text);
+    check(got === want, `ikinci işarə: ${JSON.stringify(text)} → ${got}${got === want ? '' : `  (gözlənilən: ${want})`}`);
+  }
+  // bayraqsız eyni lüğətdə kök sızır (yoxlamanın özü işləyir): təbrik edirəm → JestDili.az-ın TƏBRİK ETMƏK
+  check(ids(second(false), 'təbrik edirəm') === 'jd-təbrik etmək', 'ikinci işarə: bayraqsız kök əlavə ifadəyə sızır');
+  check(second(true).entries.length === words.length, 'ikinci işarə: lüğət vərəqinin siyahısındadır');
+}
+
 // E36-da tapılanlar: gələcək (isim) ilə gələcək (fel) ayrılır; idiomun feli hər formada; ifadənin ad forması (text_alt.csv)
 {
   const words = [...['sabah', 'gəlmək', 'gələcək', 'il', 'gözəl', 'olacaq', 'olmaq', 'mən', 'sən', 'o', 'biz', 'siz', 'bu', 'iş',
@@ -215,6 +232,15 @@ if (!existsSync(new URL('index.json', W))) {
   check(esitme === 'w:eşitmə məhdudiyyətli', `real lüğət: "eşitmə məhdudiyyətiniz" → ${esitme}`);
   const jdAlt = index.words.filter((w) => w.id.startsWith('jd-') && w.alt?.length).length;
   check(!index.sources?.length || jdAlt > 0, `real lüğət: ${jdAlt} JestDili.az sözünün öz alt-ı var`);
+  // "lookup": false yalnız AzSLD-də də olan yazılışdadır (ikinci işarə, E42): mətn AzSLD işarəsinə gedir
+  const prefixes = (index.sources ?? []).map((s) => s.prefix);
+  const coreTexts = new Set(index.words.filter((w) => !prefixes.some((p) => w.id.startsWith(p)))
+    .flatMap((w) => [w.text, ...(w.alt ?? [])].map(azLower)));
+  const second = index.words.filter((w) => w.lookup === false);
+  const stray = second.filter((w) => !coreTexts.has(azLower(w.text)) || !prefixes.some((p) => w.id.startsWith(p)));
+  check(!stray.length, `real lüğət: ${second.length} ikinci işarənin yazılışı AzSLD lüğətində var${stray.length ? `; yoxdur: ${stray.slice(0, 5).map((w) => w.id)}` : ''}`);
+  const ay = lex.segment('ay').find((s) => s.kind === 'word')?.entry.id;
+  check(!second.some((w) => w.text === 'ay') || !ay?.startsWith('jd-'), `real lüğət: "ay" → ${ay} (AzSLD işarəsi)`);
 
   const bad = [];
   for (const e of index.words) {
