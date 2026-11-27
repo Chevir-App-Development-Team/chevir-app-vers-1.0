@@ -4713,3 +4713,59 @@ no direction; before, VERMƏK was not in the plan at all. In the app (`/tercume/
 - Inverted imperatives ("Gəl bura", "Ver mənə") and nominative objects before a homonym ("Ət al") stay as before.
 - Idioms are signed word by word, as everywhere: "qulaq as" (listen) → QULAQ ASMAQ, "əl çək" → ƏL ÇƏKMƏK; "Di gəl ki"
   (but) → GƏLMƏK.
+
+## E45 follow-up — Text to sign: the negative imperative keeps its negation (no training)
+
+**Question.** Every negative imperative came out positive, a meaning flip: "Gəlmə!" ("don't come") → GƏLMƏK,
+"Getməyin." → GETMƏK, "Danışma!" → DANIŞMAQ, "Narahat olma." → NARAHAT OLMAQ, "Unutma!" → UNUTMUŞAM, "Atma!" → the
+JestDili.az sign ATM. The negative imperative suffixes are not in morph.js's table, so gəl-mə was read as gəl + m + ə
+(possessive + dative) or reached the verb through E18's derivation (-mA as a verbal noun), both positive. -mA is also
+the verbal noun ("gəlmə vaxtı", "oxuma və yazma bacarığı"), and nouns end in it (alma "apple", dolma), so the
+suffix cannot simply become negative everywhere.
+
+**Rule** (`WordLexicon.segment`, `#negImperative`). A word that is a known verb root + -mA (2sg), -mAyIn, -mAyInIz
+(2pl, polite) or -mAsIn, -mAsInlAr (3rd person "let … not"), with vowel harmony, at a clause end (the same context
+as E45: clause end, not a mid-sentence name, acronym or hyphen part) gets the sign of its negative infinitive, looked up
+the usual way (gəl → "gəlməmək"): the negative verb's own sign where the lexicon has one (OLMAMAQ, BİLMİR / JestDili.az
+BİLMƏMƏK, VERMƏMƏK, ALMAMIŞAM, YEMİRƏM, as "almadım" already gets), otherwise the verb's sign + YOX, which the face
+grammar (E40) marks with a head shake. No tense sign and no subject (an imperative is not finite). Only the plain -mA
+is also a noun, so it has three more guards:
+- a list: the next word across a comma or və / yaxud / ya / həm / nə also ends in -ma / -mə ("Oxuma, yazma, hesablama",
+  "döymə, ştamplama, pressləmə"), or the word stands alone right after a comma or və ("Yarımdairə, çatma, nalvarı",
+  "təfəkkür, anlama, nitq"). A chain of real negative imperatives ("Getmə, gəlmə", "Ağlama, gülmə") and "Otur və
+  danışma" therefore stay as before;
+- "Demə," or "Sən demə," opening a clause is the particle "it turned out" ("Demə, o artıq getmişdi");
+- a lexicon word of this shape (alma, vurma, çəkmə "boot", köçürmə, eşitmə "hearing"), or a word on a stop list of -mA
+  nouns and adjectives from the web pass below (doğma "native", qızdırma "fever", qazma, seçmə, araşdırma, uydurma,
+  toxuma, qızartma, qovurma, basma, yazışma, toqquşma, çoxalma, tutulma, alınma, yığma, qoruma, yükləmə, gücləndirmə,
+  qidalandırma, sürmə, dolma, çalma, asma, aldatma), stays as before unless an accusative object comes right before it
+  ("Kitabı alma." → ALMAMIŞAM, "Məni aldatma." → ALDATMAQ YOX; "Bir alma." stays ALMA, "Qızdırma, öskürək" stays spelled).
+
+**Effect on the labelled sets** (`D:/chevir/scripts/e45/spandiff.mjs`, E45's commit against this one, same index). AzSLD
+(492) and set C (150): 0 sentences change in either style. AzSLD's one negative imperative, "…, narahat olmayın", is a
+lexicon phrase (NARAHAT OLMAYIN, signers' gloss NARAHAT OLMAMAQ) and stays. JestDili.az (500): 1 sentence changes,
+rightly: "Zəhmət olmasa mənə mane olma" ("please don't disturb me") OLMAQ → OLMAMAQ. `eval_text_gloss.mjs` output and
+both gate runs are byte-identical to E45's (F1 test 0.890 / 0.853, words as signs 96.4 %; s2t WER 41.9 / 42.8, with
+the form tagger 37.9 / 39.3, new sentence 42.5).
+
+**Web text** (first 300,000 sentences of `data/corpus/hplt_sentences.txt`, AzSLD style): 1,445 words change in 1,406 sentences. 315 get a negative verb's own sign, 1,130
+the verb + YOX; 307 of them were fingerspelled before, the rest were the positive verb. 1,008 are -mAyIn / -mAyInIz /
+-mAsIn(lAr) forms (212 forms: unutmayın 129, etməyin 113, olmasın 93, verməyin 49, olmayın 26, çalışmayın 22, …), and
+every sample read is an imperative or a "let … not". 437 are the plain -mA (89 forms: etmə 57, unutma 43, olma 28,
+vermə 25, demə 17, qoyma 17, danışma 13, baxma 12, qorxma 11, …): the frequent ones read as imperatives ("Tələsik hərəkət
+etmə!", "Bu günün işini sabaha qoyma", "Kimsədən bir şey gözləmə"), with a few verbal nouns left in lists, definitions
+and headings (gəlmə "newcomer", bağlama "bundle", düşünmə, dinləmə, "Yadda saxlama" in page text); of the 61 words of
+forms seen once or twice, 44 are imperatives. The guards were set on this pass: before them the plain -mA changed 583
+words, and "Sən demə," alone accounted for 23. Per form with examples: `D:/chevir/eval/e45/neg_web_300k_final.txt`.
+
+**Checks.** All 15 `node tools/verify_*.mjs` pass. `verify_words` has 21 new cases on a toy lexicon (Gəlmə!, Getməyin.,
+Gəlməyiniz., Danışma!, Mənə vermə., Narahat olma. → OLMAMAQ, Qoy getməsin., Getmə, qal., Kitabı alma., Ona demə.,
+Kitabı doğma.; kept without YOX: Alma!, Bir alma., Gəlmə vaxtı, Oxuma və yazma., Oxuma, yazma, hesablama., Döymə,
+ştamplama., Kitab, oxuma., Demə, o getdi., Sən demə, o getdi., Mənə doğma.), 1 in native mode, the head shake on "Gəlmə!" (gəlmək[~] yox[~]) and 2 on the real lexicon (Gəlmə! →
+gelmek yox; "Zəhmət olmasa mənə mane olma" → zehmet-olmasa mene olmamaq). The 12 negation cases (11 toy, 1 native) fail on E45's code. In
+the app (dev server) "Gəlmə!" plays GƏLMƏK, YOX; "Mənə vermə." shows VERMƏMƏK; no console errors.
+
+**Not done.** A chain of negative imperatives ("Getmə, gəlmə", "Ağlama, gülmə") and one after "və" read as a list and
+stay positive.
+With `?space=1`, "Mənə vermə." is not directional (inflect.js's paradigm has no negative imperative, which space.js
+uses for the subject). Two older lexicon mappings show through: "qalma" → QALİB (+ YOX) and "doğma" (adjective) → DOĞMAQ.
