@@ -68,9 +68,18 @@ body.icma .icma-card {
   box-shadow: 0 16px 40px rgba(9, 22, 56, 0.06);
 }
 
+body.icma .icma-card__head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+  min-height: 2.75rem;
+}
+
 body.icma .icma-card__icon {
   display: grid;
   place-items: center;
+  flex-shrink: 0;
   width: 2.75rem;
   height: 2.75rem;
   border-radius: 0.85rem;
@@ -84,7 +93,8 @@ body.icma .icma-card__icon svg {
 }
 
 body.icma .icma-card__kicker {
-  margin: 1rem 0 0;
+  margin: 0;
+  min-width: 0;
   font-size: var(--fs-small);
   color: var(--ink-on-light-muted);
 }

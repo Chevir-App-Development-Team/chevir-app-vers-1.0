@@ -46,8 +46,10 @@ function cardMarkup(card, i) {
   const modalAttr = card.modal ? ` data-start-modal="${card.modal}"` : ''
   return `
     <div class="icma-card">
-      <span class="icma-card__icon">${card.icon}</span>
-      <p class="icma-card__kicker">${t(`icma.cards.${i}.kicker`)}</p>
+      <div class="icma-card__head">
+        <span class="icma-card__icon">${card.icon}</span>
+        <p class="icma-card__kicker">${t(`icma.cards.${i}.kicker`)}</p>
+      </div>
       <h3 class="icma-card__title">${t(`icma.cards.${i}.title`)}</h3>
       <p class="icma-card__desc">${t(`icma.cards.${i}.desc`)}</p>
       ${statBlockMarkup(communityStats[card.statKey], t(`icma.cards.${i}.statLabel`))}
