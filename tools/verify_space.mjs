@@ -43,6 +43,9 @@ const cases = [
   ['Evə gəlirəm.', ''],                                      // istiqamətli fel deyil
   ['Mənə verdim.', ''],                                      // özünə: istiqamət yoxdur
   ['Mənə zəng edin, sonra ona verin.', `zəng etmək:2→1:2>1 verin:2→3:2>${T3}`],   // hər budaq öz tamamlığı ilə
+  // şəkilçisiz əmr forması (E45): felin işarəsidir, mübtədası qarşıdakı adam
+  ['Mənə ver.', 'vermək:2→1:2>1'], ['Ona ver.', `vermək:2→3:2>${T3}`], ['Kitabı anama ver.', `vermək:2→3:2>${T3}`],
+  ['Mənə kömək et.', 'kömək:2→1:2>1'], ['Ver.', ''],
 ];
 for (const [text, want] of cases) {
   const got = show(text);

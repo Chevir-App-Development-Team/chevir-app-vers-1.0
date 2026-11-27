@@ -4647,3 +4647,69 @@ təmiz, səs, sıfır, iyirmi …). None can be checked against an AzSL clip, an
 that could be checked against JestDili.az looked like the AzSL sign (the rest scored 0.09 top-1 on the AzSL person). On set
 C they would add 3 words (ürəyim, ürək, yavaş: 92.4 → 92.9 %). The files would be adapted Slovo material in the public
 repository (attribution, share-alike under CC BY-SA 4.0 for those files). Building them waits on the user's answer.
+
+## E45 — Text to sign: a bare imperative of a short verb is the verb's sign, not letters (no training)
+
+**Question.** "Mənə ver." gave MƏNƏ V-E-R, "Mənə kömək et." MƏNƏ KÖMƏK E-T, "Gəl!" G-Ə-L: the suffixless imperative of a
+short verb was fingerspelled although VERMƏK, ETMƏK, GƏLMƏK are signs. `Lemmatizer.key()` skips a suffixless verb stem
+under 4 letters on purpose, because many are also nouns (at "horse", it "dog", al "scarlet"), and `lookup()` sees no
+context. Where the stem is itself a lexicon word, the noun won even after an object: "Kitabı al." → AL (JestDili.az
+"scarlet"), "Topu at." → AT (horse), "Məktubu yaz." → YAZ (summer), "Əlimi tut." → TUT (mulberry). Can the sentence
+pick the verb without moving the nouns? (In Azerbaijani "ət" is meat, lexicon id `et`; "et" is the verb "do".)
+
+**Rule** (`WordLexicon.segment`; `Lemmatizer.bareVerb` names the stems the key() guard skips; the guard itself, phrase
+matching and every other lookup are unchanged). A token that `bareVerb` calls a short verb stem (under 4 letters, a
+known verb root) whose infinitive is a sign (AzSLD first, then JestDili.az) is signed as that infinitive (`via: 'lemma'`;
+the imperative is not finite, so native rules add no tense sign and no subject) when it ends its clause (punctuation,
+end of text, or before ki / idi / mi …: the existing clauseEnd), and:
+- it is not a lexicon word itself; or it is one of **al, yaz, at, tut** and the word right before it is its object: for
+  al and yaz in the dative or accusative, for at and tut (horse, mulberry: frequent nouns, often in lists) in the
+  accusative only ("Sənə at, dəvə vermədimmi?" keeps AT). Objects: a pronoun (dative mənə, ona, bura …; accusative məni,
+  onu, bunu …) or a noun reached through its form with a dative ending (-A, -yA, after a possessive: anama; not -dA, -lA,
+  -cA) or an accusative ending (-nI, -yI, after a possessive: anamı). A single -I after a consonant (kitabı, fəsli) can be
+  the 3rd person possessive: it counts only when the clause has no genitive before it ("Onun sevimli fəsli yaz." keeps
+  YAZ, summer). Other homonyms never change: it, ət, az, qaz, qar, bit, dam, don, çat, ac, bar.
+- not when the token is capitalised mid-sentence (a name), an acronym in mixed-case text, part of a hyphenated word
+  (gəl-get, Rabin-ov-iç), "bil" after "elə" ("as if"), "qoy" opening its clause before a comma (the particle "let":
+  "Qoy, onlar gəlsin"), or on a stop list of stems whose other word is not in the lexicon and is common at a clause end
+  in web text: gül (flower), ax (interjection), sıx (dense), en ("(en." English tags), ud (the instrument), bas (bass
+  voice), üz (face); and da, qay, kö, whose "infinitives" damaq, qaymaq, kömək are nouns.
+
+Conservative by design: the verb is taken only at a clause end, so inverted orders stay spelled ("Gəl bura", "Get evə",
+"Ver mənə"), and al / yaz / at / tut need a marked object ("Kitab al", "Ət al" and "Al." alone keep AL; "Evə at" keeps AT).
+
+**Effect on the labelled sets.** AzSLD (492 sentences), JestDili.az (500) and set C (150): 0 sentences change, AzSLD
+style and native (`D:/chevir/scripts/e45/codediff.mjs`, old and new code on the same index). None of them has a bare
+imperative (the only bare short stem is "it" in "Mən evdə it saxlayıram", which stays İT). `node tools/eval_text_gloss.mjs`
+output is byte-identical: same-gloss F1 test 0.890 (AzSLD style) / 0.853 (native), words as signs 96.4 %; dev 0.893 /
+0.866, 97.8 %. Both gate runs pass with identical output (`ci_gates.mjs`, `--tagger D:/chevir/e33/r2`: s2t WER 41.9 /
+42.8, with the form tagger 37.9 / 39.3, new sentence 42.5).
+
+**Web text** (`data/corpus/hplt_sentences.txt`, first 300,000 sentences, `D:/chevir/scripts/e45/stems_web.mjs`, AzSLD
+style): 1,345 words change, 4.5 per 1,000 sentences. 1,328 go from letters to the verb (57 stems: bax 236, et 217, ol
+135, ver 100, de 99, oxu 71, get 62, gəl 55, bil 47, gör 33, dur 29, qoy 22, iç 19, …), 17 from a homonym to the verb
+(al 7, tut 5, yaz 4, at 1). Read per stem, the homonym switches are all imperatives ("Anasına bax qızını al", "Adımı
+tut", "Qardaşının adını yaz", "Sözü at"), and so are nearly all others ("Zəhmət olmasa bir bax", "rəhm et", "Gəl, bu
+barədə söhbətləşək", "Bunun doğru olduğunu bil"). The stop list and the two special cases come from this pass: without
+them 1,432 words changed, among them gül 23 (about half the noun "flower"), en 13 (all "(en."), sıx 11 (all "dense"),
+ud 5 and bas 4 (mostly the instrument and the voice), üz 4 (all "face"), ax 5 (all the interjection), "Qoy," opening 20
+clauses as "let", "elə bil" as "as if"; with a dative allowed before at, 2 of 3 at switches were the horse in a list.
+Doubtful ones left: idioms read word by word (qulaq as → QULAQ ASMAQ, 12) and a few noisy lines ("Sür - … ruh", "Nə
+qədər sil?"). Per stem with examples: `D:/chevir/eval/e45/stems_web_final_300k_short.txt`.
+
+**Checks.** All 15 `node tools/verify_*.mjs` pass. `verify_words` has 39 new cases on a toy lexicon (ver, et, gəl, bax,
+"Bil ki", "VER"; al / yaz / at / tut after an object; it, İt!, ət, At!, Al., "Bu at gözəldir", "Kitab al", "Evə at",
+"Sənə at, dəvə verdim", "Ona tut", "Pulu az", "Onun sevimli fəsli yaz" stay nouns; mid-clause, name, acronym, hyphen, "elə bil", "Qoy,", stop list; native: no tense or
+subject) and 6 on the real lexicon (Mənə ver. → mene vermek, Mənə kömək et. → mene komek etmek, Gəl! → gelmek, Kitabı
+al. → kitab almaq, İt! → it, ət → et). The 16 positive toy cases fail on the old code; the 23 noun and context guards pass on both. `verify_space` (E43's switch):
+"Mənə ver." → VERMƏK viewer → signer (2→1), "Ona ver." and "Kitabı anama ver." 2→3, "Mənə kömək et." KÖMƏK 2→1, "Ver."
+no direction; before, VERMƏK was not in the plan at all. In the app (`/tercume/?space=1`, dev server) "Mənə ver." shows
+[mənə] [vermək] and the avatar plays VERMƏK, no console errors.
+
+**Not done.**
+- The negative imperative flips the meaning: "Gəlmə!" gives GƏLMƏK with no YOX, because -mA after a stem is read as
+  gəl + m + ə (possessive + dative). -mA is also a verbal noun and many nouns end in -ma / -mə (alma), so it needs its own
+  rule and cases.
+- Inverted imperatives ("Gəl bura", "Ver mənə") and nominative objects before a homonym ("Ət al") stay as before.
+- Idioms are signed word by word, as everywhere: "qulaq as" (listen) → QULAQ ASMAQ, "əl çək" → ƏL ÇƏKMƏK; "Di gəl ki"
+  (but) → GƏLMƏK.

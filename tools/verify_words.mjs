@@ -188,6 +188,39 @@ for (const [text, want] of nativeCases) {
   check(got === want, `doğma: ${JSON.stringify(text)} → ${got}${got === want ? '' : `  (gözlənilən: ${want})`}`);
 }
 
+// Şəkilçisiz əmr forması (E45): qısa fel kökü budağın sonunda felin işarəsidir (ver, et, gəl, bax). Kökün özü lüğət sözüdürsə
+// (al "qırmızı", at, yaz "fəsil") yalnız al / yaz qabağında yönlük və ya təsirlik, at / tut təsirlik halda tamamlıq olanda; it, ət,
+// az həmişə addır. Budağın ortasında, böyük hərfli ad, qısaltma, defisli söz, "elə bil", stop siyahısı (gül, ax, üz, da): fel deyil
+{
+  const imp = new WordLexicon({ sources: [{ prefix: 'jd-' }], words: [
+    ...['mən', 'sən', 'mənə', 'o', 'bu', 'bura', 'əl', 'tutmaq', 'vermək', 'etmək', 'gəlmək', 'baxmaq', 'getmək', 'bilmək', 'almaq', 'yazmaq', 'kömək',
+      'kitab', 'pul', 'ev', 'it', 'ət', 'az', 'gözəl', 'elə', 'fəsil', 'sevimli', 'yox'].map((text) => ({ id: text, text })),
+    ...['al', 'at', 'atmaq', 'yaz', 'top', 'azmaq', 'gülmək', 'axmaq', 'damaq', 'qoymaq', 'üzmək', 'tut'].map(jd)] }, { native: false });
+  for (const [text, want] of [
+    ['Mənə ver.', 'w:mənə _ w:vermək'], ['Mənə kömək et.', 'w:mənə _ w:kömək _ w:etmək'], ['Gəl!', 'w:gəlmək'],
+    ['Bura gəl.', 'w:bura _ w:gəlmək'], ['Bax!', 'w:baxmaq'], ['Gəl, gedək.', 'w:gəlmək _ w:getmək'], ['Bil ki, o gəlir.', 'w:bilmək _ d:ki _ w:o _ w:gəlmək'],
+    ['VER', 'w:vermək'],
+    // omonim: al / yaz yönlük və ya təsirlik haldakı tamamlıqdan sonra fel, at / tut yalnız təsirlikdən sonra
+    ['Kitabı al.', 'w:kitab _ w:almaq'], ['Onun kitabını al.', 'w:o _ w:kitab _ w:almaq'], ['Topu at.', 'w:top _ w:atmaq'],
+    ['Mənə yaz.', 'w:mənə _ w:yazmaq'], ['Əlimi tut.', 'w:əl _ w:tutmaq'],
+    ['Evə at.', 'w:ev _ w:at'], ['Sənə at, dəvə verdim.', 'w:sən _ w:at _ t:dəvə _ w:vermək'], ['Ona tut.', 'w:o _ w:tut'],
+    ['Al.', 'w:al'], ['At!', 'w:at'], ['Bu at gözəldir.', 'w:bu _ w:at _ w:gözəl'], ['Kitab al.', 'w:kitab _ w:al'],
+    ['Onun sevimli fəsli yaz.', 'w:o _ w:sevimli _ w:fəsil _ w:yaz'],   // fəsli: III şəxsin mənsubiyyəti, yiyəlik halla
+    ['it', 'w:it'], ['İt!', 'w:it'], ['Bu it.', 'w:bu _ w:it'], ['et', 'w:etmək'], ['ət', 'w:ət'], ['Pulu az.', 'w:pul _ w:az'],
+    // budağın ortasında, ad, qısaltma, defisli söz, "elə bil", stop siyahısı
+    ['Ver mənə.', 't:ver _ w:mənə'], ['Adı Gəl.', 't:adı _ t:gəl'], ['Bunu VER.', 'w:bu _ t:ver'], ['gəl-get', 't:gəl t:get'],
+    ['Elə bil, gəldi.', 'w:elə _ t:bil _ w:gəlmək'], ['Ona gül.', 'w:o _ t:gül'], ['Ax!', 't:ax'], ['O da.', 'w:o _ d:da'],
+    // budağın başında vergüllə "qoy" ədatdır (qoy, o gəlsin), sonda feldir
+    ['Qoy, o gəlsin.', 't:qoy _ w:o _ w:gəlmək'], ['Kitabı qoy.', 'w:kitab _ w:qoymaq'], ['Üz.', 't:üz'],
+  ]) {
+    const got = show(imp.segment(text));
+    check(got === want, `əmr: ${JSON.stringify(text)} → ${got}${got === want ? '' : `  (gözlənilən: ${want})`}`);
+  }
+  // doğma qaydalarda əmrin zaman işarəsi və mübtədası yoxdur
+  const got = show(new WordLexicon({ words: imp.entries.filter((w) => !w.id.startsWith('jd-')) }).segment('Mənə ver.'));
+  check(got === 'w:mənə _ w:vermək', `əmr (doğma): "Mənə ver." → ${got}`);
+}
+
 // Mövqelər: hər hissə ilkin mətndə öz yerini göstərir (postda vurğulama üçün)
 {
   const text = '«Salam», zəhmət   olmasa İŞIQ!';
@@ -241,6 +274,12 @@ if (!existsSync(new URL('index.json', W))) {
   check(!stray.length, `real lüğət: ${second.length} ikinci işarənin yazılışı AzSLD lüğətində var${stray.length ? `; yoxdur: ${stray.slice(0, 5).map((w) => w.id)}` : ''}`);
   const ay = lex.segment('ay').find((s) => s.kind === 'word')?.entry.id;
   check(!second.some((w) => w.text === 'ay') || !ay?.startsWith('jd-'), `real lüğət: "ay" → ${ay} (AzSLD işarəsi)`);
+  // şəkilçisiz əmr forması felin işarəsidir, omonim ad qalır (E45)
+  const ids = (text) => lex.segment(text).filter((s) => s.kind === 'word').map((s) => s.entry.id).join(' ');
+  for (const [text, want] of [['Mənə ver.', 'mene vermek'], ['Mənə kömək et.', 'mene komek etmek'], ['Gəl!', 'gelmek'],
+    ['Kitabı al.', 'kitab almaq'], ['İt!', 'it'], ['ət', 'et']]) {
+    check(ids(text) === want, `real lüğət: ${JSON.stringify(text)} → ${ids(text)}${ids(text) === want ? '' : `  (gözlənilən: ${want})`}`);
+  }
 
   const bad = [];
   for (const e of index.words) {
