@@ -6,6 +6,9 @@
 //   node tools/avatar_sheet.mjs --text "Mən Bakıda yaşayıram" --variants '[{},{"timing":"natural"}]' --every 3 --out s.jpg
 // --avatar yeni.vrm: başqa VRM faylı, quraşdırmadan (avatar.vrm sorğusu ona gedir)
 // --set '{"wordDepth":1}': söz vərəqində VrmAvatar sahələri (E37-nin müqayisəsi üçün)
+// Variantın `view` sahəsi ([yaw, pitch] dərəcə; mənfi yaw — avatarın sağı, işarə edən əlin tərəfi): cümlə vərəqində kamera
+// avatarın ətrafında fırlanır (E43: istiqamətli felin önə gedən yolu öndən görünmür),
+// məs. '[{"view":[-40,25]},{"space":true,"view":[-40,25]},{"space":true,"view":[0,75]}]'
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'vite';
 import puppeteer from 'puppeteer';
@@ -49,9 +52,9 @@ try {
       const bt = await BT.setup({ avatar, t2s, lexicon });
       const runs = [];
       // variantın `avatar` sahəsi — bu sətir üçün VrmAvatar sahələri (məs. {"avatar":{"wordDepth":1}}), sonra bərpa olunur
-      for (const { avatar: av, ...v } of variants) {
+      for (const { avatar: av, view, ...v } of variants) {
         const prev = BT.applyAvatar(avatar, av);
-        runs.push(await bt.run(text, { opts: v, render: every, pre: 0.2, tail: 0.3 }));
+        runs.push(await bt.run(text, { opts: v, render: every, pre: 0.2, tail: 0.3, view }));
         Object.assign(avatar, prev);
       }
       // Şəkil avatarın ətrafına kəsilir (kadrın ortası), uzun oynatma bir neçə sətrə bölünür (sətirdə `cols` şəkil)

@@ -6,8 +6,10 @@
 //
 //   node tools/render_avatar_clips.mjs --jobs jobs.json --out <qovluq> [--fps 25] [--size 480x540] [--only id1,id2]
 //
-// jobs.json: [{id, text} | {id, signs: [{id, gloss} | {spell, gloss}]}]. Çıxış: <out>/<id>.mp4 və
-// <out>/plans.json ({id: {glosses, seconds}}: avatarın göstərdiyi işarələr, hərf-hərf olanlar defislə).
+// jobs.json: [{id, text} | {id, signs: [{id, gloss} | {spell, gloss}]}], istəyə bağlı `opts` (bu iş üçün TextToSign.opts,
+// məs. {"space": true}, E43) və `view` ([yaw, pitch] dərəcə: kamera avatarın ətrafında fırlanır, yandan görünüş).
+// Çıxış: <out>/<id>.mp4 və <out>/plans.json ({id: {glosses, seconds, text, opts, view}}: avatarın göstərdiyi işarələr,
+// hərf-hərf olanlar defislə).
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { createServer } from 'vite';
@@ -38,7 +40,8 @@ function encode(frames, file) {
 }
 
 const root = new URL('..', import.meta.url).pathname.replace(/^\/(\w:)/, '$1');
-const server = await createServer({ root, server: { port: 0 }, logLevel: 'error' });
+// hmr və watch söndürülüb: başqa sessiyanın faylı dəyişəndə səhifə yazının ortasında yenidən yüklənməsin
+const server = await createServer({ root, server: { port: 0, hmr: false, watch: null }, logLevel: 'error' });
 await server.listen();
 const url = server.resolvedUrls.local[0];
 const browser = await puppeteer.launch({ headless: true, protocolTimeout: 1800000,
@@ -105,7 +108,33 @@ try {
       }
       return out.map((x) => (typeof x === 'string' ? x : x.chars.join('-'))).join(' ');
     }
+    // Kamera hədəfin ətrafında (view: [yaw, pitch] dərəcə), şəkil çəkilir, kamera yerinə qayıdır
+    const shoot = (view) => {
+      const cam = av.camera, target = av.camTarget;
+      const keep = view && target ? { p: cam.position.clone(), q: cam.quaternion.clone() } : null;
+      if (keep) {
+        const off = cam.position.clone().sub(target);
+        const up = target.clone().set(0, 1, 0);
+        off.applyAxisAngle(up, view[0] * Math.PI / 180);
+        off.applyAxisAngle(up.clone().cross(off).normalize(), -(view[1] ?? 0) * Math.PI / 180);
+        cam.position.copy(target).add(off);
+        cam.lookAt(target);
+      }
+      av.renderer.render(av.scene, cam);
+      const data = av.renderer.domElement.toDataURL('image/jpeg', 0.88).slice('data:image/jpeg;base64,'.length);
+      if (keep) { cam.position.copy(keep.p); cam.quaternion.copy(keep.q); }
+      return data;
+    };
     window.__render = async (job, fps, maxSeconds) => {
+      const keep = { ...t2s.opts };
+      Object.assign(t2s.opts, job.opts ?? {});
+      try {
+        return await render(job, fps, maxSeconds);
+      } finally {
+        t2s.opts = keep;
+      }
+    };
+    const render = async (job, fps, maxSeconds) => {
       const steps = job.signs ? t2s.planSigns(job.signs) : t2s.plan(job.text);
       await Promise.all(steps.filter((s) => s.kind === 'word').map((s) => lexicon.get(s.entry.id).catch(() => null)));
       // istirahət vəziyyətindən başla
@@ -121,8 +150,7 @@ try {
       while (frames.length < maxSeconds * fps) {
         await advance(vt.now + 1000 / fps);
         av.update(1 / fps);
-        av.renderer.render(av.scene, av.camera);
-        frames.push(av.renderer.domElement.toDataURL('image/jpeg', 0.88).slice('data:image/jpeg;base64,'.length));
+        frames.push(shoot(job.view));
         if (!t2s.playing && --tail <= 0) break;
       }
       t2s.stop();
@@ -135,7 +163,8 @@ try {
     const t0 = Date.now();
     const { frames, glosses } = await page.evaluate((job, fps) => window.__render(job, fps, 40), job, FPS);
     await encode(frames, `${outDir}/${job.id}.mp4`);
-    plans[job.id] = { glosses, seconds: +(frames.length / FPS).toFixed(2), text: job.text ?? null };
+    plans[job.id] = { glosses, seconds: +(frames.length / FPS).toFixed(2), text: job.text ?? null,
+      ...(job.opts && { opts: job.opts }), ...(job.view && { view: job.view }) };
     writeFileSync(plansPath, JSON.stringify(plans, null, 1));
     console.log(`${++k}/${jobs.length} ${job.id}: ${frames.length} kadr, ${((Date.now() - t0) / 1000).toFixed(1)} s · ${glosses}`);
   }

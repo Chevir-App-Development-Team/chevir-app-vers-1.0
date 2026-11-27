@@ -182,24 +182,43 @@ export async function setup({ avatar, t2s, lexicon }) {
 
   /**
    * @param {{mode?: string, pre?: number, tail?: number, maxSeconds?: number, signs?: object[] | null,
-   *          render?: number, opts?: object}} o render — hər N kadrdan bir avatarın şəkli (JPEG, kontakt vərəqi üçün);
-   *          opts — yalnız bu cümlə üçün TextToSign.opts
+   *          render?: number, opts?: object, view?: number[]}} o render — hər N kadrdan bir avatarın şəkli (JPEG, kontakt
+   *          vərəqi üçün); opts — yalnız bu cümlə üçün TextToSign.opts; view — şəkil üçün kamera [yaw, pitch] dərəcə ilə
+   *          avatarın ətrafında fırlanır (E43: önə gedən hərəkət öndən görünmür; landmark-lar dəyişmir)
    */
   async function run(text, { mode = 'avatar', pre = 0.5, tail = 0.6, maxSeconds = 60, signs = null, render = 0, opts = null,
-    phase = 0, dual = false } = {}) {
+    phase = 0, dual = false, view = null } = {}) {
     const keep = { ...t2s.opts };
     if (opts) Object.assign(t2s.opts, opts);
     // Hər cümlə saatın eyni fazasından başlayır (`phase` ms): oynadıcının 16 ms-lik gözləmələri ilə 60 Hz yeniləmələrin
     // nisbəti kadrları azca dəyişir; faza əvvəlki cümlədən asılı olsa nəticə əvvəlki cümlələrdən asılı olardı
     await advance(Math.ceil(vt.now / 1000) * 1000 + 1000 + phase);
     try {
-      return await play(text, { mode, pre, tail, maxSeconds, signs, render, dual });
+      return await play(text, { mode, pre, tail, maxSeconds, signs, render, dual, view });
     } finally {
       t2s.opts = keep;
     }
   }
 
-  async function play(text, { mode, pre, tail, maxSeconds, signs, render, dual }) {
+  /** Kamera hədəfin ətrafında: yaw — şaquli ox ətrafında (+ avatarın sol tərəfinə), pitch — yuxarıdan. */
+  function shoot(view) {
+    const cam = avatar.camera, target = avatar.camTarget;
+    const keep = view && target ? { p: cam.position.clone(), q: cam.quaternion.clone() } : null;
+    if (keep) {
+      const off = cam.position.clone().sub(target);
+      off.applyAxisAngle(new THREE.Vector3(0, 1, 0), view[0] * Math.PI / 180);
+      const right = new THREE.Vector3(0, 1, 0).cross(off).normalize();
+      off.applyAxisAngle(right, -(view[1] ?? 0) * Math.PI / 180);
+      cam.position.copy(target).add(off);
+      cam.lookAt(target);
+    }
+    avatar.renderer.render(avatar.scene, cam);
+    const url = avatar.renderer.domElement.toDataURL('image/jpeg', 0.85);
+    if (keep) { cam.position.copy(keep.p); cam.quaternion.copy(keep.q); }
+    return url;
+  }
+
+  async function play(text, { mode, pre, tail, maxSeconds, signs, render, dual, view }) {
     const steps = signs ? t2s.planSigns(signs) : t2s.plan(text);
     const words = new Map();
     await Promise.all(steps.filter((s) => s.kind === 'word').map(async (s) => {
@@ -231,8 +250,7 @@ export async function setup({ avatar, t2s, lexicon }) {
       frames.push(fr);
       if (dual) srcFrames.push(source.cur ? sourceFrame(avatar, cam, source.cur.word.frames[source.cur.f]) : fr);
       if (render && (frames.length - 1) % render === 0) {
-        avatar.renderer.render(avatar.scene, avatar.camera);
-        shots.push({ t: frames.length - 1, url: avatar.renderer.domElement.toDataURL('image/jpeg', 0.85) });
+        shots.push({ t: frames.length - 1, url: shoot(view) });
       }
       if (mode !== 'avatar') return;
       const L = avatar.last?.left ? avatarHand(avatar, model, 'left') : null;

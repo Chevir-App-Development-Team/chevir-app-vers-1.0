@@ -4445,3 +4445,130 @@ lexicon now has their sign (7, 9, 50, 60, 70, 80, 90, 100, 1000, xəstə, düş�
 **What fixes the moving letters:** real videos. 5–10 people, each letter 3–5 times (about 10 minutes a person), then
 retrain notebook 07 with the recordings and install with `ml/install_letters.py` as in E30; JestDili.az's alphabet
 photos stay the new-person check for static letters.
+
+## E43 — Signing in space: a directional-verb prototype (N10; no training)
+
+**Question.** The avatar plays each word from its clip, so VERMƏK, KÖMƏK ETMƏK and ZƏNG ETMƏK always move the same way,
+whoever gives what to whom. In AzSL, as in Russian Sign Language, these verbs move between the people involved: "mənə
+verin" ends at the signer, "sənə verirəm" moves toward the viewer, "ona verirəm" toward a third person's place beside the
+signer; a plural object repeats the movement at several places. Can text to sign find the subject and the object in the
+text and bend the verb's path between their places, as a research prototype behind a switch, with nothing changing while
+the switch is off? Nobody has confirmed the AzSL forms: the prototype stays off until native users rate it (the roadmap's
+target for N10), and its examples go into the review package.
+
+**Switch.** `TextToSign.opts.space` (default `false`); in the app `/tercume/?space=1`. With it off, `plan()` returns the
+same steps and every word is the lexicon's own object, so the avatar's solve is untouched (`tools/verify_space.mjs`
+checks both; V3 below).
+
+**Persons from the text** (`src/tercume/space.js`, from morph/inflect/words.js data; no lexicon change). Directional
+signs by lexicon spelling: vermək, verin (root ver), kömək, zəng, zəng etmək (auxiliary et). In the verb's clause (split
+at punctuation and və, amma, ki, …):
+- subject: the person ending of the verb, or of the auxiliary after kömək / zəng (edirəm, edin, edə bilərəm → bil-),
+  matched against inflect.js's paradigm: 1st person (sg or pl) → the signer, 2nd person, the -sIz form and the
+  imperative → the viewer, 3rd → a third person; 3rd plural is taken as 3rd;
+- object: a dative in the same clause, before or after the verb: mənə, sənə, ona, bizə, sizə (polite singular, not a
+  plural), onlara; a person noun from words.js `PERSON` in the dative (anama, dostlarıma; "müəllimə" is also the
+  nominative "female teacher", so it is not taken); a spelled capitalised name ending in -ya / -yə (Leylaya, Əliyə). A
+  consonant-final name's dative (Elnura) looks like a vowel-final name (Leyla), so it is not taken.
+- places (yaw in degrees, + = the signing hand's side): signer `null`, viewer 0, third person +45; when the subject is a
+  third person too, the object goes to −45 (o ona verdi). A plural object (onlara, dostlarıma) repeats the verb step 3
+  times at 20°, 45°, 70°; only the last keeps the sentence-final hold. No object found (kömək edirəm) or subject = object
+  (mənə verdim): the lexicon form.
+
+**Path in the avatar** (`vrm.js #spaceSolve`). A spatial step plays a copy of the word (same frames, `base`, `space`,
+cached per word and places). Its solve starts from the word's own solve: progress s along the signing hand's palm path
+(path length; steps under 4 mm are MediaPipe jitter), and for every frame both hands are kept relative to the point s
+on the sign's own straight start→end line (the sign's local shape and the two hands' relation stay), while that point
+moves to the point s on the line between the places. Places lie at the sign's own height, around a centre 5 cm to the
+signing side of the chest's middle on the chest surface: the signer 8 cm in front, others at 0.55 × arm length (30 cm
+for this avatar). The hands and the relative offsets turn by the yaw of the places' axis (from the signer toward the
+other person when the signer is one of them, otherwise toward the goal), at most 50°. The arms are re-solved with the
+word IK (body avoidance; the signer's elbow moved by half the path's shift; E28's elbow limit); if the wrist cannot take
+the turn it is halved, then dropped. Then #wordSolve's last passes: body, spikes, two-hand gap. E28's elbow fix and
+E37's orientation are untouched (they shape the base solve).
+
+Measured (`D:/chevir/scripts/e43/measure_space.mjs`; signing hand's palm at the verb's first and last frame, x across
+(− = avatar's right) and z in front of the chest surface, cm; max distance palm – target, mm; wrist limit `hard`; E28
+elbow-up frames):
+
+| sentence | sign, persons | lexicon form: start → end | spatial: start → end | palm error, mm (lexicon / spatial) | hard | elbow up |
+|---|---|---|---|---|---|---|
+| Sənə verirəm. | VERMƏK 1→2 | -8, 17 → -7, 16 | -7, 8 → -5, 30 | 10 / 16 | 0.000 / 0.001 | 0 / 0 |
+| Mənə verin. | VERİN 2→1 | -6, 16 → 1, 14 | -5, 30 → -5, 9 | 12 / 11 | 0.034 / 0.011 | 0 / 0 |
+| Ona verirəm. | VERMƏK 1→3 | -8, 17 → -7, 16 | -8, 12 → -26, 22 | 10 / 51 | 0.000 / 0.003 | 0 / 0 |
+| O mənə verdi. | VERMƏK 3→1 | -8, 17 → -7, 16 | -26, 21 → -10, 12 | 10 / 65 | 0.000 / 0.001 | 0 / 0 |
+| O ona verdi. | VERMƏK 3→3 | -8, 17 → -7, 16 | -27, 22 → 16, 22 | 10 / 31 | 0.000 / 0.007 | 0 / 0 |
+| Sən ona zəng etdin? | ZƏNG ETMƏK 2→3 | -15, 6 → -13, 10 | -9, 32 → -27, 21 | 65 / 57 | 0.032 / 0.009 | 0 / 0 |
+| Mən sənə kömək edirəm. | KÖMƏK 1→2 | -14, 22 → -3, 19 | -6, 12 → -5, 30 | 62 / 63 | 0.028 / 0.029 | 0 / 0 |
+| Mənə kömək edin. | KÖMƏK 2→1 | -14, 22 → -3, 19 | -4, 30 → -7, 8 | 62 / 30 | 0.028 / 0.025 | 0 / 0 |
+| Onlara kömək edirik. | KÖMƏK 1→3+ ×3 | -14, 22 → -3, 19 | -5, 12 → -15, 28; -26, 22; -33, 11 | 62 / 52/80/80 | 0.028 / 0.026 | 0 / 0 |
+| Dostlarıma kitab verdim. | VERMƏK 1→3+ ×3 | -8, 17 → -7, 16 | -5, 12 → -15, 28; -26, 22; -33, 11 | 10 / 38/51/51 | 0.000 / 0.003 | 0 / 0 |
+| Sənə zəng edəcəm. | ZƏNG ETMƏK 1→2 | -15, 6 → -13, 10 | -7, 10 → -5, 30 | 65 / 49 | 0.032 / 0.008 | 0 / 0 |
+| Anama zəng etdim. | ZƏNG ETMƏK 1→3 | -15, 6 → -13, 10 | -5, 9 → -27, 21 | 65 / 16 | 0.032 / 0.026 | 0 / 0 |
+| Mənə zəng edin. | ZƏNG 2→1 | 0, 13 → -7, 18 | -5, 30 → -5, 8 | 40 / 40 | 0.007 / 0.006 | 0 / 0 |
+
+All paths go where the persons are: 1→2 ends 30 cm out, 2→1 starts there and ends 8-9 cm from the chest, third persons
+end 26-27 cm to the signing side, o ona verdi crosses to the other side, the plural fans out (ends at x −15, −26, −33).
+No frame lifts the elbow, the wrist stays inside its limits; third-person VERMƏK is reached less exactly (51-65 mm,
+the IK keeps the turned wrist comfortable by shifting the palm in) than the lexicon form (10 mm).
+
+Contact sheets (`tools/avatar_sheet.mjs --text`, D:/chevir/eval/e43/sheet_*.jpg): from the front, 1→2 and 2→1 look
+almost like the lexicon form (the movement is in depth); `view: [yaw, pitch]` per variant (new, also in
+`tools/backtranslate.js` run()) turns the sheet's camera around the avatar: from above the hand goes out to the third
+person's place (sheet_ona_top, sheet_ona_right: from the signing hand's side, raised, the view the review uses), from
+the side KÖMƏK 2→1 starts forward and ends at the chest (sheet_komek_side). Positive yaw turns the camera to the
+avatar's left; the signing hand is on the right.
+
+**V3** (`tools/backtranslate.mjs --phases 3`). Session 14 was rebuilding the lexicon at the time (3,173 → 3,552 signs,
+uncommitted), and E38 installed new sentence models after E41, so E41's 0.624 is not a baseline. All three runs used a
+scratch worktree at HEAD a3ae7b4 (committed lexicon, own `npm ci`, no junction) back to back: HEAD's code, this code
+with the switch off, this code with it on.
+
+| V3, 199 sentences, 3 phases | sign F1 | AzSLD test | set C | WER | Δ F1 [95 % CI] | sentences changed |
+|---|---|---|---|---|---|---|
+| HEAD a3ae7b4 code | 0.595 | 0.722 | 0.549 | 64.8 % | | |
+| E43 code, switch off | 0.595 | 0.722 | 0.549 | 64.8 % | 0.000 [0.000, 0.000] vs HEAD | 0 |
+| E43 code, switch on | 0.594 | 0.722 | 0.546 | 64.8 % | −0.002 [−0.006, 0.000] vs off | 2 (1 fewer errors, 1 more) |
+
+With the switch off V3 is identical sentence by sentence (the off path is the old code path). Hand checks (overlap,
+in body, E28 elbow raised, palm step) are the same in all three.
+
+4 of the 199 sentences get a direction, all "to me" (2→1): azsld-382 "Mənə … məlumat verin", c006 "… mənə kömək edə
+bilərsiniz?", c026 "Mənə … kömək edin.", c085 "Qəbzi mənə verin." On these 4 (3 phases pooled) F1 is 0.681 → 0.622
+(found 48 → 42 of 66, detections 75 → 69): VERİN is found in neither form (azsld-382, c085 unchanged); KÖMƏK 2→1 is
+found in its lexicon form in c026 and read as SUMQAYIT when it moves toward the signer; in c006 KÖMƏK is found in
+neither form and the spatial one has fewer insertions. V3 cannot judge the direction itself: its camera is frontal and
+the sentence model learned only the lexicon forms, so a correct directional form can read worse. That is for the native
+review.
+
+**Review** (`tools/build_native_review.py`, section n10 "Fellər məkanda: kimdən kimə"): 12 sentences (VERMƏK 1→2, 2→1,
+1→3, 3→1, 3→3, plural; KÖMƏK ETMƏK 1→2, 2→1, plural; ZƏNG ETMƏK 1→2, 1→3, 2→1), each as two forms A / B (lexicon /
+spatial, the order alternating) and each form from the front and from the signing hand's side (yaw −40°, pitch 25°;
+`render_avatar_clips.mjs` jobs now take `opts` and `view`, and it now starts Vite with hmr off). Answers: A / B right (stored as yes = spatial, no = lexicon), both,
+neither (how), don't know; `tools/apply_native_review.py` journals n10 (code `both` added), turning the switch on stays
+a decision by hand. Built in the scratch worktree (HEAD's committed lexicon, this code; AzSLD and JestDili.az clips
+from the main folder): D:/chevir/native_review, release 2026-11-27 a3ae7b4, 563 items, 68 MB, zip next to it (the
+2026-11-18 zip and data.js kept beside it). The other sections' videos were kept (only n8-10, whose text changed, was
+re-rendered), so they show the avatar of 2026-11-18. The builder re-renders a clip when its text, options or view
+change, not when the lexicon does: after session 14's lexicon lands, delete clips/avatar/n10-* before the next build.
+
+**Checks.** `tools/verify_space.mjs` (new; toy lexicon): persons and places for 17 sentences, the plural, the switch
+off (no step changes) and the played word (the spatial copy only for the verb). All 15 `verify_*`, `node
+tools/ci_gates.mjs` and `--tagger D:/chevir/e33/r2` pass at the commit. Midway, with session 14's lexicon rebuild
+half done (uncommitted), two t2s gates failed (AzSLD test same-gloss F1 0.882, native 0.846); with this code and HEAD's
+lexicon they passed (0.890 / 0.853), so that was the lexicon (session 14 was told). The app: `/tercume/?space=1` plays
+"Ona verirəm." with the spatial VERMƏK, no console or server errors; without the parameter the switch is off.
+
+**Not done, limits.**
+- Bare imperatives of short stems are still fingerspelled: "Mənə ver", "Mənə kömək et" (morph.js does not take a
+  2-3 letter bare stem as a verb: at, it, et "meat"); the examples use verin / edin. A separate fix.
+- Only these three verbs; göndərmək, göstərmək, demək, soruşmaq, cavab vermək, öyrətmək, yardım etmək may be directional
+  too (worth asking at the review; not in n10 yet). The places (±45°, 30 cm, 8 cm), the 3 repetitions and the hand turn are guesses.
+- Plural subjects (onlar mənə verdi) take a single third-person place; a plural object is 3 separate steps (V3 counts
+  each as an intended sign).
+- The cyber skeleton still shows the lexicon form; the transition gap is timed from the clip's own positions.
+
+Files: src/tercume/space.js (new), t2s.js (switch, #stepWord), vrm.js (#spaceSolve, SPACE), app.js (?space=1),
+tools/verify_space.mjs (new), tools/backtranslate.js and avatar_sheet.mjs (view), tools/render_avatar_clips.mjs
+(opts, view, hmr off), tools/build_native_review.py, tools/native_review/review.js and sections.json,
+tools/apply_native_review.py. Local: D:/chevir/scripts/e43, D:/chevir/eval/e43 (sheets, measure.json, V3 reports).

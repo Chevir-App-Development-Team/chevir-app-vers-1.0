@@ -28,6 +28,10 @@ const PAUSE_TO_REST = 0.9;   // s — yeni poza gəlməsə qol aşağı enir
 const BODY = ['spine', 'chest', 'upperChest', 'neck', 'head'];
 const UP = new THREE.Vector3(0, 1, 0), DOWN = new THREE.Vector3(0, -1, 0);
 const DEG = Math.PI / 180;
+// İşarə məkanı (N10, E43; #spaceSolve): istiqamətli felin yerləri sinənin önündə, işarənin öz hündürlüyündə. Mərkəz
+// sinənin ortasından işarə edən əlin tərəfinə `side` (m), sinənin səthində; işarə edənin öz yeri ondan `near` (m) qabaqda,
+// başqa adamın yeri (bucaqla) qolun uzunluğunun `far` payı qədər uzaqda; əl yerlərin oxuna ən çoxu `turn` dönür
+const SPACE = { near: 0.08, far: 0.55, side: 0.05, turn: 50 * DEG };
 // Söz işarəsinin üzü (tools/build_avatar_words.py, kadrın `f` sahəsi): MediaPipe-in blendshape-ləri
 // VRM-in standart ifadələrinə. Hər blendshape lüğətdəki öz diapazonuna görə ölçülür: median
 // (iştirakçıların sakit üzü) → 0, 99-cu faiz → tam (MediaPipe-in dəyərləri sıxılmışdır: ağzın
@@ -705,6 +709,7 @@ export class VrmAvatar {
   #wordSolve(word) {
     let sol = this.#words.get(word);
     if (sol) return sol;
+    if (word.space && word.base) return this.#spaceSolve(word);
     sol = word.frames.map(() => ({ left: null, right: null }));
     const places = word.frames.map((fr) => (fr.b ? this.#signerToAvatar(fr.b, word.chest) : null));
     const scale = this.#wordScale(word);
@@ -824,6 +829,83 @@ export class VrmAvatar {
     // 5-ci kadrı +1.2 sm-dən −2.3 sm-ə). Nisbi həndəsə burada təkrar köçürülmür, yalnız ayrılır.
     this.#fixTwoHanded(word, sol, places, scale, { relative: false });
     this.#flatTwoHanded(word, sol, places, scale, avoid);
+    this.#words.set(word, sol);
+    return sol;
+  }
+
+  /**
+   * İstiqamətli fel (roadmap N10, E43; TextToSign opts.space, space.js): sözün öz həllinin (#wordSolve) yolu
+   * mübtədanın yerindən tamamlığın yerinə köçürülür. İşarə edən əlin ovucunun yolu boyunca irəliləyiş s (0 → 1,
+   * yolun uzunluğu ilə) ölçülür; hər kadrda əllər işarənin öz düz xəttinin s nöqtəsinə nisbətən saxlanır (işarənin öz
+   * forması, iki əlin bir-birinə nisbəti), o nöqtə isə yerlər arasındakı düz xəttin s nöqtəsinə köçür və nisbət
+   * də, əllər də yerlərin oxunun bucağı qədər (şaquli ox ətrafında, ən çoxu SPACE.turn) döndərilir. Qollar sözün öz
+   * IK-sı ilə yenidən həll olunur (bədəndən qaçma, iştirakçının dirsəyi yolun yarısı qədər köçür, E28-in dirsək həddi);
+   * bilək dönməyə çatmırsa dönmə yarıya, sonra sıfıra endirilir. Sonra #wordSolve-un son düzəlişləri: bədən, sıçrayış,
+   * iki əlin aralığı.
+   */
+  #spaceSolve(word) {
+    const base = this.#wordSolve(word.base);
+    const n = base.length;
+    const count = (side) => base.filter((fr) => fr[side]).length;
+    const dom = count('left') > count('right') ? 'left' : 'right';         // işarə edən əl: çox kadrda olan
+    const P = base.map((fr) => fr[dom]?.anchor ?? null);
+    const idx = P.map((p, f) => (p ? f : -1)).filter((f) => f >= 0);
+    if (idx.length < 2) { this.#words.set(word, base); return base; }
+    // İrəliləyiş: ovucun yolu (4 mm-dən kiçik addım MediaPipe-in titrəməsidir, saxlanmada sayılmır); yol çox
+    // qısadırsa vaxtla
+    const s = new Array(n).fill(0);
+    let acc = 0, prev = P[idx[0]];
+    for (let f = 0; f < n; f++) {
+      if (P[f]) { acc += Math.max(0, P[f].distanceTo(prev) - 0.004); prev = P[f]; }
+      s[f] = acc;
+    }
+    const span = Math.max(1, idx.at(-1) - idx[0]);
+    for (let f = 0; f < n; f++) {
+      s[f] = acc > 0.02 ? s[f] / acc : THREE.MathUtils.clamp((f - idx[0]) / span, 0, 1);
+    }
+    const A0 = P[idx[0]], A1 = P[idx.at(-1)];
+    // Yerlər (üfüqi müstəvidə; hündürlük işarənin özünündür)
+    const rig = this.rigs[dom], b = this.body;
+    const O = new THREE.Vector3(b.mid.x + rig.out * SPACE.side, 0, b.chestZ);
+    const reach = SPACE.far * (rig.L1 + rig.L2);
+    const locus = (yaw) => (yaw == null
+      ? O.clone().add(new THREE.Vector3(0, 0, SPACE.near))
+      : O.clone().add(new THREE.Vector3(rig.out * Math.sin(yaw * DEG), 0, Math.cos(yaw * DEG)).multiplyScalar(reach)));
+    const S = locus(word.space.from), G = locus(word.space.to);
+    // Əllər yerlərin oxuna dönür: işarə edən özü yerlərdən biridirsə ox ondan o biri adama baxır ("mənə verin"-də əl qarşıdakına
+    // baxır, "ona verirəm"-də yana), yoxsa hərəkətin istiqamətinə (sən ona: qarşıdan yana)
+    const axis = word.space.to == null ? S.clone().sub(G) : G.clone().sub(S);
+    const yaw = axis.lengthSq() > 1e-6 ? THREE.MathUtils.clamp(Math.atan2(axis.x, axis.z), -SPACE.turn, SPACE.turn) : 0;
+    const turns = [yaw, yaw / 2, 0].map((a) => new THREE.Quaternion().setFromAxisAngle(UP, a));
+    const avoid = this.#avoidBody();
+    const sol = base.map((fr) => ({ left: null, right: null, allow: fr.allow }));
+    for (let f = 0; f < n; f++) {
+      const c = A0.clone().lerp(A1, s[f]);
+      const c2 = new THREE.Vector3(S.x + s[f] * (G.x - S.x), c.y, S.z + s[f] * (G.z - S.z));
+      for (const side of SIDES) {
+        const e = base[f][side];
+        if (!e) continue;
+        const r = this.rigs[side];
+        const elbow = e.elbow ? e.elbow.clone().addScaledVector(c2.clone().sub(c), 0.5) : null;
+        let best = null;
+        for (const Q of turns) {
+          const anchor = this.#keepOut(c2.clone().add(e.anchor.clone().sub(c).applyQuaternion(Q)));
+          const R = Q.clone().multiply(e.target.R);
+          const arm = solveArm(r, R, anchor, null, { elbow, shiftCost: 300, avoid });
+          if (!arm) continue;
+          const cand = { ...e, target: { ...e.target, R }, anchor, goal: anchor.clone(), elbow, arm, cost: arm.info.cost,
+            flatR: e.flatR ? Q.clone().multiply(e.flatR) : null };
+          if (!best || arm.info.hard < best.arm.info.hard) best = cand;
+          if (arm.info.hard <= Math.max(0.03, e.arm.info.hard + 0.02)) { best = cand; break; }
+        }
+        sol[f][side] = best ?? e;
+      }
+    }
+    const places = word.frames.map((fr) => (fr.b ? this.#signerToAvatar(fr.b, word.chest) : null));
+    const scale = this.#wordScale(word);
+    this.#fixBody(word, sol);
+    this.#fixSpikes(word, sol, avoid);
+    this.#fixTwoHanded(word, sol, places, scale, { relative: false });
     this.#words.set(word, sol);
     return sol;
   }

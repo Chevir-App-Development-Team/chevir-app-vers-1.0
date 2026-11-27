@@ -9,6 +9,7 @@
  * bir kadr, dinamik hərflər kadr ardıcıllığıdır.
  */
 import { WordLexicon, azLower } from './words.js';
+import { spaceSteps } from './space.js';
 
 const DEFAULTS = {
   holdMs: 620,        // statik hərfin saxlanma müddəti
@@ -30,6 +31,9 @@ const DEFAULTS = {
   finalHoldMs: 370,    // cümlənin son işarəsi ortadakından ~11 kadr uzundur (sual və nəqli cümlədə eyni)
   jdSpeed: 1,          // JestDili.az klipləri (tək sözün videosu) cümlədə bu qədər sürətli (1.3: V3 dəyişmir, E34)
   transitions: true,   // A1: fasilədə ovuc düz xətt üzrə, ölçülmüş sürət profili ilə (avatarın setTransition-u)
+  // N10 (E43, tədqiqat prototipi): istiqamətli fel (VERMƏK, KÖMƏK ETMƏK, ZƏNG ETMƏK) mübtədanın yerindən tamamlığın
+  // yerinə hərəkət edir (space.js, avatarın vrm.js-i). Söndürülüb: işarə dili daşıyıcısı təsdiqləyənə qədər
+  space: false,
 };
 // İki işarə arasında ovucun yolu zamanla (AzSLD, 21 391 keçidin medianı; t = 0, 0.1, …, 1): əl yavaş ayrılır, tez çatır
 const PROFILE = [0, 0.04, 0.09, 0.16, 0.25, 0.35, 0.47, 0.60, 0.73, 0.87, 1];
@@ -67,6 +71,7 @@ const WH = new Set(['nə', 'niyə', 'nəyə', 'nədir', 'nəyi', 'nədən', 'har
 const NEGATIVE = new Set(['yox', 'deyil']);
 
 export class TextToSign {
+  #spaced = new WeakMap();             // söz → Map(yerlər → məkanlı nüsxə), #stepWord
   constructor({ poses, lexicon = new WordLexicon(null), targets = [], onLetter, onState } = {}) {
     this.poses = poses;                 // {letters: {hərf: {type, frames}}}
     this.lexicon = lexicon;
@@ -102,7 +107,22 @@ export class TextToSign {
         });
       }
     }
-    return grammar(text, steps);
+    const out = grammar(text, steps);
+    return this.opts.space ? spaceSteps(text, out) : out;
+  }
+
+  /**
+   * Addımın oynadılan sözü: istiqamətli fel (step.space, N10) sözün məkanlı nüsxəsidir — eyni kadrlar, `space` və
+   * `base` ilə (avatar onu ayrıca həll edir: vrm.js #spaceSolve). Nüsxə saxlanılır ki, avatarın həlli keşdən gəlsin.
+   */
+  #stepWord(step, words) {
+    const word = words.get(step.entry.id);
+    if (!word || !step.space) return word;
+    let m = this.#spaced.get(word);
+    if (!m) { m = new Map(); this.#spaced.set(word, m); }
+    const key = `${step.space.from}|${step.space.to}`;
+    if (!m.has(key)) m.set(key, { ...word, base: word, space: { from: step.space.from, to: step.space.to } });
+    return m.get(key);
   }
 
   /** Mətndə hansı simvolların pozası yoxdur. */
@@ -201,6 +221,10 @@ export class TextToSign {
     for (const word of words.values()) {
       if (word) for (const t of this.targets) t.prepareWord?.(word);
     }
+    for (const s of steps) {
+      const spaced = s.space && s.kind === 'word' ? this.#stepWord(s, words) : null;
+      if (spaced) for (const t of this.targets) t.prepareWord?.(spaced);
+    }
 
     const sp = () => Math.max(this.opts.speed, 0.1);
     const natural = this.opts.timing === 'natural';
@@ -219,7 +243,7 @@ export class TextToSign {
         moved = false;
         await this.#wait(this.opts.transitionMs / sp(), token);
       } else if (step.kind === 'word' && words.get(step.entry.id)) {
-        const word = words.get(step.entry.id);
+        const word = this.#stepWord(step, words);
         const lead = first ? this.opts.leadInMs : 0;
         first = false;
         moved = false;
@@ -233,7 +257,7 @@ export class TextToSign {
         // növbəti addım (boşluqlardan sonra) söz işarəsidirsə 'natural' vaxtda qol fasilədə ona keçir
         let j = i + 1;
         while (steps[j]?.kind === 'space') j++;
-        const next = steps[j]?.kind === 'word' ? words.get(steps[j].entry.id) : null;
+        const next = steps[j]?.kind === 'word' ? this.#stepWord(steps[j], words) : null;
         if (!natural) {
           await this.#wait((this.opts.wordHoldMs + this.opts.transitionMs) / sp(), token);
         } else {
