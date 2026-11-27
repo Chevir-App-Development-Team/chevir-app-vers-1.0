@@ -4605,7 +4605,7 @@ now copies every built sign; for one spelling the text still goes to variant 1's
 The flag was needed: the first install put the 362 into the JestDili.az inner lexicon, and its roots (etmək, bilmək,
 həkim) let the inner lexicon's own phrases match more verb forms. "təbrik edirəm" became JestDili.az's TƏBRİK ETMƏK
 instead of AzSLD's TƏBRİK EDİRƏM, "zəng edə bilər" lost AzSLD's ZƏNG EDƏ BİLMƏK (ZƏNG ETMƏK + BİLƏR), "qəbul edir"
-became QƏBUL ETMƏK; 4 AzSLD sentences, 4 JestDili.az sentences and 2 set C sentences changed. `WordLexicon` now leaves
+became QƏBUL ETMƏK; 4 AzSLD sentences, 4 JestDili.az sentences and 2 set C sentences changed, and the text → sign gates failed (same-gloss F1 0.882 / 0.846 against 0.888 / 0.851; seen by session 15 on that install). `WordLexicon` now leaves
 `lookup: false` entries out of the inner lexicon. Some of these matches were right ("diş həkiminə" → DİŞ HƏKİMİ, not DİŞ +
 HƏKİM): giving the inner lexicon the AzSLD roots would be a separate text → sign change, judged by the gates.
 
