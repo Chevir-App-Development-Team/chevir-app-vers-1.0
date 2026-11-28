@@ -494,19 +494,22 @@ body.tool input[type='checkbox'] {
   }
 }
 
-/* ── açıq temada kamera/avatar paneli (bax /tercume/-dəki eyni məntiq, tercume.css
-   #tab-s2t .stage .viewport:first-child) - boz inset vinyet əvəzinə /tercume/-dəki "Sistemi
-   sına" panelləri kimi açıq mavi gradient + yumşaq kölgə. Video/canvas elementlərinə
-   toxunulmur, yalnız valideyn .viewport-un boş/letterbox fonu dəyişir. */
+/* ── açıq temada kamera/avatar paneli - boz inset vinyet əvəzinə yumşaq kölgə. Letterbox
+   fonu doyğun mavi qradiyent (--t-panel-bg-top/bottom) əvəzinə saytın açıq-tema səth rəngi
+   (--cloud) - əks halda video öz ölçüsünə düşməyəndə ətrafda nəzərə çarpan mavi zolaq qalırdı.
+   Video/canvas elementlərinə (ölçü, object-fit) toxunulmur, yalnız valideyn .viewport-un
+   boş/letterbox fonu dəyişir. */
 html[data-theme='light'] body.tool .tool-stage .viewport,
 html[data-theme='light'] body.tool .danis-stage .viewport {
-  background: linear-gradient(180deg, var(--t-panel-bg-top), var(--t-panel-bg-bottom));
-  box-shadow: 0 12px 32px rgba(70, 110, 180, 0.16);
+  background: var(--cloud);
+  box-shadow: 0 12px 32px rgba(9, 22, 56, 0.12);
 }
 
-/* ── /danis/ açıq temada oxunaqlılıq ── */
+/* ── /danis/ açıq temada oxunaqlılıq: altyazı lenti kənardan-kənara qradiyent yox, kartın
+   üzərində üzən şüşə lent (strukturu danis.css-dədir, burada yalnız rəng) ── */
 html[data-theme='light'] body.tool .danis-caption {
-  background: linear-gradient(to top, rgba(255, 255, 255, 0.94) 60%, transparent);
+  background: rgba(255, 255, 255, 0.8);
+  border: 1px solid rgba(150, 180, 225, 0.4);
 }
 
 html[data-theme='light'] body.tool .danis-text {
@@ -521,6 +524,11 @@ html[data-theme='light'] body.tool .danis-status {
   background: rgba(255, 255, 255, 0.92);
   color: #091638;
   border: 1px solid rgba(150, 180, 225, 0.8);
+}
+
+html[data-theme='light'] body.tool .danis-closing {
+  height: 4px;
+  background: #0071ef;
 }
 
 body.tool .danis-tercume-link {

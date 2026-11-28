@@ -85,12 +85,16 @@
 
 .danis-caption {
   position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  left: 14px;
+  right: 14px;
+  bottom: 14px;
   z-index: 3;
-  padding: 18px 22px 16px;
-  background: linear-gradient(to top, rgba(6, 13, 36, 0.92) 55%, rgba(6, 13, 36, 0));
+  padding: 16px 20px;
+  border-radius: 18px;
+  overflow: hidden;
+  background: rgba(9, 22, 56, 0.62);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
 }
 
 /* cümlə bağlanmağa nə qədər qalıb (s2s onPause): son sözdən sonra dolur, dolanda cümlə söhbətə keçir */
