@@ -100,7 +100,7 @@ export const nextMarkup = `
 
 // Transition büdcəsindən bir az geniş təhlükəsizlik payı - will-change-i
 // animasiya bitəndən sonra təmizləmək üçün (bax flagAnimating aşağıda).
-// Ən uzun ssenar: açılış - 240ms grid-rows + 80ms gecikmə + 160ms mətn fade.
+// Ən uzun ssenar: açılış/bağlanış - 400ms grid-rows (bax content.css).
 const ANIMATION_BUDGET = 500
 
 // Qarşılaşdırılan iki vəziyyət: `pinnedIndex` (klik/Enter/Space ilə

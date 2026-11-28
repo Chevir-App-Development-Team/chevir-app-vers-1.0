@@ -806,12 +806,18 @@
   color: var(--ink-on-light);
 }
 
+/* align-items: start (center DEYİL) - .next__list-in hündürlüyü hover
+   açılıb-bağlananda dəyişir (yalnız bir bənd eyni anda açıqdır); center
+   olsaydı hər dəyişiklikdə .next__media bu yeni hündürlüyə görə yenidən
+   şaquli mərkəzləşərdi - sıçrayışın əsl səbəbi məhz bu idi, şəkil
+   siyahının hündürlüyü ilə bağlı sürüşürdü. start ilə media-nın mövqeyi
+   siyahının hündürlüyündən asılı olmur. */
 .next__grid {
   margin-top: 3rem;
   display: grid;
   grid-template-columns: 1fr;
   gap: 1.5rem;
-  align-items: center;
+  align-items: start;
 }
 
 /* Mobildə şəkil siyahıdan ƏVVƏL görünür (bax design-ref/mockups/01e) -
@@ -884,7 +890,7 @@
 .next__item-body {
   display: grid;
   grid-template-rows: 0fr;
-  transition: grid-template-rows 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: grid-template-rows 400ms cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 
 .next__item.is-active .next__item-body {
@@ -898,17 +904,19 @@
 }
 
 /* Mətn/düymə HÜNDÜRLÜKLƏ yox, yalnız opacity ilə fade olur (bax yuxarıdakı
-   şərh) - açılışda 80ms gecikmə (grid hələ genişlənərkən mətn görünməsin),
-   bağlanışda gecikmə yoxdur (kart yığılmağa başlayan kimi mətn dərhal
-   sönür). Hər iki keçid eyni brend easing-ini işlədir. */
+   şərh) - açılışda 140ms gecikmə (grid hələ genişlənərkən mətn görünməsin),
+   260ms fade (140+260=400, grid-rows-un 400ms-i ilə eyni anda bitir - mətn
+   gecikməsi açılışla ziddiyyət yaratmır). Bağlanışda gecikmə yoxdur (kart
+   yığılmağa başlayan kimi mətn dərhal sönür), 200ms fade. Hər iki keçid
+   eyni brend easing-ini işlədir. */
 .next__item-content {
   opacity: 0;
-  transition: opacity 120ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 200ms cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 
 .next__item.is-active .next__item-content {
   opacity: 1;
-  transition: opacity 160ms cubic-bezier(0.22, 1, 0.36, 1) 80ms;
+  transition: opacity 260ms cubic-bezier(0.22, 0.61, 0.36, 1) 140ms;
 }
 
 @media (prefers-reduced-motion: reduce) {
