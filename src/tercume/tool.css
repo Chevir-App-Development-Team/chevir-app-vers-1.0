@@ -304,6 +304,14 @@ body.tool.start-modal-open {
   padding-right: var(--start-modal-scrollbar-w, 0px);
 }
 
+/* .navbar position:fixed; right:0 olduğu üçün body-nin padding-right-ı ONA təsir etmir -
+   scrollbar yox olanda fixed elementin sağ kənarı pəncərənin yeni (scrollbar yerini də
+   tutan) kənarına uzanır, body-nin kiçilən məzmunu ilə uyğunsuzluq yaradır (sağ kənarda
+   zolaq, navbarın altında xətt sıçrayışı). Eyni kompensasiya .navbar-a da verilir. */
+body.tool.start-modal-open .navbar {
+  right: var(--start-modal-scrollbar-w, 0px);
+}
+
 body.tool .tool-modal__backdrop {
   position: absolute;
   inset: 0;
