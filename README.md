@@ -14,19 +14,19 @@ Azərbaycan jest dili ilə danışıq Azərbaycan dili arasında tərcümə: lay
 
 | Modul | Nə edir |
 |---|---|
-| **Jest → Mətn** | Veb-kamera → MediaPipe (əllər, poza, üz) → landmark modelləri (ONNX, brauzerdə): **hərflər** (32 hərf), **sözlər** (802 söz), **cümlə** (802 söz, fasiləsiz) → işarə dil modeli ilə dekodlama, cümlənin 3 variantı → `gloss2text`: söz formaları (öyrədilmiş model, üstündə qaydalar), cümlədə hərf-hərf yazılmış adlar → Azərbaycan dilində cümlə |
-| **Mətn → Jest** | Mətn → söz işarələri (3 173 söz: AzSLD 786, JestDili.az 2 387; söz formaları və doğma işarə dilinin qaydaları ilə) + qalanı hərf-hərf → real pozalar → VRM avatar (üzdə sual və inkar, işarələr arası hərəkət) **və** cyber skeleton (yan-yana) |
+| **Jest → Mətn** | Veb-kamera → MediaPipe (əllər, poza, üz) → landmark modelləri (ONNX, brauzerdə): **hərflər** (32 hərf), **sözlər** (802 söz), **cümlə** (802 söz, fasiləsiz) → işarə dil modeli ilə dekodlama, cümlənin 3 variantı; cümlədəki hər hərfi hərf modeli yenidən oxuyur (32 hərfin hamısı); üzdən bəli/xeyr sualı → `gloss2text`: söz formaları (öyrədilmiş model, üstündə qaydalar), cümlədə hərf-hərf yazılmış adlar, sualda "?" və "-mı" → Azərbaycan dilində cümlə |
+| **Mətn → Jest** | Mətn → söz işarələri (3 552 söz: AzSLD 786, JestDili.az 2 766; söz formaları və doğma işarə dilinin qaydaları ilə) + qalanı hərf-hərf → real pozalar → VRM avatar (üzdə sual və inkar, işarələr arası hərəkət; istiqamətli fellər sınaq kimi, standart olaraq söndürülüb) **və** cyber skeleton (yan-yana) |
 
 Tərcümə üçün server yoxdur: video cihazdan çıxmır, gecikmə minimaldır, sayt statik fayl
 kimi hər yerdə host oluna bilər (jest dili videosu istifadəçinin üzünü daşıyır — məxfilik
 təsadüfi seçim deyil).
 
-> **Hazırkı həcm (2026-11-20):** kamera barmaq əlifbasını, ayrı sözləri və fasiləsiz cümləni tanıyır (~800 söz).
-> AzSLD-nin görmədiyi iştirakçıların yeni cümlələrində bildiyi sözlər üzrə F1 0.82, yeni insanda (JestDili.az) 0.70;
-> mətnin söz xətası (WER) AzSLD-də 42.5 %, yeni insanda 57.5 %. Avatar 3 173 sözü bütöv işarə kimi (hər iki qolla),
-> qalanını hərf-hərf göstərir. Üz kanalı (sual, inkar) qurulub, amma açılmayıb. Doğma işarə dili daşıyıcılarının rəyi
-> hələ alınmayıb: rəqəmlər AzSLD və JestDili.az üzərindəki ölçmələrdir ([`ml/EXPERIMENTS.md`](ml/EXPERIMENTS.md),
-> plan: [`docs/ROADMAP.md`](docs/ROADMAP.md)).
+> **Hazırkı həcm (2026-11-28):** kamera barmaq əlifbasını, ayrı sözləri və fasiləsiz cümləni tanıyır (~800 söz).
+> AzSLD-nin görmədiyi iştirakçıların yeni cümlələrində bildiyi sözlər üzrə F1 0.82, yeni insanda (JestDili.az) 0.74;
+> mətnin söz xətası (WER) AzSLD-də 42.5 %, yeni insanda 54.8 %. Üz kanalı açıqdır: bəli/xeyr sualını üzdən tanıyıb
+> mətnə "?" və "-mı" qoyur (inkar üzdən hələ götürülmür). Avatar 3 552 sözü bütöv işarə kimi (hər iki qolla),
+> qalanını hərf-hərf göstərir. Doğma işarə dili daşıyıcılarının rəyi hələ alınmayıb: rəqəmlər AzSLD və JestDili.az
+> üzərindəki ölçmələrdir ([`ml/EXPERIMENTS.md`](ml/EXPERIMENTS.md), plan: [`docs/ROADMAP.md`](docs/ROADMAP.md)).
 
 ## İşə salmaq
 
@@ -57,12 +57,15 @@ Kamera yalnız HTTPS və ya `localhost` üzərində işləyir (brauzer qaydası)
 
 - **Canlı danış** (`/danis/`) — kamera açılır, işarə ilə danışın: göstərilən söz əvvəl boz, bir az sonra ağ yazılır,
   ~3 saniyəlik fasilə cümləni söhbət siyahısına keçirir. Cümlənin altında başqa variantlar var: toxunun və ya
-  "Düzəlt" ilə özünüz yazın (düzəlişlər yalnız bu cihazda saxlanılır, ixrac yalnız düymə ilə). Kamerasız sınaq:
-  `/danis/?video=<url>`. Telefonda kamera HTTPS istəyir: `npm run dev:https`.
+  "Düzəlt" ilə özünüz yazın (düzəlişlər yalnız bu cihazda saxlanılır, ixrac yalnız düymə ilə). Üz kanalı bəli/xeyr
+  sualını tanıyır (`?noface` söndürür). Kamerasız sınaq: `/danis/?video=<url>`. Telefonda kamera HTTPS istəyir:
+  `npm run dev:https`.
 - **Jest → Mətn** — "Nə tanınsın" seçimi: hərflər, ayrı sözlər və ya cümlə. Hərf rejimi kamerasız da sınana bilər:
   klaviaturadan hərf yazın (`s a l a m`), sağda beam və leksikon canlı işləyir. `Enter` sözü tamamlayır.
 - **Mətn → Jest** — mətn yazıb "Jest dilində göstər" düyməsinə basın (lüğətdəki sözlər bütöv
-  işarə, qalanı hərf-hərf), ya da Lüğət / Əlifba vərəqindən sözə və ya hərfə toxunun.
+  işarə, qalanı hərf-hərf), ya da Lüğət / Əlifba vərəqindən sözə və ya hərfə toxunun. `/tercume/?space=1`:
+  istiqamətli fellər (VERMƏK, KÖMƏK ETMƏK, ZƏNG ETMƏK) şəxslərin yerləri arasında hərəkət edir (sınaq, işarə dili
+  daşıyıcıları qiymətləndirənə qədər söndürülüb).
 - **Model** — memarlıq və real AzSLD üzərində ölçmələr.
 - **NSosyal demosu** (`/nsosyal/`) — postun altındakı "Jest dili" düyməsi avatarı açır;
   "Jest dili ilə paylaş" kamera və ya video ilə altyazı yaradır. Kamerasız sınaq: kamera
@@ -96,7 +99,9 @@ src/
     formtag.js           söz formalarının öyrədilmiş modeli (BiGRU, JS irəli keçidi; ml/formtag.py)
     inflect.js           kök + xüsusiyyətlər → söz forması
     spelled.js           cümlədə hərf-hərf yazılmış adlar
-    nonmanual.js         üz kanalı: sual və inkar (qurulub, açılmayıb)
+    nonmanual.js         üz kanalı: bəli/xeyr sualı (açıqdır), inkar üzdən götürülmür
+    letterfix.js         cümlədəki hərfləri hərf modeli ilə yenidən oxumaq (32 hərfin hamısı)
+    space.js             istiqamətli fellər: mətndən şəxslərin yerləri (sınaq, opts.space)
     correct.js           cümlənin variantları və düzəliş (yalnız bu cihazda)
     words.js             söz lüğəti: mətni söz / ifadə / hərflərə bölür, sözü lazım olanda yükləyir
     morph.js             söz formaları: şəkilçili sözü lüğətin sözünə gətirir (evdə → ev)
@@ -133,7 +138,7 @@ tools/
   build_pseudo_gloss.mjs korpusun cümlələri → mətn → işarə yolu ilə süni (mətn, işarələr) cütləri
   verify_*.mjs/py        reqressiya yoxlamaları (verify_features.mjs: features.js ↔ Python, ml/fixtures/;
                          verify_recognizer.mjs: brauzerdəki söz modeli ↔ PyTorch;
-                         verify_segment.mjs: söz rejiminin bölücüsü ↔ Python; cəmi 14 .mjs skripti)
+                         verify_segment.mjs: söz rejiminin bölücüsü ↔ Python; cəmi 15 .mjs skripti)
   ci_gates.mjs           ölçmə hədləri (ml/gates.json); hər PR-da skriptlərlə birlikdə işləyir (.github/workflows/verify.yml)
 ml/                      yeni model üçün Kaggle boru xətti: AzSLD → landmark-lar → signer-independent
                          split (bax ml/README.md)
@@ -143,6 +148,7 @@ model/
 docs/
   ROADMAP.md             planın hamısı və hər bəndin vəziyyəti; NLP_PLAN.md: dil hissəsi
   DATA.md                datasetlər, lisenziyaları və istifadəsi
+  papers/                üç məqalənin qaralaması; cədvəlləri və şəkilləri skriptlər nəticə fayllarından yaradır
   NSosyal_2026.docx      texniki hesabat
 ```
 
@@ -305,13 +311,14 @@ yana və ya arxaya bükülmə anatomik mümkün deyilsə, avatar onu təkrarlam�
 (tək hərflər barmaq əlifbasıdır, "o" isə əvəzlikdir). Mətn sözlərə bölünür və ən uzun uyğunluq
 axtarılır: "zəhmət olmasa", "bu gün" bütöv işarədir, lüğətdə olmayan söz hərf-hərf göstərilir.
 
-Üstəlik 2 387 söz JestDili.az lüğətindən (komandaya icazə ilə, `docs/DATA.md`; E24): hər söz bir videoda, bir
+Üstəlik 2 766 söz JestDili.az lüğətindən (komandaya icazə ilə, `docs/DATA.md`; E24, E42): hər söz bir videoda, bir
 nəfər, ayaq üstə; `tools/build_jestdili_words.py` eyni emalla işarəni qurur, `--install` onu buraya köçürür (id-lər
 `jd-`, indeksin `sources` bölməsində bu adamın üz diapazonu). Mətnin lüğət sözünə çatması 45.8 %-dən 59.4 %-ə qalxır
 (veb mətni). Əlavə lüğət ayrıca lüğətdir: söz əvvəl AzSLD lüğətində axtarılır (öz kökləri ilə, əvvəlki kimi), JestDili.az
 yalnız onun tapmadığı sözə və yalnız öz formaları ilə (qarşı ≠ QAR, atam → ATA, AT yox; həkim olmaq ≠ HƏLAK OLMAQ).
 AzSLD-nin təsadüfi təhlilini sözün öz işarəsi üstələyir (işıq → İŞIQ, İŞ yox), həqiqi forma isə qalır (ayı → AY). Eyni yazılışın iki mənası varsa (bel: alət / bədən), mətn ən keyfiyyətli işarəyə gedir, lüğət
-vərəqində isə hər ikisi məna qeydi ilə görünür.
+vərəqində isə hər ikisi məna qeydi ilə görünür. 362 söz AzSLD-də eyni yazılışı olan sözün ikinci işarəsidir: lüğət
+vərəqində görünür, mətn isə AzSLD işarəsinə gedir (`"lookup": false`, E42).
 
 **Lüğətin qurulması** (`tools/build_avatar_words.py`, dataset yerli `data/azsld/`-dədir). Hər işarə
 üçün 8-ə qədər fərqli iştirakçının nümunəsi emal olunur (MediaPipe Pose lite + Hands + Face, VIDEO
@@ -436,8 +443,9 @@ Söz və cümlə modelləri AzSLD-dən (CC BY 4.0) başqa Slovo-nun klipləri il
 `ml/slovo_azsld.csv`, 101 yeni işarə `ml/slovo_new.csv`; işarə dili daşıyıcısı təsdiqləyənə qədər rus işarə dilinin
 işarəsi kimi qeyd olunub): Slovo © Kapitanov və b., [lisenziya](https://github.com/hukenovs/slovo/blob/master/license/en_us.pdf)
 (CC BY-SA 4.0 əsasında, müəllif göstərilməklə; landmark-lar çıxarılıb, kliplər paylaşılmır).
-Cümlə modeli JestDili.az-ın 500 cümləsi ilə də öyrədilib, avatarın 2 387 işarəsi JestDili.az lüğətindəndir (komandaya
-verilən icazə ilə). Mətn korpusu: HPLT 2.0 (CC0).
+Cümlə modeli JestDili.az-ın 500 cümləsi ilə də öyrədilib, avatarın 2 766 işarəsi JestDili.az lüğətindəndir (komandaya
+verilən icazə ilə). Avatarda Slovo-dan alınmış işarə yoxdur: işarə dili daşıyıcısı baxana qədər saxlanılır (E42).
+Mətn korpusu: HPLT 2.0 (CC0).
 Saytın ilkin versiyası [Gulshan-hu/chevir-site](https://github.com/Gulshan-hu/chevir-site) repo-sundan köçürülüb.
 
 ## Lisenziya
