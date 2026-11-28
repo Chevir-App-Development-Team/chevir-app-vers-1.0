@@ -4646,7 +4646,9 @@ all 101 already have an AzSL avatar sign: there is nothing to add from them. Of 
 təmiz, səs, sıfır, iyirmi …). None can be checked against an AzSL clip, and in E28 only about half of the Slovo signs
 that could be checked against JestDili.az looked like the AzSL sign (the rest scored 0.09 top-1 on the AzSL person). On set
 C they would add 3 words (ürəyim, ürək, yavaş: 92.4 → 92.9 %). The files would be adapted Slovo material in the public
-repository (attribution, share-alike under CC BY-SA 4.0 for those files). Building them waits on the user's answer.
+repository (attribution, share-alike under CC BY-SA 4.0 for those files). **Decision (the user, 2026-11-28): held.** No
+Slovo-derived avatar sign is built or enters the repository until a native user reviews them; the 82 words and their
+Slovo glosses are in `D:/chevir/slovo/r4/ru_az.txt` (outside git).
 
 ## E45 — Text to sign: a bare imperative of a short verb is the verb's sign, not letters (no training)
 
