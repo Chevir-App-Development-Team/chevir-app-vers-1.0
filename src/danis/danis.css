@@ -179,6 +179,14 @@
   padding: 14px 28px;
 }
 
+/* .btn:active (tercume.css) öz transform:scale(.97)-ni yazır - bu, yuxarıdakı mərkəzləmə
+   translate-ni SİLİB ƏVƏZ edir (eyni xassə iki ayrı qaydada, additiv deyil), düymə basılanda
+   mərkəzdən kənara "sıçrayır" (translate-siz qalıb left/top-a görə düz yuxarı-sol künc
+   mövqeyinə keçir). Hər iki transform-u BİRLİKDƏ yazmaq lazımdır. */
+.danis-start:active:not(:disabled) {
+  transform: translate(-50%, -50%) scale(0.97);
+}
+
 .danis-start[hidden] {
   display: none;
 }
