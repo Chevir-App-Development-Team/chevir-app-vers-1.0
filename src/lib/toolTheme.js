@@ -32,6 +32,9 @@ function applyTheme(theme) {
     btn.setAttribute('aria-pressed', String(isLight))
     btn.setAttribute('aria-label', isLight ? 'Tünd rejimə keç' : 'Açıq rejimə keç')
   }
+  // /tercume/-dəki layout.js-in eyni siqnalı - VrmAvatar/CyberHand (vrm.js/skeleton.js)
+  // bu hadisəni dinləyib öz CanvasTexture fonunu təzələyir.
+  document.dispatchEvent(new CustomEvent('chevir:theme', { detail: { theme } }))
 }
 
 export function initToolTheme() {
