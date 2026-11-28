@@ -250,6 +250,24 @@ body.tool {
   color: #ffb36b;
 }
 
+/* /qeyd/-in "Yazı" kartında ikiqat margin: .row-un öz margin-bottom-u (tercume.css) +
+   .hint/.take-info-un öz margin-top/bottom-u yığılıb 12px-dən çox boşluq yaradırdı. Yalnız
+   bu kart (#rec) - /rey/-in struktur fərqli olduğu üçün (.take-info yoxdur) toxunulmur,
+   orda bənzər (daha yüngül, .row+.hint 10px) fərq hesabatda qeyd olunur. */
+body.tool #rec #prompt-how + .row {
+  margin-top: 12px;
+}
+
+body.tool #rec .row:has(#btn-rec) + #take-info,
+body.tool #rec #take-info + .row:has(#btn-del),
+body.tool #rec .row:has(#btn-del) + .row {
+  margin-top: 12px;
+}
+
+body.tool #rec .field.inline + .tool-items {
+  margin-top: 12px;
+}
+
 .btn.is-rec {
   background: #d6334a;
   border-color: #d6334a;
