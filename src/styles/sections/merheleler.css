@@ -44,6 +44,29 @@
   padding-bottom: 72px;
 }
 
+/* .reveal (content.css) animasiya edərkən ÖZÜNDƏ transform daşıyır (hazır
+   olana qədər translateY) - bu, transform-lu elementin HƏR yerləşdiyi
+   ağacda yeni containing block yaradır və içindəki position:sticky-ni
+   (bax .merheleler-pin) sındırır. Yalnız bu bölmədə reveal-in sürüşmə
+   hissəsini söndürürük (opacity hələ də işləyir) ki, sticky etibarlı olsun -
+   digər səhifələrdəki ümumi .reveal buna görə dəyişmir. */
+.merheleler-rows > .reveal {
+  transform: none;
+}
+
+.merheleler-pin {
+  position: relative;
+}
+
+.merheleler-pin.is-pinned {
+  height: var(--pin-wrapper-height);
+}
+
+.merheleler-pin.is-pinned .merheleler-track {
+  position: sticky;
+  top: var(--pin-top);
+}
+
 .merheleler-track {
   position: relative;
 }
