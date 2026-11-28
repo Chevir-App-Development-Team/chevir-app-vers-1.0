@@ -87,7 +87,16 @@ async function boot() {
   $('#btn-consent').addEventListener('click', start)
   initStartModal({
     modal: $('#consent'), panel: $('#consent-panel'), closeBtn: $('#consent-close'),
-    onClose: () => { window.location.href = pageHref('icma') },
+    // × həmişə modalı yerində bağlayır, istifadəçi səhifədə qalır. İcmaya yönləndirmə
+    // yalnız istifadəçi birbaşa ?start= ilə gəlib (bax startModalLauncher.js) VƏ geri
+    // qayıdacaq (eyni-mənşəli) səhifə yoxdursa qalır - əks halda boş kart görünərdi.
+    onClose: () => {
+      const cameViaStart = new URLSearchParams(location.search).has('start')
+      let hasReturnPlace = false
+      try { hasReturnPlace = Boolean(document.referrer) && new URL(document.referrer).origin === location.origin } catch { /* referrer yoxdur */ }
+      if (cameViaStart && !hasReturnPlace) window.location.href = pageHref('icma')
+      else $('#consent').hidden = true
+    },
   })
 }
 

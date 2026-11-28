@@ -145,7 +145,20 @@ document.addEventListener('click', (e) => {
   const link = e.target.closest('a[href]')
   if (!link || link.target === '_blank') return
   const kind = matchToolKind(link.href)
-  if (!kind || matchToolKind(location.href) === kind) return
+  if (!kind) return
+  if (matchToolKind(location.href) === kind) {
+    // Artıq bu alət səhifəsindəyik. Sessiya aktivdirsə (yazılış/rəy başlayıb, bax
+    // qeyd/main.js `#rec`, rey/main.js `#review` - hər ikisi `.tool-main` sinfini
+    // paylaşır) adi keçid tam reload edib vəziyyəti sıfırlayırdı - bloklanır, istifadəçi
+    // olduğu yerdə qalır.
+    if (document.querySelector('.tool-main:not([hidden])')) {
+      e.preventDefault()
+      closeOpenNavMenus()
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' })
+    }
+    return
+  }
   e.preventDefault()
   closeOpenNavMenus()
   openStartModal(kind)

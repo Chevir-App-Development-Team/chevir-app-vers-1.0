@@ -83,18 +83,26 @@
   display: none;
 }
 
+/* 90px, 4 dayanacaqlı: alt zolağın öz rəngindən (--t-stage) opaq başlayır, yuxarıya yumşaq
+   sönür - kartın alt zolağının davamı kimi görünür, sərt kənar hiss olunmur. Açıq-tema
+   rəngi tool.css-dədir (eyni struktur, --t-panel-bg-bottom əsaslı). */
 .danis-caption {
   position: absolute;
   left: 0;
   right: 0;
   bottom: 0;
   z-index: 3;
+  height: 90px;
   padding: 18px 22px 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
   background: linear-gradient(
     to top,
-    rgba(6, 13, 36, 0.88) 0%,
-    rgba(6, 13, 36, 0.55) 45%,
-    rgba(6, 13, 36, 0) 100%
+    color-mix(in srgb, var(--t-stage) 100%, transparent) 0%,
+    color-mix(in srgb, var(--t-stage) 85%, transparent) 40%,
+    color-mix(in srgb, var(--t-stage) 45%, transparent) 70%,
+    color-mix(in srgb, var(--t-stage) 0%, transparent) 100%
   );
 }
 
@@ -104,8 +112,8 @@
   left: 0;
   right: 0;
   bottom: 0;
-  height: 3px;
-  background: var(--accent-b-on-dark, #6fb1ff);
+  height: 4px;
+  background: var(--t-accent);
   opacity: 0.8;
   transform: scaleX(0);
   transform-origin: left center;
@@ -117,13 +125,14 @@
   font-size: clamp(22px, 2.4vw, 34px);
   font-weight: 600;
   line-height: 1.25;
-  color: #fff;
+  color: var(--t-text);
   min-height: 1.25em;
 }
 
 .danis-text .muted {
   font-size: 0.6em;
   font-weight: 400;
+  color: var(--tool-modal-text-2);
 }
 
 .danis-cursor {

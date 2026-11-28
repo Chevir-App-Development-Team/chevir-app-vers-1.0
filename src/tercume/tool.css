@@ -186,7 +186,8 @@ body.tool {
   display: flex;
   gap: 8px;
   align-items: center;
-  margin-top: 10px;
+  margin-top: 12px;
+  min-height: 44px;
   font-size: 13px;
 }
 
@@ -314,9 +315,10 @@ body.tool .tool-modal__panel {
   border: 1px solid var(--tool-modal-line);
   border-radius: 28px;
   box-shadow: var(--tool-modal-shadow);
-  padding: 32px;
+  padding: 40px;
   max-height: calc(100vh - 48px);
   overflow-y: auto;
+  line-height: 1.5;
   opacity: 0;
   transform: scale(0.96);
   transform-origin: center;
@@ -385,8 +387,11 @@ body.tool .tool-modal__close {
   appearance: none;
   background: none;
   border: 0;
-  padding: 4px;
-  margin: -4px;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  margin: -12px;
   line-height: 0;
   color: var(--tool-modal-muted);
   cursor: pointer;
@@ -408,7 +413,7 @@ body.tool .tool-modal__close:focus-visible {
 }
 
 body.tool .tool-modal__body {
-  padding-top: 24px;
+  padding-top: 20px;
   color: var(--tool-modal-text-2);
 }
 
@@ -423,13 +428,36 @@ body.tool .tool-modal__col--divider {
   padding-left: 32px;
 }
 
+/* sütunda ilk sahə əvvəlki bacı-qardaş olmadığı üçün standart sahə-sahə məsafəsini (aşağıda,
+   .tool-modal .field) almır - rey-dəki tək sütunda isə sahə məzmun mətnindən sonra gəlir,
+   orda 20px lazımdır (aşağıdakı p + .field qaydası). */
+body.tool .tool-modal__col--divider > .field:first-child {
+  margin-top: 0;
+}
+
+body.tool .tool-modal__body > p + .field {
+  margin-top: 20px;
+}
+
+body.tool .tool-modal .field {
+  gap: 6px;
+  margin-top: 16px;
+}
+
 body.tool .tool-modal__row-2 {
   display: flex;
   gap: 12px;
+  margin-top: 16px;
 }
 
+/* "ön kamera (noutbuk, selfi)" əl seçimindən (sağ/sol) uzun olduğu üçün daha enli sütun alır
+   ki, bir sətirdə sığsın. */
 body.tool .tool-modal__row-2 .field {
   flex: 1;
+}
+
+body.tool .tool-modal__row-2 .field:last-child {
+  flex: 1.4;
 }
 
 body.tool .tool-modal__full {
@@ -439,17 +467,31 @@ body.tool .tool-modal__full {
 body.tool .tool-modal .consent-text,
 body.tool .tool-modal p {
   color: var(--tool-modal-text-2);
-  margin: 0 0 10px;
+  margin: 0 0 12px;
 }
 
 body.tool .tool-modal .consent-text ul {
-  margin: 0 0 10px;
+  margin: 0 0 12px;
   padding-left: 20px;
 }
 
 body.tool .tool-modal .field span,
 body.tool .tool-modal .hint {
   color: var(--tool-modal-muted);
+}
+
+body.tool .tool-modal .hint {
+  margin-top: 8px;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+body.tool .tool-modal .row:last-child {
+  margin-top: 24px;
+}
+
+body.tool .tool-modal .btn-primary {
+  min-height: 48px;
 }
 
 body.tool .tool-modal input,
@@ -513,34 +555,30 @@ body.tool #avatar {
   box-shadow: none;
 }
 
-/* ── /danis/ açıq temada oxunaqlılıq: altyazı /tercume/-dəki video kartın mavi rəngində,
-   mətn tünd və oxunaqlı (struktur danis.css-dədir, burada yalnız rəng) ── */
+/* ── /danis/ açıq temada oxunaqlılıq: altyazı /tercume/-dəki video kartın mavi rəngində
+   (struktur danis.css-dədir, burada yalnız rəng). .danis-text/.danis-text .muted/.danis-
+   closing dəyişmir - artıq birbaşa --t-text/--tool-modal-text-2/--t-accent işlədir, hər
+   iki temada özü düzəlir. */
 html[data-theme='light'] body.tool .danis-caption {
   background: linear-gradient(
     to top,
-    rgba(201, 220, 245, 0.92) 0%,
-    rgba(180, 205, 239, 0.6) 45%,
-    rgba(180, 205, 239, 0) 100%
+    color-mix(in srgb, var(--t-panel-bg-bottom) 100%, transparent) 0%,
+    color-mix(in srgb, var(--t-panel-bg-bottom) 85%, transparent) 40%,
+    color-mix(in srgb, var(--t-panel-bg-bottom) 45%, transparent) 70%,
+    color-mix(in srgb, var(--t-panel-bg-bottom) 0%, transparent) 100%
   );
 }
 
-html[data-theme='light'] body.tool .danis-text {
-  color: #091638;
-}
-
-html[data-theme='light'] body.tool .danis-text .muted {
-  color: #5d6e90;
+/* ikinci kiçik sətir (işarə qlossu) - dəqiq #4a5b80 tokenləşdirilməyib, ən yaxın mövcud
+   mühüm mətn tokeni (--t-muted, #5d6e90) işlədilir. */
+html[data-theme='light'] body.tool .danis-signs .final {
+  color: var(--t-muted);
 }
 
 html[data-theme='light'] body.tool .danis-status {
   background: rgba(255, 255, 255, 0.92);
   color: #091638;
   border: 1px solid rgba(150, 180, 225, 0.8);
-}
-
-html[data-theme='light'] body.tool .danis-closing {
-  height: 4px;
-  background: #0071ef;
 }
 
 body.tool .danis-tercume-link {

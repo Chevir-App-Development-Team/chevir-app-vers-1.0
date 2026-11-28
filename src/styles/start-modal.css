@@ -57,7 +57,7 @@
   border: 1px solid var(--tool-modal-line);
   border-radius: 28px;
   box-shadow: var(--tool-modal-shadow);
-  padding: 32px;
+  padding: 40px;
   max-height: calc(100vh - 48px);
   overflow-y: auto;
   font: 400 1rem/1.5 var(--sans);
@@ -126,8 +126,11 @@
   appearance: none;
   background: none;
   border: 0;
-  padding: 4px;
-  margin: -4px;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  margin: -12px;
   line-height: 0;
   color: var(--tool-modal-muted);
   cursor: pointer;
@@ -149,7 +152,7 @@
 }
 
 .start-modal-root .tool-modal__body {
-  padding-top: 24px;
+  padding-top: 20px;
   color: var(--tool-modal-text-2);
 }
 
@@ -164,13 +167,31 @@
   padding-left: 32px;
 }
 
+/* sütunda ilk sahə əvvəlki bacı-qardaş olmadığı üçün standart sahə-sahə məsafəsini (aşağıda,
+   .field) almır - rey-dəki tək sütunda isə sahə məzmun mətnindən sonra gəlir, orda 20px
+   lazımdır (aşağıdakı p + .field qaydası). */
+.start-modal-root .tool-modal__col--divider > .field:first-child {
+  margin-top: 0;
+}
+
+.start-modal-root .tool-modal__body > p + .field {
+  margin-top: 20px;
+}
+
 .start-modal-root .tool-modal__row-2 {
   display: flex;
   gap: 12px;
+  margin-top: 16px;
 }
 
+/* "ön kamera (noutbuk, selfi)" əl seçimindən (sağ/sol) uzun olduğu üçün daha enli sütun alır
+   ki, bir sətirdə sığsın. */
 .start-modal-root .tool-modal__row-2 .field {
   flex: 1;
+}
+
+.start-modal-root .tool-modal__row-2 .field:last-child {
+  flex: 1.4;
 }
 
 .start-modal-root .tool-modal__full {
@@ -180,12 +201,12 @@
 .start-modal-root .consent-text,
 .start-modal-root .tool-modal p {
   color: var(--tool-modal-text-2);
-  margin: 0 0 10px;
+  margin: 0 0 12px;
   font-size: 13.5px;
 }
 
 .start-modal-root .consent-text ul {
-  margin: 0 0 10px;
+  margin: 0 0 12px;
   padding-left: 20px;
 }
 
@@ -196,15 +217,15 @@
 .start-modal-root .field {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 6px;
   font-size: 11.5px;
   color: var(--tool-modal-muted);
-  margin-top: 9px;
+  margin-top: 16px;
 }
 
 .start-modal-root .tool-modal__body .hint {
-  margin: 10px 0 0;
-  font-size: 11.5px;
+  margin: 8px 0 0;
+  font-size: 12.5px;
   color: var(--tool-modal-muted);
   line-height: 1.5;
 }
@@ -213,7 +234,8 @@
   display: flex;
   gap: 8px;
   align-items: center;
-  margin-top: 10px;
+  margin-top: 12px;
+  min-height: 44px;
   font-size: 13px;
   color: var(--tool-modal-text-2);
 }
@@ -245,6 +267,7 @@
 
 .start-modal-root .row:last-child {
   margin-bottom: 0;
+  margin-top: 24px;
 }
 
 .start-modal-root .btn {
@@ -255,6 +278,7 @@
   color: #fff;
   font: inherit;
   font-weight: 600;
+  min-height: 48px;
   padding: 9px 12px;
   border-radius: 999px;
   cursor: pointer;
