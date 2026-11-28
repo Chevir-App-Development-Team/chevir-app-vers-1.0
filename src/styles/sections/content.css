@@ -846,14 +846,22 @@
   gap: 0.4rem;
 }
 
+/* border-width/style sabit 1px solid qalır (yalnız border-color keçir) -
+   .is-active-in TƏK "border: 1px solid rgba(...0.1)" shorthand-i width/
+   style-i keçidsiz dərhal dəyişdirirdi, rəng isə əvvəlki (implicit
+   currentColor, tam opak) dəyərdən başlayaraq keçid aparırdı - bu, kartın
+   aktivləşən anında keçid bitənə qədər tünd (ölçülüb: ~0.5-0.9 alpha) 1px
+   çərçivə kimi görünürdü. Başlanğıc rəngi transparent olduğu üçün keçid
+   indi yalnız transparent → rgba(...0.1) arası (çox kiçik fərq, görünməz). */
 .next__item {
   border-radius: 18px;
+  border: 1px solid transparent;
   transition: background-color 0.22s ease, border-color 0.22s ease;
 }
 
 .next__item.is-active {
   background: #ffffff;
-  border: 1px solid rgba(9, 22, 56, 0.1);
+  border-color: rgba(9, 22, 56, 0.1);
 }
 
 /* appearance: none olmadan WebKit/native button chrome-u (fokus/basma
