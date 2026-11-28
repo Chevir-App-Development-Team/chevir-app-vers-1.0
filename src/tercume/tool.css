@@ -636,6 +636,14 @@ html[data-theme='light'] body.tool .danis-signs .final {
   color: var(--tool-modal-text-2);
 }
 
+/* "İşarə ilə danışın - mətn burada görünəcək" gözləyən mətni açıq temada
+   video üzərində solğun görünürdü (--tool-modal-text-2 kifayət etmirdi) -
+   yalnız açıq temada sabit #2f3f63. Tünd tema və real danışıq mətni
+   (.danis-text-in özü, --t-text) dəyişmir. */
+html[data-theme='light'] body.tool .danis-text .muted {
+  color: #2f3f63;
+}
+
 html[data-theme='light'] body.tool .danis-status {
   background: rgba(255, 255, 255, 0.92);
   color: #091638;

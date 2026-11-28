@@ -135,6 +135,13 @@
   color: var(--tool-modal-text-2);
 }
 
+/* "İşarə ilə danışın - mətn burada görünəcək" gözləyən mətni açıq temada
+   video üzərində solğun görünürdü - yalnız açıq temada sabit #2f3f63 (bax
+   eyni selektor tool.css-də). Tünd tema və real danışıq mətni dəyişmir. */
+html[data-theme='light'] body.tool .danis-text .muted {
+  color: #2f3f63;
+}
+
 .danis-cursor {
   display: inline-block;
   width: 0.5em;
