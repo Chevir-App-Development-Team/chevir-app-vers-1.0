@@ -8,7 +8,12 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import '../lib/gsapSetup.js'
 import { createLenis } from '../lib/lenis.js'
 import { navbarMarkup, initScrollShadow, initNavbarSectionMode } from '../sections/navbar.js'
-import { merhelelerHeadMarkup, merhelelerRowsMarkup, merhelelerCardsMarkup } from '../sections/merheleler.js'
+import {
+  merhelelerHeadMarkup,
+  merhelelerRowsMarkup,
+  merhelelerCardsMarkup,
+  initMerhelelerTrack,
+} from '../sections/merheleler.js'
 import { footerMarkup } from '../sections/contentSections.js'
 import { setupReveal } from '../lib/sectionEffects.js'
 
@@ -27,5 +32,6 @@ initScrollShadow(navbarEl)
 initNavbarSectionMode(navbarEl, { lightSelector: '.merheleler-head, .merheleler-rows, .merheleler-cards' })
 
 setupReveal()
+initMerhelelerTrack()
 
 window.addEventListener('load', () => ScrollTrigger.refresh())
