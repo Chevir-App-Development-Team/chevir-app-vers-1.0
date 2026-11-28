@@ -320,6 +320,9 @@ html[data-theme='light'] body.tercume .spelled i {
 }
 
 .tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   appearance: none;
   border: 0;
   border-bottom: 2px solid transparent;
@@ -331,6 +334,30 @@ html[data-theme='light'] body.tercume .spelled i {
   border-radius: 4px;
   cursor: pointer;
   transition: color 0.15s, var(--press-transition);
+}
+
+/* Tab etiketlərindəki "A → B" oxunun vizual əvəzi (mətn ox simvolu yerinə) -
+   əlçatan ad aria-label-də köhnə tam mətni saxlayır, bu element aria-hidden. */
+.tab .flow {
+  display: inline-flex;
+  align-items: center;
+}
+
+.tab .flow::before {
+  content: '';
+  width: 16px;
+  height: 1.5px;
+  background: currentColor;
+  opacity: 0.55;
+}
+
+.tab .flow::after {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.8;
 }
 
 .tab:hover {
@@ -751,6 +778,29 @@ body.tercume a.btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 8px;
+}
+
+/* "Canlı danış" düyməsindəki ox simvolunun vizual əvəzi - statik nöqtə,
+   animasiya yoxdur (bax CLAUDE.md tapşırığı). */
+.live {
+  position: relative;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--t-accent);
+}
+
+.live::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(77, 160, 255, 0.35);
+}
+
+html[data-theme='light'] .live::after {
+  border-color: rgba(0, 113, 239, 0.35);
 }
 
 .field {
