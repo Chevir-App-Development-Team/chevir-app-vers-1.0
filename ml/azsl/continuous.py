@@ -875,7 +875,7 @@ def fit(cfg, banks, vocab_list, anns, out_dir, log=print, unseen_keep=None, seqs
         log(f"weak: CTC loss × {cfg['weak']} on {len(weak)} recordings, batch {cfg['weak_batch']} per step")
     if seqs and cfg['corpus'] and cfg['splice']:
         log(f"corpus: {len(seqs):,} sign sequences, {cfg['corpus']:.0%} of the spliced sentences follow them")
-    opt = torch.optim.AdamW(model.parameters(), lr=cfg['lr'], weight_decay=cfg['weight_decay'])
+    opt = torch.optim.AdamW(TR.param_groups(model, cfg), lr=cfg['lr'], weight_decay=cfg['weight_decay'])
     steps, warm = cfg['epochs'] * len(dl), max(1, cfg['warmup'] * len(dl))
     sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: min(1.0, (s + 1) / warm) * 0.5 * (
         1 + math.cos(math.pi * min(1.0, max(0, s - warm) / max(1, steps - warm)))))

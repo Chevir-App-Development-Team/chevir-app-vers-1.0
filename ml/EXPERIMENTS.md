@@ -4769,3 +4769,172 @@ the app (dev server) "Gəlmə!" plays GƏLMƏK, YOX; "Mənə vermə." shows VERM
 stay positive.
 With `?space=1`, "Mənə vermə." is not directional (inflect.js's paradigm has no negative imperative, which space.js
 uses for the subject). Two older lexicon mappings show through: "qalma" → QALİB (+ YOX) and "doğma" (adjective) → DOĞMAQ.
+
+## E39 — Self-supervised pretraining of the landmark encoder on all our landmarks (R2)
+
+Roadmap R2: the encoder learns from every landmark sequence without labels, then the word and sentence models start
+from it. E27's supervised start (the word model's network trained on Slovo's 1,000 signs) was ahead early and level at
+the end; this is the unlabelled version, on more data, compared with session 10's recipes (E38, both installed) on the
+same protocols and seed. Logos (D1) was refused, so it is not in the corpus.
+
+### Setup
+
+Code (new, defaults of every earlier recipe unchanged): `ml/azsl/pretrain.py` (corpus, windows, the two tasks, the
+training loop) and `ml/pretrain_ssl.py` (`corpus` / `train`). The encoder is `train.Net` without its head (stem, 3 conv
++ 1 transformer block twice, final norm; 1.61 M parameters), on the models' own input (`NO_FACE`: hands, hand shape,
+hand velocity, flags, pose; 400 features). Its checkpoint (`best.pt`, `vocab` empty) loads through the existing
+`cfg['init']` of `train.fit` and `continuous.fit` (every layer of the same shape, 114 of 116 tensors; no head rows);
+notebook 06 finds it through `INIT_RUN` = the run folder's full path.
+
+**Corpus `fair`** (`pretrain_ssl.py corpus --set fair`, 52 s, memory-mapped float16, 2.3 GB): nothing any evaluation
+uses. AzSLD's train and val signers without the 49 held-out sentences' recordings: 7,737 frontal and 7,185 side-camera
+sentence recordings, 6,422 Words_200 clips; Slovo's 20,354 clips (194 people; 46 shorter than 8 frames dropped). 41,698
+sequences, 4.33 M frames (sentences 73 %, Slovo 23 %). No JestDili.az and no AzSLD test signer, so the new-person and
+unseen-sentence numbers stay clean. (Corpus `all` adds them, for a shipped model; not built, see the decision.)
+
+**Windows**: 24–128 frames of a sequence drawn with weight ∝ its length clipped to 32–256 frames, augmented exactly like
+the supervised windows (`features.augment`: crop jitter, speed 0.7–1.8, frame drop, mirror, rotation / scale / shear,
+hand dropout), face dropped. 2 % of the sequences (by an id hash) give a fixed loss curve.
+
+**P1, masked frames**: spans of 4–16 frames until 60 % of a window is covered enter the encoder as one learned vector
+after its input layer; a 2-layer head predicts their 400 features (standardized), a hand's columns only where that hand
+is detected, flags and pose always. The velocity of the first visible frame after a span (which would give the span's
+last position away) is zeroed in the input. 40 epochs × 48,000 windows of 128 (375 steps), AdamW 1e-3, cosine, dropout
+0.1, the last epoch kept: 42 minutes (38 s an epoch alone; other sessions' CPU jobs ran alongside for a while). Val
+masked loss (1.0 = predicting the mean) 0.600 after epoch 1, 0.458 after epoch 40.
+
+**P2, masked + contrastive**: P1 plus a second view of each window (shifted by up to a quarter of its length, augmented
+apart), the masked mean of the encoder output through a projector, NT-Xent (temperature 0.1) among the batch's 256
+views, weight 0.5. 63 minutes. Val masked loss 0.468; the contrastive task is easy (val retrieval of the other view 0.99
+after one epoch, 1.00 at the end).
+
+**A linear probe** (`D:/chevir/scripts/e39/probe.py`: the frozen encoder's mean-pooled output → logistic regression,
+AzSLD's Words_200 clips of train signers (6,009) → val signers (1,254), 200 words):
+
+| encoder | val top-1 | val macro-F1 |
+|---|---|---|
+| random initialization | 0.714 | 0.607 |
+| P1 after 3 epochs | 0.705 | 0.607 |
+| P1 (masked frames) | 0.726 | 0.647 |
+| P2 (masked + contrastive) | **0.762** | **0.684** |
+
+Both tasks learn something a linear classifier can use (P2 +0.08 macro-F1 over random), far below what the supervised
+model reaches on the same clips (val Words_200 macro-F1 ~0.85).
+
+### Fine-tuning (one change: the start; recipe, data, seed and epochs as E38)
+
+**Words, run 10a's protocol + entry** (E38's `e38_w1_entry`: train signers, Slovo map v2 and the 101 new classes, 858
+labels, `entry=0.5`, seed 1), plus `init=` the encoder:
+
+| | best epoch | AzSLD test words top-1 / macro-F1 | signs top-1 / macro-F1 | side macro-F1 | open acc | JestDili.az old words (340): whole clip top-1 / top-5 | span | app's window | new words (103), whole |
+|---|---|---|---|---|---|---|---|---|---|
+| E38 W1 (random start) | 55 | 0.843 / **0.867** | 0.848 / 0.816 | 0.748 | 0.846 | 0.438 / 0.629 | 0.435 / 0.624 | **0.462** / 0.606 | 0.592 / 0.854 |
+| from P1 (`e39_w1_p1`) | 60 | 0.847 / 0.841 | **0.852** / 0.816 | 0.754 | 0.849 | 0.441 / 0.609 | 0.426 / 0.612 | **0.462** / 0.606 | **0.650** / 0.845 |
+| from P2 (`e39_w2_p2`) | 59 | 0.853 / 0.856 | 0.851 / 0.816 | **0.757** | **0.849** | 0.441 / **0.650** | **0.450 / 0.641** | 0.447 / 0.612 | 0.592 / 0.845 |
+| from P2, pretrained layers at 0.3 × lr (`e39_w3_p2lr`) | 36 | **0.867** / 0.852 | 0.843 / 0.800 | 0.745 | 0.840 | 0.403 / 0.615 | 0.421 / 0.609 | 0.453 / **0.629** | 0.553 / **0.864** |
+
+JestDili.az against E38 W1, clip by clip (sign test; 95 % bootstrap interval of the difference): P1 whole top-1 18 / 19
+clips (p = 1.0), top-5 22 / 15 (p = 0.32), new words top-1 6 / 12 (p = 0.24, [−0.019, +0.136]); P2 whole top-1 19 / 20
+(p = 1.0), top-5 14 / 21 (p = 0.31, [−0.012, +0.056]), span top-1 18 / 23 (p = 0.53), new words 10 / 10. Nothing is
+outside chance. The val curves (`history.csv`) show E27's pattern again: from P1, val signs macro-F1 +0.02 to +0.05 and
+open accuracy +0.01 to +0.03 in epochs 2–13, the gap gone by epoch 20 (0.754 against 0.755), at epoch 60 0.831 against
+0.818. With the pretrained layers at 0.3 times the learning rate (new `train` / `continuous` cfg `body_lr`, default 1.0;
+the head at the full rate) the model learns faster (val signs macro-F1 0.757 at epoch 10 against 0.718), peaks at epoch 36
+level with E38 on val (open accuracy 0.851 against 0.853) and is behind on the test signs (macro-F1 0.800) and on the
+person (whole-clip top-1 −0.035, 24 / 12 clips, p = 0.065): the slower start keeps too much of the unlabelled encoder.
+Rare words do not gain either (`rare.py`, test signs by the word's train-sign count): 1–30 signs (527 words)
+macro-F1 0.837 / 0.838 / 0.836, 31–100 0.897 / 0.902 / 0.901, more than 100 0.841 / 0.836 / 0.837 (E38 / P1 / P2).
+
+**Sentences, E29's v5 protocol, E38's S2 recipe** (`e38_s2_speed`: train signers, held-out sentences out, Slovo, CTC on
+JestDili.az's other 254 sentences at 30 fps, speed 0.8–1.8 for the CTC recordings, epoch and decoding chosen on val
+unseen learnable), plus `INIT_RUN` = the encoder:
+
+| | best epoch | val unseen learnable | test F1 | test unseen | test unseen learnable | letters | side | decoding chosen on val | JestDili.az held out (246) F1 / WER |
+|---|---|---|---|---|---|---|---|---|---|
+| E38 S2 (random start) | 48 | 0.846 | **0.902** | **0.669** | **0.822** | **0.858** | 0.862 | smooth 5, min_p 0.4, min_len 4, gap 2 | **0.692** / 60.8 % |
+| from P1 (`e39_s1_p1`) | 48 | **0.847** | 0.898 | 0.648 | 0.802 | 0.847 | **0.863** | smooth 5, min_p 0.3, min_len 10, gap 4 | 0.579 / 71.7 % |
+| from P2 (`e39_s2_p2`) | 58 | 0.846 | **0.902** | 0.664 | 0.816 | 0.852 | 0.861 | smooth 3, min_p 0.4, min_len 8, gap 4 | 0.669 / 65.3 % |
+
+From P1 the person loses 0.113 (95 % interval [−0.141, −0.085], 48 sentences better, 139 worse): recall 0.493, 2.2 signs
+per sentence. That is the decoding: on val the top decodings lie within 0.003 F1 of each other, and this run's pick
+(minimum length 10 frames) drops the fast person's short signs, as in E38's S1. With S2's decoding (information only:
+chosen on the other run's val) the same model gives 0.706 / 58.2 % (P 0.724, R 0.688; [−0.007, +0.035], 83 / 71), with
+min_p 0.3, min_len 6, gap 4 0.684. The model's frames are not worse for the person; the val-chosen decoder is fragile.
+From P2 the same happens, smaller: its val pick (min_len 8) gives the person 0.669 ([−0.046, −0.001], 70 / 92).
+
+**The same three sentence models with one decoding** (an evaluation-only notebook 06 run, `ckpt=` each model,
+`fixed_decode` = E38 S2's choice, which the browser ships: smooth 5, min_p 0.4, min_len 4, gap 2). AzSLD's test as in
+the protocol, and AzSLD's test people scored as text like JestDili.az (`D:/chevir/scripts/e38/azsld_textscore.py` on
+each run's test detections, `tools/compare_jestdili.mjs` for the paired bootstrap against E38 S2):
+
+| one decoding (S2's) | test F1 | test unseen | unseen learnable | letters | side | AzSLD unseen as text (165) | AzSLD seen as text (1,319) | JestDili.az held out (246) |
+|---|---|---|---|---|---|---|---|---|
+| E38 S2 | **0.902** | **0.669** | **0.822** | **0.858** | **0.862** | 0.628 | 0.791 | 0.692 / 60.8 % |
+| from P1 | 0.896 | 0.643 | 0.789 | 0.843 | 0.859 | 0.612 [−0.036, +0.003] | 0.790 [−0.006, +0.002] | 0.706 / 58.2 % [−0.007, +0.035] |
+| from P2 | 0.901 | 0.665 | 0.813 | 0.848 | 0.860 | **0.633** [−0.017, +0.025] | **0.794** [−0.002, +0.006] | **0.723 / 56.9 %** [+0.010, +0.053], 88 / 61 |
+
+(E38 S2's own row reproduces its protocol numbers exactly.) With the decoding held fixed, P1's start is behind on AzSLD's
+unseen sentences (−0.026 by gloss) and P2's start is level on AzSLD (−0.004 by gloss, +0.005 as text, both inside
+chance) and better on the new person: +0.031, the only interval of the session that excludes zero. That is the shared
+rules' case for an install test, so the installed recipe was checked with half of JestDili.az held out.
+
+**The installed recipe's twin from P2** (`e39_sf_hold_p2`, `final_all_ctc_slovo_e39`: E38's `final_all_ctc_slovo_e38`,
+all AzSLD signers, Slovo, CTC on the other 254 JestDili.az sentences at 30 fps, speed 0.8–1.8, saved at epoch 59, the
+installed decoding; plus `INIT_RUN` = P2; 62 minutes). The 246 held-out sentences at 30 fps, against E38's twin:
+
+| JestDili.az held out (246) | precision | recall | F1 | sign → text WER | paired bootstrap of F1 |
+|---|---|---|---|---|---|
+| E38 twin, `decode()` | 0.715 | 0.746 | **0.730** | **54.2 %** | |
+| P2 twin, `decode()` | 0.693 | 0.736 | 0.714 | 56.7 % | [−0.034, +0.001], P(better) 0.03, 53 better / 66 worse |
+| E38 twin + sign LM (the browser) | 0.751 | 0.722 | **0.736** | **54.8 %** | |
+| P2 twin + sign LM | 0.746 | 0.710 | 0.728 | 57.0 % | [−0.025, +0.008], P(better) 0.15, 46 / 59 |
+
+AzSLD's test recordings (seen by both, a check only): F1 0.966 against 0.969, side 0.964 against 0.966. With all of
+AzSLD's signers and the person's other sentences in training, the pretrained start no longer helps the person: the v5
+gain does not carry over to the recipe that ships.
+
+### Decision
+
+**Nothing installed.** Against the targets: words macro-F1 on AzSLD's test −0.026 (P1), −0.011 (P2), −0.015 (P2 with the
+slower body), target +0.03; unseen-sentence F1 −0.021 (P1) and −0.005 (P2) under the protocol, −0.004 with one
+decoding, target +0.05; the person's drop is not smaller for words (old words top-1 0.438 → 0.441 / 0.441 / 0.403) and,
+for sentences, smaller only in the v5 model at a fixed decoding (+0.031), not in the installed recipe's twin (−0.016
+plain, −0.008 with the sign LM). The installed word model (`final_all_words_entry`) and sentence model
+(`final_all_ctc500_slovo_e38`) stay; no backup or `verify_*` run was needed. Corpus `all` (with JestDili.az and AzSLD's
+test signers) was not built: it could only be judged on the person it would contain, and the clean version already
+gave nothing to ship.
+
+What the runs say:
+- Unlabelled pretraining on 4.3 M frames (Slovo's 194 people included) teaches the encoder features a linear probe can
+  use (P2 +0.08 macro-F1 over random), and a pretrained start learns faster, but 71,000 labelled signs and 12,000
+  labelled sentence recordings reach the same place from a random start within 20 epochs. Like E27's supervised start,
+  initialization does not carry the extra people into the model; E27's Slovo clips as training data (mapped signs) did.
+  Rare words (1–30 training signs) gain nothing either.
+- The sentence numbers for the fast person move more with the decoding than with the start: the val grid is flat (its
+  top four within 0.003) and a pick of minimum length 8–10 frames instead of 4 costs the person 0.02–0.11. E38's lead (a
+  decoder whose minimum lengths follow the signer's speed, or decoding chosen with fast signing in val) is the bigger
+  lever than any encoder change here.
+- A side finding about E38's recipe: in `continuous.fit` the speed range `cfg['speed']` reaches only the CTC recordings
+  (`WeakDataset`); the AzSLD and spliced training windows (`SeqDataset`) keep the default 0.8–1.25. E38's "speed
+  0.8–1.8" runs (S2, S3, the installed model) widened the speed of the JestDili.az CTC sentences only. The installed
+  model is what was measured, so nothing changes, but a wider speed range for AzSLD's own windows was never tried.
+
+Not tried: JestDili.az in the pretraining corpus (it cannot be scored on the person afterwards), a low-label regime
+(pretraining usually helps most when labels are few: e.g. the word model on a tenth of the signs), longer pretraining
+or a bigger encoder (the browser's 1.7 M-parameter budget was kept), contrastive views from two different signers of
+the same sentence.
+
+Scripts and per-run outputs outside git: `D:/chevir/scripts/e39` (probe.py, rare.py, eval_w.sh, eval_s.sh, the queue
+scripts, patch_body_lr.py), `D:/chevir/eval/e39`, runs `D:/chevir/runs/e39_*` (their `_train_bank` copies deleted),
+corpus `D:/chevir/e39/corpus_fair`. Commands:
+
+    # corpus and pretraining (P2 adds contrast=0.5)
+    python ml/pretrain_ssl.py corpus --kaggle D:/chevir/kaggle --landmarks D:/chevir/landmarks --set fair --out D:/chevir/e39/corpus_fair
+    python ml/pretrain_ssl.py train --corpus D:/chevir/e39/corpus_fair --out D:/chevir/runs/e39_p1 --workers 6 --cfg "dict(epochs=40)"
+    # words: E38's W1 command with the encoder (W3 also body_lr=0.3)
+    python ml/run_local.py 04 ... --set "RUNS = {'w2_p2': dict(BASE, seed=1, side=True, face_drop=1.0, entry=0.5, init='D:/chevir/runs/e39_p2/best.pt')}"
+    # sentences: E38's S2 command plus the encoder (notebook 06 globs INIT_RUN/best.pt; a full path works)
+    python ml/run_local.py 06 ... --set "INIT_RUN = 'D:/chevir/runs/e39_p2'" \
+      --set "RUNS = {'s2_p2': dict(BASE, splice=0.5, weak=0.3, weak_batch=4, weak_every=4, select='f1_unseen_learnable', speed=(0.8, 1.8), init=True)}"
+    # one decoding for saved models: an input folder with junctions to the Kaggle inputs and the run folders, then
+    python ml/run_local.py 06 --input <that folder> ... --set "RUNS = {n + '_fix': dict(ckpt=n, fixed_decode=DEC) for n in (...)}"

@@ -56,6 +56,7 @@ DEFAULTS = dict(epochs=60, batch=64, lr=1e-3, weight_decay=0.05, warmup=3, label
                 save_epoch=None,        # keep this epoch's weights, no val choice (a final model on train + val signers)
                 side=True,              # train on the side-camera samples too, if they were loaded
                 init=None,              # checkpoint whose layers start this model (pretraining, R2); head rows of shared labels
+                body_lr=1.0,            # with init: every layer but the head learns at lr × body_lr (E39)
                 ema=0.0,                # decay of an exponential moving average of the weights, scored and saved
                                         # instead of the raw weights (0 = off; 0.999 ≈ the last 1,000 steps)
                 source_weight=None,     # {sample id prefix: factor}, e.g. {'slovo': 0.3}: another source's signs are
@@ -430,6 +431,16 @@ def init_body(model, ckpt_path, vocab_list, log=print):
     log(f'init from {ckpt_path}: {len(body)} of {len(own)} tensors, head rows for {len(shared)} of {len(vocab_list)} labels')
 
 
+def param_groups(model, cfg):
+    """The optimizer's parameter groups: with a pretrained start (init) and body_lr != 1, the head at lr and every
+    other layer at lr × body_lr (the schedule scales both)."""
+    if not cfg.get('init') or cfg.get('body_lr', 1.0) == 1.0:
+        return model.parameters()
+    head = [p for n, p in model.named_parameters() if n.startswith('head.')]
+    body = [p for n, p in model.named_parameters() if not n.startswith('head.')]
+    return [{'params': body, 'lr': cfg['lr'] * cfg['body_lr']}, {'params': head, 'lr': cfg['lr']}]
+
+
 def fit(cfg, signs, words, vocab_list, out_dir, log=print):
     """signs/words: dict split → Bank. Writes history.csv, best.pt, metrics.json, … to out_dir."""
     cfg = {**DEFAULTS, **cfg}
@@ -473,7 +484,7 @@ def fit(cfg, signs, words, vocab_list, out_dir, log=print):
     if cfg.get('init'):
         init_body(model, cfg['init'], vocab_list, log)
     n_params = sum(p.numel() for p in model.parameters())
-    opt = torch.optim.AdamW(model.parameters(), lr=cfg['lr'], weight_decay=cfg['weight_decay'])
+    opt = torch.optim.AdamW(param_groups(model, cfg), lr=cfg['lr'], weight_decay=cfg['weight_decay'])
     steps, warm = cfg['epochs'] * len(dl), max(1, cfg['warmup'] * len(dl))
     sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: min(1.0, (s + 1) / warm) * 0.5 * (
         1 + math.cos(math.pi * min(1.0, max(0, s - warm) / max(1, steps - warm)))))
