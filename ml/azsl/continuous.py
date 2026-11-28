@@ -52,6 +52,8 @@ DEFAULTS = dict(TR.DEFAULTS, epochs=80, batch=32, crop=(48, 160), repeats=2, edg
                                      # (fit's seqs: pseudo-glosses, E18) instead of random signs; roadmap R1)
                 ema=0.0,             # decay of an exponential moving average of the weights, scored and saved
                                      # instead of the raw weights (0 = off; 0.999 ≈ the last 1,000 steps)
+                seq_speed=None,      # AzSLD-in və calaq pəncərələrinin (SeqDataset) sürət aralığı; None = FT.SPEED
+                                     # (E46; cfg 'speed' yalnız CTC yazılarına, WeakDataset-ə çatır, E39)
                 stream=None)         # browser streaming (window, stride, lookahead); None = STREAM
 
 
@@ -857,7 +859,7 @@ def fit(cfg, banks, vocab_list, anns, out_dir, log=print, unseen_keep=None, seqs
     ds = SeqDataset(tr, train=True, groups=groups, face=face, crop=tuple(cfg['crop']), face_drop=cfg['face_drop'],
                     splice=cfg['splice'], splice_power=cfg['splice_power'], fps_aug=cfg['fps_aug'],
                     fps_min=cfg['fps_min'], spell=cfg['spell'], short=short_classes(vocab_list), seqs=seqs,
-                    corpus=cfg['corpus'])
+                    corpus=cfg['corpus'], speed=cfg['seq_speed'] or FT.SPEED)
     sampler = torch.utils.data.RandomSampler(ds, replacement=True, num_samples=len(ds) * cfg['repeats'])
     dl = torch.utils.data.DataLoader(ds, batch_size=cfg['batch'], sampler=sampler, num_workers=cfg['workers'],
                                      collate_fn=collate, drop_last=True, persistent_workers=cfg['workers'] > 0,

@@ -4938,3 +4938,153 @@ corpus `D:/chevir/e39/corpus_fair`. Commands:
       --set "RUNS = {'s2_p2': dict(BASE, splice=0.5, weak=0.3, weak_batch=4, weak_every=4, select='f1_unseen_learnable', speed=(0.8, 1.8), init=True)}"
     # one decoding for saved models: an input folder with junctions to the Kaggle inputs and the run folders, then
     python ml/run_local.py 06 --input <that folder> ... --set "RUNS = {n + '_fix': dict(ckpt=n, fixed_decode=DEC) for n in (...)}"
+
+## E46 — The sentence model and fast signing: speed for AzSLD's training windows, decoding chosen for speed (R1, V4)
+
+Two leads from E38 and E39 for the new person (JestDili.az's 246 held-out sentences), who signs faster than AzSLD's
+people: (1) in `continuous.fit` the speed range `cfg['speed']` reached only the JestDili.az CTC recordings
+(`WeakDataset`), never AzSLD's own and the spliced windows (`SeqDataset`, always 0.8–1.25); (2) the decoding chosen on
+val is fragile for the person (E39: a flat val grid, and a pick of minimum length 8–10 frames instead of 4 cost the
+person 0.02–0.11 F1). Speed here is the median wrist speed of a recording in shoulder widths a second at the browser's
+30 fps (E38's measure, per recording): AzSLD's 1,545 val recordings 0.84 (10th–90th percentile 0.27–1.28), the person's
+held-out sentences 1.09 (0.74–1.60).
+
+### What decoding can give the person at all (information only: chosen on the test person)
+
+Every saved run's frame probabilities on the 246 held-out sentences (`eval_sent.py --fps30 --probs`) decoded ~1,200
+ways (`D:/chevir/scripts/e46/jd_grid.py`: notebook 06's grid, plus minimum lengths 2 and 3, plus the speed-scaled
+decoders below; F1 counted as `tools/score_jestdili.mjs`, which each run's own pick reproduces exactly):
+
+| JestDili.az held out, F1 | the run's val pick | with it | best of the protocol's grid | + min_len 2, 3 | best speed-scaled |
+|---|---|---|---|---|---|
+| E38 S2 `e38_s2_speed` (v5) | smooth 5, min_p 0.4, min_len 4, gap 2 | 0.692 | 0.700 | 0.711 | 0.708 |
+| E38 S1 `e38_s1_fps` (v5) | smooth 1, min_p 0.4, min_len 10, gap 4 | **0.438** | 0.636 | 0.699 | 0.689 |
+| E38 S3 `e38_s3_speed50` (v5) | smooth 1, min_p 0.4, min_len 10, gap 2 | 0.666 | 0.709 | 0.712 | 0.714 |
+| E29 `e29_v5_slovo` (v5) | smooth 5, min_p 0.3, min_len 10, gap 2 | 0.682 | 0.701 | 0.701 | 0.700 |
+| E39 from P1 `e39_s1_p1` (v5) | smooth 5, min_p 0.3, min_len 10, gap 4 | **0.579** | 0.711 | 0.717 | 0.716 |
+| E39 from P2 `e39_s2_p2` (v5) | smooth 3, min_p 0.4, min_len 8, gap 4 | 0.669 | 0.724 | 0.728 | 0.729 |
+| E38 installed recipe's twin `final_all_ctc_slovo_e38` | S2's pick | **0.730** | 0.732 | 0.732 | 0.733 |
+| E29 recipe's twin `final_all_ctc_slovo` | smooth 3, min_p 0.3, min_len 10, gap 2 | 0.707 | 0.728 | 0.728 | 0.729 |
+
+The installed recipe has no decoding headroom on the person (0.730 against the best of ~1,200 decodings, 0.733); with
+its other settings kept, every minimum length from 2 to 8 gives 0.730–0.732. The v5 runs that
+picked a minimum length of 8–10 frames lose 0.02–0.26 to their best decoding. So the lever is the val choice itself.
+
+### Lead 1: speed for AzSLD's windows
+
+New cfg `seq_speed` in `continuous.fit` (the speed range of `SeqDataset`; default None = `features.SPEED`, 0.8–1.25, so
+every earlier recipe is unchanged). S1 (`e46_s1_seqspeed`) = E38's S2 command plus `seq_speed=(0.8, 1.8)`: the AzSLD and
+spliced windows get the same range as the CTC recordings (v5 protocol, seed 1; 79 minutes, best epoch 56, val chose the
+same decoding as S2: smooth 5, min_p 0.4, min_len 4, gap 2).
+
+| | val unseen learnable | test F1 | test unseen | unseen learnable | letters | side | test signed 1.5 × faster | AzSLD unseen / seen as text | JestDili.az held out P / R / F1, WER |
+|---|---|---|---|---|---|---|---|---|---|
+| E38 S2 | **0.846** | 0.902 | 0.669 | **0.822** | 0.858 | **0.862** | 0.898 | **0.628** / 0.791 | 0.730 / 0.657 / 0.692, 60.8 % |
+| S1: + AzSLD windows 0.8–1.8 | 0.833 | **0.903** | 0.669 | 0.812 | **0.860** | 0.857 | **0.905** | 0.626 / **0.795** | 0.729 / 0.673 / **0.700**, **59.3 %** |
+
+JestDili.az +0.008 (95 % interval [−0.013, +0.029], 69 sentences better, 67 worse); AzSLD as text unseen −0.002
+([−0.020, +0.015]), seen +0.004 ([−0.000, +0.007]); unseen learnable −0.010 and val −0.013. Where it differs is
+AzSLD's own test people signing faster (each recording refilled as 1.5 times faster, below): +0.007, the robustness the
+augmentation is for (not tested for chance). On the person and on AzSLD at its real speed it is level, on one seed, and behind on the selection
+score: not a candidate, so no installed-recipe twin was trained.
+
+### Lead 2: decoding chosen without looking at JestDili.az
+
+Two ways to make the choice hold for fast signing, both chosen on AzSLD's val only:
+- **Sped-up val**: each val recording also as its signer signing 1.25, 1.5, 1.75 and 2 times faster (the 30 fps
+  landmarks read as 30·f fps and refilled onto the 30 fps grid like the browser's Resampler, `continuous.refill`; the
+  annotations scaled the same way). At 1.25 AzSLD val's median recording is as fast as the person's.
+- **Speed-scaled minimum lengths**: a detection needs max(2, round(min_len · clip(0.6 / v, 0.4, 2))) frames (letters and
+  digits: min_len_short the same way), v = the recording's wrist speed (`rec`) or the speed over the detection's frames
+  ± 8 (`seg`, causal enough for the browser); min_len 4–14 in the grid.
+
+Every v5 model's streaming probabilities on val (1, 1.25, 1.5, 1.75, 2 ×) and test (1, 1.5 ×) were saved once
+(`valprobs.py`, top-12 per frame; the scorer reproduces notebook 06's val numbers exactly, e.g. S2's 0.8459 / 0.8852),
+then each rule chose a decoding (`select_dec.py`). The rules:
+
+| rule | grid | chosen on |
+|---|---|---|
+| M0 (the protocol) | notebook 06's (min_len 4–10) | val unseen learnable (166 recordings), F1 |
+| M0x | + min_len 2, 3 | the same |
+| M1 | + min_len 2, 3 | val unseen learnable, F1 averaged over the five speeds |
+| **M1a** | + min_len 2, 3 | all val (1,545 recordings), F1 averaged over the five speeds |
+| M2 / M4 | `rec` / `seg` speed-scaled | val unseen learnable |
+| M3 / M5 | `rec` / `seg` speed-scaled | val unseen learnable, averaged over the five speeds |
+
+Mean over the seven v5 models (S2, S1 above, E38 S1 and S3, E29 v5 + Slovo, E39 from P1 and from P2; AzSLD's test at
+its own speed and 1.5 times faster):
+
+| rule | JestDili.az held out: mean F1 (worst model) | test F1 | test unseen | unseen learnable | letters | test 1.5 × faster |
+|---|---|---|---|---|---|---|
+| M0, the protocol | 0.632 (0.438) | **0.897** | 0.658 | 0.808 | **0.850** | 0.876 |
+| M0x | 0.635 (0.438) | 0.896 | 0.658 | 0.806 | 0.849 | 0.875 |
+| M1 | 0.686 (0.598) | 0.894 | **0.659** | **0.811** | 0.847 | **0.892** |
+| **M1a** | **0.701 (0.654)** | 0.894 | **0.659** | 0.809 | 0.844 | **0.892** |
+| M2 `rec` | 0.692 (0.624) | 0.889 | 0.649 | 0.796 | 0.814 | 0.865 |
+| M3 `rec`, sped-up val | 0.697 (0.656) | 0.893 | 0.656 | 0.807 | 0.813 | 0.883 |
+| M4 `seg` | 0.694 (0.630) | 0.891 | 0.651 | 0.799 | 0.791 | 0.876 |
+| M5 `seg`, sped-up val | 0.696 (0.652) | 0.889 | 0.652 | 0.803 | 0.790 | 0.881 |
+
+Per model, M1a against the protocol (JestDili.az F1, paired bootstrap as `compare_jestdili.mjs`; AzSLD test F1 / unseen):
+
+| v5 model | protocol pick → M1a pick | JestDili.az | 95 % interval, better / worse | AzSLD test | test unseen |
+|---|---|---|---|---|---|
+| E38 S2 | s5 p0.4 l4 g2 → s3 p0.4 l2 g4 | 0.692 → 0.704 | [+0.003, +0.023], 28 / 25 | 0.902 → 0.902 | 0.668 → 0.676 |
+| S1 (E46) | s5 p0.4 l4 g2 → s3 p0.4 l2 g4 | 0.700 → 0.710 | [+0.001, +0.021], 27 / 26 | 0.903 → 0.901 | 0.669 → 0.671 |
+| E38 S1 | s1 p0.4 l10 g4 → s5 p0.3 l3 g4 | 0.438 → 0.654 | [+0.185, +0.251], 154 / 17 | 0.894 → 0.892 | 0.653 → 0.654 |
+| E38 S3 | s1 p0.4 l10 g2 → s5 p0.3 l4 g4 | 0.666 → 0.702 | [+0.017, +0.055], 72 / 57 | 0.885 → 0.879 | 0.649 → 0.647 |
+| E29 v5 + Slovo | s5 p0.3 l10 g2 → s9 p0.3 l2 g4 | 0.682 → 0.696 | [+0.000, +0.025], 38 / 37 | 0.895 → 0.894 | 0.656 → 0.657 |
+| E39 from P1 | s5 p0.3 l10 g4 → s3 p0.4 l2 g4 | 0.579 → 0.716 | [+0.110, +0.165], 140 / 32 | 0.898 → 0.894 | 0.648 → 0.642 |
+| E39 from P2 | s3 p0.4 l8 g4 → s3 p0.4 l3 g4 | 0.669 → 0.725 | [+0.041, +0.073], 83 / 22 | 0.902 → 0.900 | 0.664 → 0.666 |
+
+(s = smooth, p = min_p, l = min_len, g = gap; min_len_short 6 throughout.) Choosing on all of val at five speeds
+never cost the person anything and removed every collapse: all seven picks have a minimum length of 2–4 frames and gap 4. AzSLD's test at its own speed is level (−0.003 on average, at most −0.006, S3), its unseen sentences level
+(+0.001), letters −0.006; AzSLD's test signed faster gains +0.016. M1 (the same speeds on the 166 unseen-learnable
+recordings only) is less steady (E38 S1 0.598, E39 P1 0.684): the small subset is what makes the protocol's grid flat
+and its pick noisy. The speed-scaled decoders help the person nearly as much as M1a but cost AzSLD (test −0.004 to
+−0.008) and letters most (−0.04 to −0.06: a fingerspelled letter is short whatever the signer's speed, so a minimum length
+scaled up for slower hands drops letters); they would also need a
+port to `continuous.js` (per-frame wrist speed next to the probabilities in `SentenceStream`). Not kept.
+
+**The installed recipe with M1a's decoding.** S2 is the v5 twin whose val chose the shipped decoding; M1a on S2's val
+picks smooth 3, min_p 0.4, min_len 2, gap 4 instead of smooth 5, min_p 0.4, min_len 4, gap 2. On S2 itself it is level
+on AzSLD's test (0.902, unseen 0.668 → 0.676, letters 0.858 both) and better on the person (above). On the installed
+recipe's twin with half of JestDili.az held out (`final_all_ctc_slovo_e38`), against the installed decoding:
+
+| JestDili.az held out (246) | precision | recall | F1 | sign → text WER | paired bootstrap of F1 |
+|---|---|---|---|---|---|
+| twin, installed decoding, `decode()` | 0.715 | 0.746 | 0.730 | **54.2 %** | |
+| twin, M1a's decoding, `decode()` | 0.705 | 0.755 | 0.730 | 55.2 % | [−0.006, +0.005], 8 better / 14 worse |
+| twin, installed decoding + sign LM (the browser) | 0.751 | 0.722 | 0.736 | **54.8 %** | |
+| twin, M1a's decoding + sign LM | 0.745 | 0.730 | 0.737 | 55.2 % | [−0.004, +0.006], 6 / 7 |
+
+Level in F1 both ways, the text WER 0.4–1.0 points worse: nothing for the shipped model to gain.
+
+### Decision
+
+**Nothing installed.** The sentence model `final_all_ctc500_slovo_e38` and its decoding stay; no backup or `verify_*` run
+was needed (the one shared-code change, cfg `seq_speed`, defaults to the old behaviour).
+- Speed for AzSLD's windows (S1) is level on the person (+0.008, inside chance) and on AzSLD (unseen learnable −0.010);
+  it only makes AzSLD's own people signed faster score better. Not a candidate on one seed.
+- The decoder is a lever only for models whose val pick drops short detections; the installed recipe has none to drop
+  (0.730 against a best possible 0.733), and M1a's choice for it is level (plain and with the sign LM).
+- For the next sentence recipe: choose the decoding as M1a does (all val recordings, F1 averaged over the signers
+  sped up 1–2 times, minimum lengths 2 and 3 in the grid). Over seven v5 models it raised the person's mean F1 from
+  0.632 to 0.701 and the worst model from 0.438 to 0.654, with AzSLD level. It runs outside notebook 06 for now
+  (`valprobs.py` + `select_dec.py`); bringing it into `continuous.evaluate` needs a cached grid scorer (the grid
+  over 1,545 recordings at five speeds would take several times notebook 06's current val step).
+
+Scripts and per-run outputs outside git: `D:/chevir/scripts/e46` (e46lib.py, valprobs.py, select_dec.py, summary.py,
+jd_grid.py, jd_decode.py, jd_speed.py, score_grid.mjs, the queue scripts), `D:/chevir/e46/probs` (val and test
+probabilities of the seven v5 models), `D:/chevir/eval/e46` (JestDili.az grids, selections, twins), run
+`D:/chevir/runs/e46_s1_seqspeed`. Commands:
+
+    # S1: E38's S2 command plus seq_speed
+    python ml/run_local.py 06 --input D:/chevir/kaggle --out D:/chevir/runs/e46_s1_seqspeed --workers 4 \
+      --set "EXCLUDE_HELDOUT = True" --set "TRAIN_ON_VAL = False" --set "JESTDILI_CTC = 'jestdili_sentence_glosses_r4.json'" \
+      --set "JESTDILI_FPS = 30.0" --set "SLOVO = 'slovo_azsld.csv'" --set "SLOVO_NEW = 'slovo_new.csv'" --set "SLOVO_NEW_MAX_RANK = 10" \
+      --set "RUNS = {'s1_seqspeed': dict(BASE, splice=0.5, weak=0.3, weak_batch=4, weak_every=4, select='f1_unseen_learnable', speed=(0.8, 1.8), seq_speed=(0.8, 1.8))}"
+    # decoding chosen on sped-up val (v5 models, the same 804 labels): probabilities once, then the rules
+    python D:/chevir/scripts/e46/valprobs.py --models s2_speed=D:/chevir/runs/e38_s2_speed/cont/s2_speed/best.pt ...
+    python D:/chevir/scripts/e46/jd_grid.py s2_speed D:/chevir/eval/e38/p_s2_speed      # the person, for scoring only
+    python D:/chevir/scripts/e46/select_dec.py s2_speed ...; python D:/chevir/scripts/e46/summary.py
