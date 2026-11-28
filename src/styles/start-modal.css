@@ -185,13 +185,15 @@
 }
 
 /* "ön kamera (noutbuk, selfi)" əl seçimindən (sağ/sol) uzun olduğu üçün daha enli sütun alır
-   ki, bir sətirdə sığsın. */
+   ki, bir sətirdə sığsın. margin-top:0 - .field-in ümumi 16px-i bu sahələrdə TƏKRAR əlavə
+   olunmasın (boşluq artıq .tool-modal__row-2-nin öz margin-top-undan gəlir). */
 .start-modal-root .tool-modal__row-2 .field {
   flex: 1;
+  margin-top: 0;
 }
 
 .start-modal-root .tool-modal__row-2 .field:last-child {
-  flex: 1.4;
+  flex: 1.6;
 }
 
 .start-modal-root .tool-modal__full {
@@ -234,21 +236,52 @@
   display: flex;
   gap: 8px;
   align-items: center;
-  margin-top: 12px;
+  margin-top: 16px;
   min-height: 44px;
   font-size: 13px;
   color: var(--tool-modal-text-2);
+}
+
+/* sətirlər arası görünən boşluq yalnız min-height-dan gəlsin - əlavə margin yığılmasın. */
+.start-modal-root .check + .check {
+  margin-top: 0;
 }
 
 .start-modal-root input,
 .start-modal-root select {
   font: inherit;
   font-size: 14px;
-  background: var(--tool-field-bg);
+  background-color: var(--tool-field-bg);
   border: 1px solid var(--tool-field-line);
   border-radius: 12px;
   padding: 8px 10px;
   color: var(--tool-modal-text);
+}
+
+/* /tercume/-dəki .tercume select (tercume.css) eyni nazik "v" chevron - bu modal /tercume/-ə
+   bağlı olmayan səhifələrdən də açıla bildiyi üçün (bax startModalLauncher.js) öz rəng
+   dəyərlərini özü daşıyır. */
+.start-modal-root select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 32px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5L6 8L9.5 4.5' stroke='%2393a7cc' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+}
+
+.start-modal-root select:hover,
+.start-modal-root select:focus {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5L6 8L9.5 4.5' stroke='%234da0ff' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+.start-modal-root[data-modal-theme='light'] select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5L6 8L9.5 4.5' stroke='%235d6e90' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+.start-modal-root[data-modal-theme='light'] select:hover,
+.start-modal-root[data-modal-theme='light'] select:focus {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5L6 8L9.5 4.5' stroke='%230071ef' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
 }
 
 .start-modal-root ::placeholder {
