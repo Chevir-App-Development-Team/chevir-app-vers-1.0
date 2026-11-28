@@ -87,7 +87,6 @@ export const merhelelerRowsMarkup = `
                     .join('\n                  ')}
                 </ul>
               </div>
-              <p class="merheleler-dict__count">${t('merheleler.row.2.wordCount')}</p>
             </div>
             <h3 class="merheleler-trackcard__title">${t('home.roadmap.item.2.title')}</h3>
             <p class="merheleler-trackcard__desc">${t('home.roadmap.item.2.desc')}</p>
@@ -124,13 +123,16 @@ export const merhelelerCardsMarkup = `
 `
 
 // Normal scroll (pin/sticky/scroll-hijack YOX) ilə idarə olunan xətt dolğusu.
-// Proqres .merheleler-track-in element sayılan .merheleler-track-un özünün
-// yuxarı/alt kənarının viewport-a nisbətən mövqeyindən hesablanır: yuxarı
-// kənar viewport hündürlüyünün 70%-nə çatanda 0, alt kənar 85%-nə çatanda
-// 100% (bax CLAUDE.md tapşırığı). Node-ların mərkəz faizləri (əsas ox üzrə -
-// desktopda X, mobildə Y) aktivləşmə həddləridir. Proqres monoton artır
-// (maxProgress), 100%-ə çatanda qalıcı kilidlənir və scroll/resize
-// listener-ləri söndürülür.
+// init-də track-ın başlanğıc mövqeyi (startTop = min(rect.top, vh*0.7)) və
+// scroll məsafəsi (distance, vh*0.6 clamp 420-640) sabitlənir - proqres
+// (target) HƏMİŞƏ 0-dan başlayır, açılış mövqeyindən asılı olmayaraq yalnız
+// aşağı scroll etdikcə artır. Node-ların mərkəz faizləri (əsas ox üzrə -
+// desktopda X, mobildə Y) aktivləşmə həddləridir. target monoton artır
+// (Math.max), 1-ə çatanda qalıcı kilidlənir və scroll/resize listener-ləri
+// söndürülür. Görünən dəyər (current) target-i rAF-da exponential ease ilə
+// təqib edir (xətt dolğusu transform: scaleX/scaleY ilə) - sütun
+// aktivləşməsi current-ə əsaslanır ki, xətt düyünə vizual olaraq çatanda
+// rənglənsin.
 export function initMerhelelerTrack() {
   const section = document.querySelector('.merheleler-rows')
   if (!section) return
@@ -145,8 +147,7 @@ export function initMerhelelerTrack() {
     columns.forEach((col) => col.classList.add('is-active'))
     nodes.forEach((node) => node.classList.add('is-active'))
     cards.forEach((card) => card.classList.add('is-active'))
-    fill.style.width = '100%'
-    fill.style.height = '100%'
+    fill.style.transform = 'scale(1)'
   }
 
   if (prefersReducedMotion) {
@@ -157,9 +158,13 @@ export function initMerhelelerTrack() {
   const mobileQuery = window.matchMedia('(max-width: 767px)')
   let thresholds = nodes.map(() => 0)
   let isMobile = mobileQuery.matches
-  let maxProgress = 0
+  let startTop = 0
+  let distance = 420
+  let target = 0
+  let current = 0
   let locked = false
   let rafId = null
+  let lastTime = null
 
   function measureThresholds() {
     isMobile = mobileQuery.matches
@@ -175,80 +180,134 @@ export function initMerhelelerTrack() {
     })
   }
 
-  function computeProgress() {
-    const vh = window.innerHeight
+  function computeTarget() {
     const rect = track.getBoundingClientRect()
-    const startTop = vh * 0.7
-    const endTop = vh * 0.85 - rect.height
-    const span = startTop - endTop
-    if (span <= 0) return 1
-    return Math.min(1, Math.max(0, (startTop - rect.top) / span))
+    if (isMobile) {
+      if (!rect.height) return 0
+      const filled = Math.min(rect.height, Math.max(0, window.innerHeight * 0.7 - rect.top))
+      return filled / rect.height
+    }
+    const span = startTop - rect.top
+    return Math.min(1, Math.max(0, span / distance))
   }
 
-  function applyProgress(progress) {
-    maxProgress = Math.max(maxProgress, progress)
-    if (isMobile) {
-      fill.style.height = `${maxProgress * 100}%`
-      fill.style.width = ''
-    } else {
-      fill.style.width = `${maxProgress * 100}%`
-      fill.style.height = ''
-    }
+  function applyVisual(value) {
+    fill.style.transform = isMobile ? `scaleY(${value})` : `scaleX(${value})`
     columns.forEach((col, i) => {
-      const reached = maxProgress >= thresholds[i] - 0.001
+      const reached = value >= thresholds[i] - 0.001
       col.classList.toggle('is-active', reached)
       nodes[i].classList.toggle('is-active', reached)
       cards[i].classList.toggle('is-active', reached)
     })
-    if (maxProgress >= 1) lock()
   }
 
   function lock() {
     if (locked) return
     locked = true
+    current = 1
+    applyVisual(1)
+    if (rafId) {
+      cancelAnimationFrame(rafId)
+      rafId = null
+    }
     window.removeEventListener('scroll', onScroll)
     window.removeEventListener('resize', onResize)
     sectionObserver.disconnect()
   }
 
-  function onScroll() {
-    if (locked || rafId) return
-    rafId = requestAnimationFrame(() => {
+  function loop(now) {
+    const dt = lastTime ? now - lastTime : 16.67
+    lastTime = now
+    current += (target - current) * (1 - Math.pow(0.9, dt / 16.67))
+    const diff = Math.abs(target - current)
+    if (target >= 1 && diff < 0.0005) {
+      lock()
+      return
+    }
+    applyVisual(current)
+    if (diff < 0.0005) {
       rafId = null
-      applyProgress(computeProgress())
-    })
+      lastTime = null
+      return
+    }
+    rafId = requestAnimationFrame(loop)
+  }
+
+  function startLoop() {
+    if (rafId || locked) return
+    lastTime = null
+    rafId = requestAnimationFrame(loop)
+  }
+
+  function onScroll() {
+    if (locked) return
+    target = Math.max(target, computeTarget())
+    startLoop()
   }
 
   function onResize() {
     if (locked) return
     measureThresholds()
-    applyProgress(computeProgress())
+    target = Math.max(target, computeTarget())
+    startLoop()
   }
 
   function runAutoFill() {
     const duration = 1600
     const start = performance.now()
+    target = 1
     function step(now) {
-      applyProgress(Math.min(1, (now - start) / duration))
-      if (!locked) requestAnimationFrame(step)
+      const t = Math.min(1, (now - start) / duration)
+      current = t
+      applyVisual(current)
+      if (t < 1) requestAnimationFrame(step)
+      else lock()
     }
     requestAnimationFrame(step)
   }
+
+  function init() {
+    measureThresholds()
+    const rect = track.getBoundingClientRect()
+
+    if (rect.top <= 0) {
+      setAllActive()
+      locked = true
+      return
+    }
+
+    const vh = window.innerHeight
+    startTop = Math.min(rect.top, vh * 0.7)
+    distance = Math.min(640, Math.max(420, vh * 0.6))
+
+    target = computeTarget()
+    current = target
+    applyVisual(current)
+
+    const doc = document.documentElement
+    if (doc.scrollHeight - vh < distance + 40) {
+      runAutoFill()
+      return
+    }
+
+    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('resize', onResize, { passive: true })
+  }
+
+  let initialized = false
 
   const sectionObserver = new IntersectionObserver(
     (entries) => {
       entries.forEach((entry) => {
         if (entry.isIntersecting) {
-          measureThresholds()
-          const initial = computeProgress()
-          if (initial >= 1) {
-            runAutoFill()
-            return
+          if (!initialized) {
+            initialized = true
+            init()
+          } else if (!locked) {
+            window.addEventListener('scroll', onScroll, { passive: true })
+            window.addEventListener('resize', onResize, { passive: true })
           }
-          applyProgress(initial)
-          window.addEventListener('scroll', onScroll, { passive: true })
-          window.addEventListener('resize', onResize, { passive: true })
-        } else {
+        } else if (!locked) {
           window.removeEventListener('scroll', onScroll)
           window.removeEventListener('resize', onResize)
         }
