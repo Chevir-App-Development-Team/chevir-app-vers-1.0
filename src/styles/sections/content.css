@@ -856,14 +856,27 @@
   border: 1px solid rgba(9, 22, 56, 0.1);
 }
 
+/* appearance: none olmadan WebKit/native button chrome-u (fokus/basma
+   zamanı OS-un öz tünd 1px çərçivəsi) border:none/background:none-ə
+   baxmayaraq görünməyə davam edirdi - siçanla hover/klik/animasiya
+   zamanı və sonrasında bu çərçivə idi. outline yalnız :focus-visible-də
+   (klaviatura) açıq qalır, kartın öz radiusuna uyğunlaşdırılıb. */
 .next__trigger {
   display: block;
   width: 100%;
   padding: 1.1rem 1.35rem;
   border: none;
+  border-radius: 18px;
   background: none;
   text-align: left;
   cursor: pointer;
+  appearance: none;
+  outline: none;
+}
+
+.next__trigger:focus-visible {
+  outline: 2px solid var(--chevir-blue);
+  outline-offset: 2px;
 }
 
 .next__item-title {
