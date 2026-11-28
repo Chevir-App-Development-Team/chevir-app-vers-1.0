@@ -16,6 +16,7 @@ import '../tercume/tool.css'
 import './danis.css'
 import { navbarMarkup, initScrollShadow } from '../sections/navbar.js'
 import { SignToSentence } from '../tercume/s2s.js'
+import { signName } from '../tercume/signname.js'
 import { HAND_CONNECTIONS } from '../tercume/hands.js'
 import { mountCorrectionsBar, renderSentence, sentenceEntry } from '../tercume/correct.js'
 
@@ -128,7 +129,7 @@ function renderLive(words, pending, text) {
   $('#live-text').innerHTML = all.length
     ? `${esc(text)}${pending.length ? '<span class="danis-cursor"></span>' : ''}`
     : '<span class="muted">İşarə ilə danışın - mətn burada görünəcək</span>'
-  $('#live-signs').innerHTML = all.map((w) => `<span class="${w.pending ? 'pending' : 'final'}">${esc(w.label)}</span>`).join(' ')
+  $('#live-signs').innerHTML = all.map((w) => `<span class="${w.pending ? 'pending' : 'final'}">${esc(signName(w.label))}</span>`).join(' ')
 }
 
 function renderHistory() {
