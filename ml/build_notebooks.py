@@ -819,6 +819,15 @@ SLOVO_NEW_MAX_RANK = None                      # keep only new labels whose Jest
 LABEL_FIX = __LABEL_FIX__
 DECODE_GRID = dict(smooth=(1, 3, 5, 9), min_p=(0.3, 0.4, 0.5, 0.6, 0.7), min_len=(4, 6, 8, 10), gap=(2, 4))
 DECODE_GRID['min_len_short'] = (6,)            # v7's choice for letters and digits
+DECODE_SPEEDS = None                           # E46: the decoding chosen on all val recordings by F1 averaged over their
+                                               # signers signing f times faster (continuous.faster), not by `select`'s
+                                               # val score; None = as before. The E46 recipe, for the next sentence models:
+                                               #   DECODE_SPEEDS = (1, 1.25, 1.5, 1.75, 2)
+                                               #   DECODE_GRID['min_len'] = (2, 3, 4, 6, 8, 10)
+                                               # (the protocol's pick on 166 recordings was noisy and often kept only runs
+                                               # of 8-10 frames: a fast signer's short signs were lost, JestDili.az's person
+                                               # up to -0.26 F1; over seven v5 models the person's mean F1 0.632 -> 0.701,
+                                               # the worst 0.438 -> 0.654, AzSLD's test level)
 LOOKAHEADS = (12, 40)                          # val only: shorter / longer delay than the browser's
                                                # (must stay below window - stride of every run)
 """.replace('__SPELLING__', json.dumps(spelling(), ensure_ascii=False)).replace(
@@ -978,7 +987,7 @@ for name, change in RUNS.items():
                      DECODE_GRID, stream=cfg.get('stream') or CT.STREAM,
                      subsets=SUBSETS if EXCLUDE_HELDOUT and cfg.get('unseen', True) else {},
                      lookaheads=() if fixed or cfg.get('ckpt') else LOOKAHEADS, choose=choose, fixed=fixed,
-                     fps=cfg.get('fps'), fps_checks=FPS_CHECKS)
+                     fps=cfg.get('fps'), fps_checks=FPS_CHECKS, choose_speeds=DECODE_SPEEDS or ())
     decode_p = decided[name] = ev['decode']
     pd.DataFrame(ev.pop('test_detections'), columns=['rec_id', 'start0', 'end0', 'word', 'p']).to_csv(
         os.path.join(out, 'detections_test.csv'), index=False)

@@ -418,6 +418,24 @@ def refill(raw, src_fps, fps=FT.TRAIN_FPS):
     return out
 
 
+def faster(raw, y, anns, f, fps=FT.TRAIN_FPS):
+    """A recording as its signer would sign it f times faster (E46): the fps landmarks read as fps·f and refilled
+    onto the fps grid like the browser's Resampler (refill); the annotations [(start, end, gloss)] (1-based
+    inclusive frames) scaled the same way, each frame label taken from the nearest source frame. → (raw, y, anns);
+    f = 1 (or a recording under 2 frames): as is."""
+    T0 = raw['hand'].shape[0]
+    if abs(f - 1) * fps < 0.5 or T0 < 2:            # refill də bunları olduğu kimi qaytarır
+        return raw, y, list(anns)
+    out = refill(raw, fps * f, fps)
+    T = out['hand'].shape[0]
+    y2 = None if y is None else y[np.minimum(len(y) - 1, np.floor(np.arange(T) * f + 0.5).astype(np.int64))]
+    a2 = []
+    for s, e, g in anns:
+        s2 = int(np.floor((int(s) - 1) / f)) + 1
+        a2.append((s2, max(s2, min(T, int(round(int(e) / f)))), g))
+    return out, y2, a2
+
+
 def collate(batch):
     T = max(x.shape[0] for x, _ in batch)
     X = torch.zeros(len(batch), T, batch[0][0].shape[1])
@@ -828,6 +846,99 @@ def score(probs, bank, anns, vocab_list, decode_p, unknown, fam=None, keep=None,
     return m
 
 
+class GridScorer:
+    """score() for a whole decode grid at once (notebook 06's val choice; E46: ~240 decodings × 5 speeds × 1,545
+    recordings). Each recording is smoothed once per smoothing value and its joined runs (decode() before min_len /
+    min_p) are kept per (smooth, gap); a decoding then only filters them, and a recording's counts are reused for
+    every decoding that keeps the same runs. The numbers are exactly score()'s (without fam); the probabilities are
+    not kept, so recordings can be added one at a time. grid: the decode grid (its smooth and gap values)."""
+
+    def __init__(self, vocab_list, unknown, grid):
+        self.vocab, self.unk = vocab_list, unknown
+        self.known = set(vocab_list) - {BLANK, TR.UNKNOWN}
+        self.short = short_classes(vocab_list)
+        self.gaps = {}
+        for s in grid['smooth']:
+            self.gaps.setdefault(int(s), sorted(set(grid['gap'])))
+        self.recs = []                  # hər yazı: (annotasiyalar, {(smooth, gap): qaçışlar}, düz kadr, sayılan kadr)
+
+    def __len__(self):
+        return len(self.recs)
+
+    def add(self, P, anns, y=None):
+        """P: T×C frame probabilities, anns: [(start, end, gloss)] of this recording, y: its frame labels."""
+        T = len(P)
+        right = total = 0
+        if y is not None:
+            ok = y != IGNORE
+            right, total = int((P.argmax(1)[ok] == y[ok]).sum()), int(ok.sum())
+        a_ = [(max(0, int(s) - 1), min(int(e), T), g, g in self.known) for s, e, g in anns]
+        runs = {}
+        for sm, gaps in self.gaps.items():
+            Ps = smooth(P, sm)
+            lab = Ps.argmax(1)
+            ch = np.flatnonzero(lab[1:] != lab[:-1]) + 1
+            bounds = list(zip(np.r_[0, ch].tolist(), np.r_[ch, T].tolist())) if T else []
+            for gap in gaps:
+                joined = []                                     # decode() kimi: əvvəl birləşdir, sonra süz
+                for a, b in bounds:
+                    c = int(lab[a])
+                    if c == 0:
+                        continue
+                    if joined and joined[-1][2] == c and a - joined[-1][1] <= gap:
+                        joined[-1][1] = b
+                    else:
+                        joined.append([a, b, c])
+                joined = [r for r in joined if r[2] != self.unk]
+                a = np.array([r[0] for r in joined], np.int64)
+                b = np.array([r[1] for r in joined], np.int64)
+                c = np.array([r[2] for r in joined], np.int64)
+                pm = np.array([float(Ps[x:z, k].mean()) for x, z, k in joined], np.float64)
+                runs[(sm, gap)] = (a, b, c, pm, b - a, np.isin(c, list(self.short)))
+        self.recs.append((a_, runs, right, total))
+
+    def scores(self, decs, sel=None, keep=None):
+        """[score() of each decoding] over the recordings `sel` (indices; default all), keep as in score()."""
+        keys = SE.Tally.KEYS
+        tot = np.zeros((len(decs), len(keys)), np.int64)
+        right = total = 0
+        hits = lambda a, b, xs: any(min(b, e) - max(a, s) > 0 for s, e, _, _ in xs)      # noqa: E731
+        for i in (range(len(self.recs)) if sel is None else sel):
+            a_, runs, r_, t_ = self.recs[i]
+            right, total = right + r_, total + t_
+            gone = []
+            if keep is not None:
+                gone = [x for x in a_ if x[2] not in keep]
+                a_ = [x for x in a_ if x[2] in keep]
+            memo = {}
+            for j, p in enumerate(decs):
+                rk = (int(p['smooth']), p['gap'])
+                a, b, c, pm, n, sh = runs[rk]
+                need = np.where(sh, p['min_len_short'], p['min_len']) if 'min_len_short' in p else p['min_len']
+                ok = (n >= need) & (pm >= p['min_p'])
+                mk = (rk, ok.tobytes())
+                v = memo.get(mk)
+                if v is None:
+                    dets = [(x, z, self.vocab[k]) for x, z, k in zip(a[ok].tolist(), b[ok].tolist(), c[ok].tolist())]
+                    if keep is not None:
+                        dets = [d for d in dets if not (hits(d[0], d[1], gone) and not hits(d[0], d[1], a_))]
+                    t = SE.Tally()
+                    t.add(dets, a_, {})
+                    v = memo[mk] = np.array([t.c[k] for k in keys], np.int64)
+                tot[j] += v
+        out = []
+        for row in tot:
+            t = SE.Tally()
+            t.c = {k: int(x) for k, x in zip(keys, row)}
+            m = t.metrics()
+            m['frame_acc'] = right / max(1, total)
+            out.append(m)
+        return out
+
+    def score(self, p, sel=None, keep=None):
+        return self.scores([p], sel, keep)[0]
+
+
 # ---------------------------------------------------------------- training
 
 def fit(cfg, banks, vocab_list, anns, out_dir, log=print, unseen_keep=None, seqs=None, weak=None):
@@ -993,7 +1104,7 @@ def decode_grid(grid):
 
 
 def evaluate(net, banks, anns, vocab_list, groups, face, device, grid, stream=STREAM, subsets=None,
-             lookaheads=(), log=print, choose='f1_all', fixed=None, fps=None, fps_checks=()):
+             lookaheads=(), log=print, choose='f1_all', fixed=None, fps=None, fps_checks=(), choose_speeds=()):
     """Streaming probabilities of every val / test recording (as the browser fixes them) → decode settings
     chosen on val (`choose`: 'f1_all' on all val recordings, or 'f1_<subset name>', e.g.
     'f1_unseen_learnable') → test scored once with them. subsets {name: (rec_ids, glosses or None)}: val and
@@ -1001,7 +1112,10 @@ def evaluate(net, banks, anns, vocab_list, groups, face, device, grid, stream=ST
     lookaheads: val scores with other delays. fixed: decode settings chosen before (no val is used).
     fps: every recording as a camera at that frame rate gives it (camera_resample). fps_checks: val and
     test scores again at these frame rates, with the decoding chosen at the normal one.
-    Test detections are returned in out['test_detections']."""
+    choose_speeds (E46), e.g. (1, 1.25, 1.5, 1.75, 2): every val recording is also scored as its signer signing
+    f times faster (`faster`), and the decoding is chosen by F1 over all val recordings averaged over these
+    speeds (val_grid's 'f1_speeds'; `choose` is then not used); val_x<f> = val at speed f with that decoding.
+    The default () chooses as before. Test detections are returned in out['test_detections']."""
     unk = vocab_list.index(TR.UNKNOWN) if TR.UNKNOWN in vocab_list else None
     net.eval()
     t0 = time.time()
@@ -1028,17 +1142,47 @@ def evaluate(net, banks, anns, vocab_list, groups, face, device, grid, stream=ST
     else:
         pv = probs(banks['val'], **stream)
         parts = {name: part(name, banks['val'], pv) for name in subsets}
-        rows = []
-        for p in decode_grid(grid):
-            m = score(pv, banks['val'], anns, vocab_list, p, unk)
-            row = {**p, **{k: m[k] for k in ('precision', 'recall_all', 'f1_all', 'wer_all', 'frame_acc')}}
-            for name, (Pu, bu, keep) in parts.items():
-                row[f'f1_{name}'] = score(Pu, bu, anns, vocab_list, p, unk, keep=keep)['f1_all']
-            rows.append(row)
+        decs = decode_grid(grid)
+        gs = GridScorer(vocab_list, unk, grid)          # score() ilə eyni rəqəmlər, şəbəkə üçün sürətli
+        for i, P in enumerate(pv):
+            _, y, _, rid = banks['val'].get(i)
+            gs.add(P, anns.get(rid.split('|')[0], []), y)
+        rows = [{**p, **{k: m[k] for k in ('precision', 'recall_all', 'f1_all', 'wer_all', 'frame_acc')}}
+                for p, m in zip(decs, gs.scores(decs))]
+        for name in subsets:
+            ids, keep = subsets[name]
+            sel = [i for i, r in enumerate(banks['val'].ids) if r.split('|')[0] in ids]
+            for row, m in zip(rows, gs.scores(decs, sel=sel, keep=keep)):
+                row[f'f1_{name}'] = m['f1_all']
+        at_speed = {}
+        if choose_speeds:           # E46: imzalayan f dəfə sürətli; seçim bütün val-da, sürətlər üzrə orta F1 ilə
+            for f in choose_speeds:
+                if abs(f - 1) * FT.TRAIN_FPS < 0.5:
+                    at_speed[f] = gs
+                    continue
+                g = at_speed[f] = GridScorer(vocab_list, unk, grid)
+                for i in range(len(banks['val'])):
+                    raw, y, aspect, rid = banks['val'].get(i)
+                    raw, y, a = faster(raw, y, anns.get(rid.split('|')[0], []), f)
+                    raw = camera_resample(raw, fps) if fps else raw
+                    g.add(stream_probs(net, raw, aspect, groups, face, device, **stream), a, y)
+            for f, g in at_speed.items():
+                for row, m in zip(rows, g.scores(decs)):
+                    row[f'f1_all_x{f:g}'] = m['f1_all']
+            for row in rows:
+                row['f1_speeds'] = float(np.mean([row[f'f1_all_x{f:g}'] if np.isfinite(row[f'f1_all_x{f:g}'])
+                                                  else 0.0 for f in choose_speeds]))
+            choose = 'f1_speeds'
         assert choose in rows[0], f'{choose}: not a val score ({list(rows[0])})'
         rows.sort(key=lambda r: -r[choose])
         best = {k: rows[0][k] for k in grid}
         out.update(decode=best, val_grid=rows, val=score(pv, banks['val'], anns, vocab_list, best, unk))
+        for f, g in at_speed.items():
+            if g is not gs:
+                out[f'val_x{f:g}'] = g.score(best)
+        if at_speed:
+            log(f'val at {len(at_speed)} speeds (all recordings): f1_all ' + ', '.join(
+                f'×{f:g} {rows[0][f"f1_all_x{f:g}"]:.4f}' for f in at_speed) + f', mean {rows[0]["f1_speeds"]:.4f}')
         out['val_offline'] = score(offline_probs(net, banks['val'], groups, face, device), banks['val'], anns,
                                    vocab_list, best, unk)
         for name, (Pv, bv, keep) in parts.items():

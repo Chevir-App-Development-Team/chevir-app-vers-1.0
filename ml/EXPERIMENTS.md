@@ -5088,3 +5088,56 @@ probabilities of the seven v5 models), `D:/chevir/eval/e46` (JestDili.az grids, 
     python D:/chevir/scripts/e46/valprobs.py --models s2_speed=D:/chevir/runs/e38_s2_speed/cont/s2_speed/best.pt ...
     python D:/chevir/scripts/e46/jd_grid.py s2_speed D:/chevir/eval/e38/p_s2_speed      # the person, for scoring only
     python D:/chevir/scripts/e46/select_dec.py s2_speed ...; python D:/chevir/scripts/e46/summary.py
+
+## E46 follow-up — The decoding chosen on sped-up val, inside notebook 06 (M1a; evaluation only)
+
+E46's decoding rule M1a (choose on all val recordings, F1 averaged over their signers sped up 1–2 times, minimum lengths
+2 and 3 in the grid) ran only as scripts outside git. It is now part of the training protocol:
+
+- `continuous.evaluate(..., choose_speeds=(1, 1.25, 1.5, 1.75, 2))`: every val recording is also scored as its signer
+  signing f times faster (`continuous.faster`: `refill(raw, 30·f, 30)`, the annotations scaled as E46's scripts did,
+  each frame label from the nearest source frame), and the decoding is chosen by F1 over all val recordings averaged
+  over the speeds (`grid_val.csv` columns `f1_all_x<f>` and `f1_speeds`; `val_x<f>` in metrics.json and summary.csv).
+  `choose` (the run's `select`) is then not used. The default `()` chooses as before.
+- `continuous.GridScorer`: the val grid from cached runs. Each recording is smoothed once per smoothing value, its
+  joined runs are kept per (smooth, gap), and a decoding only filters them; a recording's counts are reused for every
+  decoding that keeps the same runs. `evaluate` now scores the val grid of every run with it, default included.
+- Notebook 06: `DECODE_SPEEDS = None`, with the E46 recipe documented next to it for the next sentence models:
+  `DECODE_SPEEDS = (1, 1.25, 1.5, 1.75, 2)` and `DECODE_GRID['min_len'] = (2, 3, 4, 6, 8, 10)`.
+
+**Exactness, on the CPU** (E46's saved S2 val probabilities, top-12 made dense; `check_grid.py`):
+
+| check | result |
+|---|---|
+| `GridScorer` against `score()`, 240 decodings (the E46 grid) | every metric identical for all 240: all val (1,545), unseen sentences (166), unseen learnable (166), letters (192); at 1.5 times faster 60 of 60 identical |
+| `faster` against E46's `e46lib` | lengths and scaled annotations identical for all 1,545 recordings at 1.25, 1.5, 1.75 and 2 |
+| M1a and M0 picks from those probabilities | identical to `select_dec.py`: s3 p0.4 l2 g4 (0.8783744500712853, the same top 5), s5 p0.4 l4 g2 (0.8458781362007168) |
+| time for 240 decodings over 1,545 recordings | 2.3 s (plus 10 s to build the cache) against 922 s with `score()` |
+
+**Notebook 06, evaluation only** (`ckpt='s2_speed'`, E38's S2, v5 protocol settings as E39's fixed-decoding run):
+
+| run | val pick | chosen on | val F1 | val unseen learnable | test F1 | test unseen | unseen learnable | letters | side | minutes |
+|---|---|---|---|---|---|---|---|---|---|---|
+| no `DECODE_SPEEDS` (the protocol) | s5 p0.4 l4 g2 | unseen learnable 0.8459 | **0.8852** | **0.8459** | **0.9022** | 0.6689 | 0.8223 | **0.8577** | **0.8619** | 4.8 |
+| `DECODE_SPEEDS` + min_len 2, 3 (M1a) | s3 p0.4 l2 g4 | mean of five speeds 0.8784 | 0.8829 | 0.8401 | 0.9015 | **0.6763** | **0.8313** | 0.8575 | 0.8584 | 8.3 |
+
+- Without the option nothing changed: `grid_val.csv` is identical to E38's own S2 run (all 160 rows, values and order),
+  and so are val, offline val, the three val subsets, test, its subsets and the side camera. Its val step took 142 s
+  instead of E38's 933 s (the grid via `GridScorer`).
+- With the option, notebook 06 picks what E46's M1a picked (smooth 3, min_p 0.4, min_len 2, gap 4), with the same top 5 in
+  the same order. Val at the five speeds with it: 0.8829, 0.8882, 0.8831, 0.8749, 0.8627 (mean 0.87836; E46 had 0.87837
+  from its top-12 float16 probabilities); test as E46 scored M1a. The val step took 362 s (val streamed at four more speeds).
+
+**Decision.** No model or decoding changed and nothing installed. Notebook 06 keeps `DECODE_SPEEDS = None` so every
+earlier command reproduces; the next sentence recipe should set the E46 recipe above (E46: over seven v5 models the
+person's mean F1 0.632 → 0.701, the worst model 0.438 → 0.654, AzSLD level).
+
+Scripts and outputs outside git: `D:/chevir/scripts/e46m1a` (check_grid.py, q_eval.sh), `D:/chevir/e46m1a`
+(check_grid.out; `input`: junctions to the Kaggle inputs and the S2 run folder), runs `D:/chevir/runs/e46m1a_m0` and
+`D:/chevir/runs/e46m1a_m1a`. Commands:
+
+    python ml/run_local.py 06 --input D:/chevir/e46m1a/input --out D:/chevir/runs/e46m1a_m1a --workers 0 \
+      --set "EXCLUDE_HELDOUT = True" --set "TRAIN_ON_VAL = False" --set "SLOVO_NEW = 'slovo_new.csv'" --set "SLOVO_NEW_MAX_RANK = 10" \
+      --set "DECODE_SPEEDS = (1, 1.25, 1.5, 1.75, 2)" --set "DECODE_GRID['min_len'] = (2, 3, 4, 6, 8, 10)" \
+      --set "RUNS = {'s2_speed_m1a': dict(ckpt='s2_speed')}"
+    # the protocol: the same without the two DECODE_ settings (--out D:/chevir/runs/e46m1a_m0, run s2_speed_m0)
