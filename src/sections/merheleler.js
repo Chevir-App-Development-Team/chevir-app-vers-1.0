@@ -35,12 +35,12 @@ export const merhelelerRowsMarkup = `
           <div class="merheleler-track__fill" data-track-fill></div>
         </div>
         <div class="merheleler-grid">
-          <div class="merheleler-column" data-column="0">
+          <div class="merheleler-column is-active" data-column="0">
             <div class="merheleler-column__head">
-              <span class="merheleler-node" data-node></span>
+              <span class="merheleler-node is-active" data-node></span>
               <span class="merheleler-pill merheleler-pill--now">${t('merheleler.row.0.label')}</span>
             </div>
-            <div class="merheleler-trackcard" data-card>
+            <div class="merheleler-trackcard is-active" data-card>
               <div class="merheleler-trackcard__visual">
                 <div class="merheleler-code">
                   <span class="merheleler-code__tag">${t('merheleler.row.0.exampleLabel')}</span>
@@ -128,16 +128,16 @@ export const merhelelerCardsMarkup = `
 // .merheleler-pin (hündürlüyü trackHeight+distance) içində sticky, üstü
 // (--pin-top) ekranın şaquli mərkəzinə düşür. Proqres pin wrapper-in
 // viewport-a nisbətən yuxarı kənarının --pin-top-a çatandan sonra nə qədər
-// yuxarı sürüşdüyündən (distance px üzərindən) hesablanır - sticky tutulana
-// qədər 0, pin buraxılandan sonra 1-də qalır (sticky öz-özünə buraxılır,
-// trackHeight+distance düzgün ölçüldüyü üçün bundan sonra əlavə boşluq
-// yaranmır). Kiçik ekranda (track+navbar+48 > innerHeight) pin YOX, köhnə
-// mövqe-əsaslı düstur (startTop/distance) işləyir. Mobildə (<768px) node-lar
-// öz mövqeyinə görə ayrı-ayrı aktivləşir, pin tətbiq olunmur. target monoton
-// artır (Math.max), 1-ə çatanda qalıcı kilidlənir. Görünən dəyər (current)
-// target-i rAF-da exponential ease ilə təqib edir (xətt dolğusu
-// transform: scaleX/scaleY) - sütun aktivləşməsi current-ə əsaslanır ki,
-// xətt düyünə vizual olaraq çatanda rənglənsin.
+// yuxarı sürüşdüyündən (distance px üzərindən) hesablanır. Kiçik ekranda
+// (track+navbar+48 > innerHeight) pin YOX, köhnə mövqe-əsaslı düstur
+// (startTop/distance) işləyir. Mobildə (<768px) node-lar öz mövqeyinə görə
+// ayrı-ayrı aktivləşir, pin tətbiq olunmur. Proqres (target) hər scroll-da
+// yenidən hesablanır - İKİ İSTİQAMƏTLİ-dir (monoton artım/kilid yoxdur).
+// Görünən dəyər (current) target-i rAF-da exponential ease ilə təqib edir
+// (xətt dolğusu transform: scaleX/scaleY) - sütun aktivləşməsi current-ə
+// əsaslanır. 1-ci sütun (threshold 0) həmişə aktivdir. Scroll/resize
+// listener-ləri yalnız .merheleler-pin ekrana yaxın olanda (IntersectionObserver,
+// rootMargin 100%) qoşulu olur.
 export function initMerhelelerTrack() {
   const section = document.querySelector('.merheleler-rows')
   if (!section) return
@@ -171,10 +171,10 @@ export function initMerhelelerTrack() {
   let thresholds = nodes.map(() => 0)
   let target = 0
   let current = 0
-  let locked = false
   let rafId = null
   let lastTime = null
   let resizeTimer = null
+  let listening = false
 
   function measureThresholds() {
     const trackRect = track.getBoundingClientRect()
@@ -187,6 +187,11 @@ export function initMerhelelerTrack() {
       if (!trackRect.width) return 0
       return (nodeRect.left + nodeRect.width / 2 - trackRect.left) / trackRect.width
     })
+    // 1-ci sütun həmişə aktivdir - node-un öz piksel mövqeyi (kənar
+    // boşluğuna görə) 0-dan bir qədər fərqli ola bilər, bu kiçik fərq
+    // progress 0-da reached yoxlamasını (value >= threshold) uğursuz edib
+    // açılışda 1-ci sütunun solğun görünməsinə səbəb olurdu.
+    thresholds[0] = 0
   }
 
   function layoutDesktop() {
@@ -235,24 +240,11 @@ export function initMerhelelerTrack() {
   function applyVisual(value) {
     fill.style.transform = isMobile ? `scaleY(${value})` : `scaleX(${value})`
     columns.forEach((col, i) => {
-      const reached = value >= thresholds[i] - 0.001
+      const reached = value >= thresholds[i]
       col.classList.toggle('is-active', reached)
       nodes[i].classList.toggle('is-active', reached)
       cards[i].classList.toggle('is-active', reached)
     })
-  }
-
-  function lock() {
-    if (locked) return
-    locked = true
-    current = 1
-    applyVisual(1)
-    if (rafId) {
-      cancelAnimationFrame(rafId)
-      rafId = null
-    }
-    window.removeEventListener('scroll', onScroll)
-    window.removeEventListener('resize', onResize)
   }
 
   function loop(now) {
@@ -260,43 +252,74 @@ export function initMerhelelerTrack() {
     lastTime = now
     current += (target - current) * (1 - Math.pow(0.9, dt / 16.67))
     const diff = Math.abs(target - current)
-    if (target >= 1 && diff < 0.0005) {
-      lock()
-      return
-    }
-    applyVisual(current)
     if (diff < 0.0005) {
+      current = target
+      applyVisual(current)
       rafId = null
       lastTime = null
       return
     }
+    applyVisual(current)
     rafId = requestAnimationFrame(loop)
   }
 
   function startLoop() {
-    if (rafId || locked) return
+    if (rafId) return
     lastTime = null
     rafId = requestAnimationFrame(loop)
   }
 
   function onScroll() {
-    if (locked) return
-    target = Math.max(target, computeTarget())
+    target = computeTarget()
     startLoop()
   }
 
   function onResize() {
-    if (locked) return
     clearTimeout(resizeTimer)
     resizeTimer = setTimeout(() => {
-      if (locked) return
       isMobile = mobileQuery.matches
       if (isMobile) clearDesktopPin()
       else layoutDesktop()
       measureThresholds()
-      target = Math.max(target, computeTarget())
-      startLoop()
+      target = computeTarget()
+      current = target
+      applyVisual(current)
     }, 150)
+  }
+
+  function addListening() {
+    if (listening) return
+    listening = true
+    target = computeTarget()
+    current = target
+    applyVisual(current)
+    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('resize', onResize, { passive: true })
+  }
+
+  function removeListening() {
+    if (!listening) return
+    listening = false
+    window.removeEventListener('scroll', onScroll)
+    window.removeEventListener('resize', onResize)
+    if (rafId) {
+      cancelAnimationFrame(rafId)
+      rafId = null
+    }
+    lastTime = null
+  }
+
+  function runAutoFill() {
+    const duration = 1600
+    const start = performance.now()
+    target = 1
+    function step(now) {
+      const t = Math.min(1, (now - start) / duration)
+      current = t
+      applyVisual(current)
+      if (t < 1) requestAnimationFrame(step)
+    }
+    requestAnimationFrame(step)
   }
 
   if (!isMobile) layoutDesktop()
@@ -305,20 +328,31 @@ export function initMerhelelerTrack() {
   current = target
   applyVisual(current)
 
+  if (document.documentElement.scrollHeight - window.innerHeight < distance + 40) {
+    runAutoFill()
+  } else {
+    const pinObserver = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) addListening()
+          else removeListening()
+        })
+      },
+      { rootMargin: '100% 0px' }
+    )
+    pinObserver.observe(pin)
+  }
+
   window.addEventListener(
     'load',
     () => {
-      if (locked) return
       isMobile = mobileQuery.matches
       if (!isMobile) layoutDesktop()
       measureThresholds()
-      target = Math.max(target, computeTarget())
+      target = computeTarget()
       current = target
       applyVisual(current)
     },
     { once: true }
   )
-
-  window.addEventListener('scroll', onScroll, { passive: true })
-  window.addEventListener('resize', onResize, { passive: true })
 }
