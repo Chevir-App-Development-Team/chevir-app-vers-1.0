@@ -743,6 +743,16 @@ html[data-theme='light'] #t2s-skeleton::after {
   border-color: var(--t-btn-border-hover);
 }
 
+/* "Canlı danış" (tercume/index.html) - yeganə <a class="btn">, button yoldaşlarından
+   fərqli olaraq default alt xətt göstərir və mərkəzləşmir - .btn/.btn-ghost-ə TOXUNULMUR
+   (button-lara da təsir edərdi), yalnız bu linkə yönləndirilir. */
+body.tercume a.btn {
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
 .field {
   display: flex;
   flex-direction: column;
