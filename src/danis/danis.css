@@ -99,10 +99,10 @@
   justify-content: flex-end;
   background: linear-gradient(
     to top,
-    color-mix(in srgb, var(--t-stage) 100%, transparent) 0%,
-    color-mix(in srgb, var(--t-stage) 85%, transparent) 40%,
-    color-mix(in srgb, var(--t-stage) 45%, transparent) 70%,
-    color-mix(in srgb, var(--t-stage) 0%, transparent) 100%
+    var(--t-stage) 0%,
+    color-mix(in srgb, var(--t-stage) 90%, transparent) 30%,
+    color-mix(in srgb, var(--t-stage) 50%, transparent) 62%,
+    transparent 100%
   );
 }
 

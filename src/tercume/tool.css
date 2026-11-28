@@ -562,17 +562,19 @@ body.tool #avatar {
 html[data-theme='light'] body.tool .danis-caption {
   background: linear-gradient(
     to top,
-    color-mix(in srgb, var(--t-panel-bg-bottom) 100%, transparent) 0%,
-    color-mix(in srgb, var(--t-panel-bg-bottom) 85%, transparent) 40%,
-    color-mix(in srgb, var(--t-panel-bg-bottom) 45%, transparent) 70%,
-    color-mix(in srgb, var(--t-panel-bg-bottom) 0%, transparent) 100%
+    var(--t-panel-bg-bottom) 0%,
+    color-mix(in srgb, var(--t-panel-bg-bottom) 90%, transparent) 30%,
+    color-mix(in srgb, var(--t-panel-bg-bottom) 50%, transparent) 62%,
+    transparent 100%
   );
 }
 
-/* ikinci kiçik sətir (işarə qlossu) - dəqiq #4a5b80 tokenləşdirilməyib, ən yaxın mövcud
-   mühüm mətn tokeni (--t-muted, #5d6e90) işlədilir. */
+/* ikinci kiçik sətir (işarə qlossu) - dəqiq #4a5b80 tokenləşdirilməyib; --t-muted (#5d6e90)
+   açıq zolağın rəngi (#b4cdef) üzərində AA-nı keçmir (ölçülüb: ~3.15:1) - --tool-modal-text-2
+   (#3b4a6b, eyni opaq fonda ~5.44:1) işlədilir, gözləyən mətnlə eyni rəng, kontrast təmin
+   olunur. */
 html[data-theme='light'] body.tool .danis-signs .final {
-  color: var(--t-muted);
+  color: var(--tool-modal-text-2);
 }
 
 html[data-theme='light'] body.tool .danis-status {
