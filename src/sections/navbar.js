@@ -26,7 +26,7 @@ const MENU_ENABLED_PAGES = ['home', 'tercume', 'nsosyal', 'haqqimizda', 'komanda
 // "tezliklə" bildirişinə düşür (bax langSwitchMarkup). RU-nu bir yerdə
 // söndürmək üçün bu xəritəni boş obyektə ({}) qaytarmaq kifayətdir - hamısı
 // avtomatik "tezliklə" vəziyyətinə düşər.
-const PAGE_EN_PATH = { home: 'en/', komanda: 'en/komanda/', ugurlar: 'en/ugurlar/', merheleler: 'en/merheleler/' }
+const PAGE_EN_PATH = { home: 'en/', haqqimizda: 'en/haqqimizda/', komanda: 'en/komanda/', ugurlar: 'en/ugurlar/', merheleler: 'en/merheleler/' }
 const PAGE_RU_PATH = { home: 'ru/', haqqimizda: 'ru/haqqimizda/', komanda: 'ru/komanda/', ugurlar: 'ru/ugurlar/', merheleler: 'ru/merheleler/' }
 
 // RU düyməsinin "tezliklə" bildirişi səhifənin dilindən asılı olmayaraq
@@ -182,7 +182,7 @@ const LOCALES = [
 ]
 
 function langSwitchMarkup(page, modifierClass = '') {
-  const azHref = `${BASE}${page === 'home' ? '' : ''}`
+  const azHref = page === 'home' ? BASE : `${BASE}${page}/`
   const blocks = LOCALES.map(({ code, pathMap }) => {
     const label = t(`common.nav.lang.${code}`)
     if (code === 'az') {
