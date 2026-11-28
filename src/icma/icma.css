@@ -405,6 +405,41 @@ body.icma .icma-field__error:empty {
   display: none;
 }
 
+/* 409 (eyni e-poçt) - e-poçt sahəsi qırmızı kontur + altında işarəli, açıq qırmızı fonlu
+   blok (digər sahələrin adi qırmızı yazı stili dəyişmir). */
+body.icma #err-email:not(:empty) {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: 0.6rem;
+  background: #fef3f2;
+  color: #b42318;
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+body.icma .icma-field__error-icon {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin-top: 0.15rem;
+}
+
+body.icma .icma-field__error-icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+body.icma #email[aria-invalid='true'] {
+  border-color: #b42318;
+}
+
+body.icma #email[aria-invalid='true']:focus-visible {
+  border-color: #b42318;
+  box-shadow: 0 0 0 3px rgba(180, 35, 24, 0.12);
+}
+
 body.icma .icma-form__consent {
   margin-top: 1.1rem;
   display: flex;
@@ -485,16 +520,16 @@ body.icma .icma-form__generic-error {
   color: #ff8a9a;
 }
 
-body.icma .icma-form__success {
+body.icma .icma-form__contact {
+  margin: 0.75rem 0 0;
   text-align: center;
-  padding: 1.5rem 0;
+  font-size: 0.72rem;
+  color: var(--ink-on-light-muted);
 }
 
-body.icma .icma-form__success p {
-  margin: 0;
-  font-size: var(--fs-body);
-  font-weight: 500;
-  color: var(--ink-on-light);
+body.icma .icma-form__contact a {
+  color: var(--chevir-blue);
+  font-weight: 600;
 }
 
 @media (max-width: 767px) {
@@ -502,4 +537,64 @@ body.icma .icma-form__success p {
     padding: 1.5rem;
     border-radius: 1.25rem;
   }
+}
+
+/* ---------- uğur popup-ı (start-modal mexanizmi - bax src/lib/startModal.js) ---------- */
+
+body.icma .icma-success-panel {
+  max-width: 420px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+body.icma .icma-success-panel .tool-modal__close {
+  position: absolute;
+  top: 0;
+  right: 0;
+}
+
+body.icma .icma-success-panel__icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 3.5rem;
+  height: 3.5rem;
+  margin-bottom: 1.25rem;
+  border-radius: 999px;
+  background: rgba(0, 113, 239, 0.1);
+  color: var(--chevir-blue);
+}
+
+body.icma .icma-success-panel__icon svg {
+  width: 1.75rem;
+  height: 1.75rem;
+}
+
+body.icma .icma-success-panel__title {
+  margin: 0;
+  font-size: var(--t-item-lg);
+  font-weight: 600;
+  color: var(--ink-on-light);
+}
+
+body.icma .icma-success-panel__text {
+  margin: 0.5rem 0 0;
+  font-size: var(--fs-small);
+  line-height: 1.55;
+  color: var(--ink-on-light-muted);
+}
+
+body.icma .icma-success-panel__btn {
+  margin-top: 1.5rem;
+  width: 100%;
+  padding: 0.85rem 1.5rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--brand-gradient);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
 }

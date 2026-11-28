@@ -48,5 +48,10 @@
   "form.errors.roles": "Ən azı bir seçim et.",
   "form.errors.consent": "Davam etmək üçün razılıq lazımdır.",
   "form.errors.generic": "Göndərmək alınmadı. Bir az sonra yenidən yoxla.",
-  "form.success": "Qeydiyyat tamamlandı. Tezliklə sizinlə əlaqə saxlayacağıq."
+  "form.errors.duplicateEmail": "Bu e-poçt artıq qeydiyyatdan keçib.",
+  "form.success.title": "Qeydiyyat uğurla tamamlandı",
+  "form.success.text": "İcmaya qoşuldunuz. Sizinlə əlaqə saxlanılacaq.",
+  "form.success.close": "Bağla",
+  "form.contact.pre": "Məlumatda səhv var? Düzəliş üçün ",
+  "form.contact.post": " ünvanına yazın."
 }

@@ -28,8 +28,8 @@ export async function submitCommunitySignup(payload) {
   }
 
   if (res.status === 201) return { ok: true, duplicate: false }
-  // Eyni e-poçt artıq varsa məlumat sızdırmamaq üçün istifadəçiyə uğur kimi göstərilir
-  // (çağıran tərəf bunu bilir, amma mesaj dəyişmir).
+  // Eyni e-poçt artıq varsa çağıran tərəf (icma/main.js) e-poçt sahəsinin altında
+  // ayrıca xəta göstərir - uğur popup-ı açılmır.
   if (res.status === 409) return { ok: true, duplicate: true }
 
   console.error('[community] gözlənilməyən status', res.status)

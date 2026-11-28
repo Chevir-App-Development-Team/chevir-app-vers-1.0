@@ -7,6 +7,7 @@ import '../styles/base.css'
 import '../styles/type-scale.css'
 import '../styles/sections/navbar.css'
 import '../styles/sections/content.css'
+import '../styles/start-modal.css'
 import './icma.css'
 
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
@@ -18,6 +19,11 @@ import { setupReveal } from '../lib/sectionEffects.js'
 import { t } from '../lib/i18n.js'
 import { communityStats } from '../data/community-stats.js'
 import { submitCommunitySignup } from '../lib/community.js'
+import { initStartModal } from '../lib/startModal.js'
+
+const ICON_CHECK_CIRCLE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>'
+const ICON_CLOSE = '<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13" /></svg>'
+const ICON_ALERT = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M8 5.2v3.3M8 10.8h.01"/></svg>'
 
 const ICON_WRITE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg>'
 const ICON_CHECK_BADGE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.5 2.5L16 9.5"/></svg>'
@@ -87,9 +93,6 @@ const joinMarkup = `
       </ul>
     </div>
     <div class="icma-form-card">
-      <div id="icma-form-success" class="icma-form__success" hidden>
-        <p>${t('icma.form.success')}</p>
-      </div>
       <form id="icma-form" novalidate>
         <h2 class="icma-form-card__heading">${t('icma.form.heading')}</h2>
         <p class="icma-form-card__lead">${t('icma.form.lead')}</p>
@@ -130,7 +133,7 @@ const joinMarkup = `
           <div class="icma-field">
             <label for="email">${t('icma.form.email')}</label>
             <input id="email" name="email" type="email" maxlength="160" autocomplete="email" placeholder="${t('icma.form.emailPlaceholder')}" aria-describedby="err-email" />
-            <p class="icma-field__error" id="err-email"></p>
+            <p class="icma-field__error" id="err-email" role="alert"></p>
           </div>
         </div>
 
@@ -155,6 +158,7 @@ const joinMarkup = `
 
         <button type="submit" class="icma-form__submit" id="icma-submit">${t('icma.form.submit')}</button>
         <p class="icma-form__generic-error" id="icma-generic-error" hidden></p>
+        <p class="icma-form__contact">${t('icma.form.contact.pre')}<a href="mailto:devteam@chevirapp.com">devteam@chevirapp.com</a>${t('icma.form.contact.post')}</p>
       </form>
     </div>
   </div>
@@ -180,35 +184,59 @@ setupReveal()
 const $ = (s, r = document) => r.querySelector(s)
 const $$ = (s, r = document) => [...r.querySelectorAll(s)]
 
-const JOINED_KEY = 'chevir-community-joined'
 const MIN_FILL_MS = 3000
 const formLoadedAt = Date.now()
 
-function hasJoined() {
-  try {
-    return localStorage.getItem(JOINED_KEY) === '1'
-  } catch {
-    return false
-  }
+// Uğurdan sonra forma səhifədə qalır (başqa kartla əvəzlənmir) - yalnız popup açılır və
+// forma öz ilkin (boş) vəziyyətinə qaytarılır. localStorage-də "artıq qoşulub" vəziyyəti
+// saxlanmır - səhifə yenilənəndə forma həmişə boş və açıq gəlir.
+function openSuccessModal() {
+  const root = document.createElement('div')
+  root.className = 'start-modal-root'
+  root.dataset.modalTheme = 'light'
+  root.innerHTML = `
+    <div class="tool-modal" id="icma-success">
+      <div class="tool-modal__backdrop"></div>
+      <div class="tool-modal__panel icma-success-panel" id="icma-success-panel" role="dialog" aria-modal="true" aria-labelledby="icma-success-title" tabindex="-1">
+        <button type="button" class="tool-modal__close" id="icma-success-close" aria-label="${t('icma.form.success.close')}">${ICON_CLOSE}</button>
+        <span class="icma-success-panel__icon">${ICON_CHECK_CIRCLE}</span>
+        <h2 id="icma-success-title" class="icma-success-panel__title">${t('icma.form.success.title')}</h2>
+        <p class="icma-success-panel__text">${t('icma.form.success.text')}</p>
+        <button type="button" class="icma-success-panel__btn" id="icma-success-btn">${t('icma.form.success.close')}</button>
+      </div>
+    </div>`
+  document.body.appendChild(root)
+
+  const closeBtn = root.querySelector('#icma-success-close')
+  initStartModal({
+    modal: root.querySelector('.tool-modal'),
+    panel: root.querySelector('.tool-modal__panel'),
+    closeBtn,
+    onClose: () => root.remove(),
+  })
+
+  root.querySelector('#icma-success-btn').addEventListener('click', () => closeBtn.click())
+  root.querySelector('.tool-modal__backdrop').addEventListener('click', () => closeBtn.click())
 }
 
-function markJoined() {
-  try {
-    localStorage.setItem(JOINED_KEY, '1')
-  } catch {
-    // localStorage yoxdursa sadəcə bu dəfəlik xatırlanmır
-  }
-}
-
-function showSuccess() {
-  $('#icma-form').hidden = true
-  $('#icma-form-success').hidden = false
+function resetForm(form) {
+  form.reset()
+  $$('.icma-chip').forEach((chip) => chip.classList.toggle('is-checked', $('input', chip).checked))
+  setFieldError('firstName')
+  setFieldError('lastName')
+  setFieldError('email')
+  $('#err-roles').textContent = ''
+  $('#err-consent').textContent = ''
 }
 
 function setFieldError(id, message = '') {
   const input = $(`#${id}`)
   const err = $(`#err-${id}`)
-  if (err) err.textContent = message
+  if (err) {
+    err.innerHTML = message && id === 'email'
+      ? `<span class="icma-field__error-icon">${ICON_ALERT}</span><span>${message}</span>`
+      : message
+  }
   if (input) input.setAttribute('aria-invalid', message ? 'true' : 'false')
 }
 
@@ -255,73 +283,79 @@ function focusInvalid(id) {
   $(`#${id}`)?.focus()
 }
 
-if (hasJoined()) {
-  showSuccess()
-} else {
-  $$('.icma-chip').forEach((chip) => {
-    const input = $('input', chip)
-    input.addEventListener('change', () => chip.classList.toggle('is-checked', input.checked))
+$$('.icma-chip').forEach((chip) => {
+  const input = $('input', chip)
+  input.addEventListener('change', () => chip.classList.toggle('is-checked', input.checked))
+})
+
+const form = $('#icma-form')
+const submitBtn = $('#icma-submit')
+const genericError = $('#icma-generic-error')
+
+$('#email').addEventListener('input', () => {
+  if ($('#err-email').textContent) setFieldError('email')
+})
+
+form.addEventListener('submit', async (e) => {
+  e.preventDefault()
+
+  // honeypot: botlar adətən görünən/görünməyən bütün sahələri doldurur - doluysa
+  // uğur göstərilir, amma heç nə göndərilmir.
+  if ($('#website').value.trim()) {
+    resetForm(form)
+    openSuccessModal()
+    return
+  }
+
+  const data = {
+    firstName: $('#firstName').value.trim().slice(0, 80),
+    lastName: $('#lastName').value.trim().slice(0, 80),
+    email: $('#email').value.trim().slice(0, 160),
+    phone: cleanPhone($('#phone').value.trim()).slice(0, 30),
+    roles: $$('input[name="roles"]:checked').map((el) => el.value),
+    consent: $('#consent').checked,
+  }
+
+  // çox tez göndərmə (bot) - sakitcə uğur göstərilir, göndərilmir.
+  if (Date.now() - formLoadedAt < MIN_FILL_MS) {
+    resetForm(form)
+    openSuccessModal()
+    return
+  }
+
+  const { ok, firstInvalid } = validate(data)
+  if (!ok) {
+    focusInvalid(firstInvalid)
+    return
+  }
+
+  genericError.hidden = true
+  submitBtn.disabled = true
+  submitBtn.textContent = t('icma.form.submitting')
+
+  const result = await submitCommunitySignup({
+    first_name: data.firstName,
+    last_name: data.lastName,
+    email: data.email,
+    phone: data.phone || null,
+    roles: data.roles,
+    consent: true,
+    lang: 'az',
   })
 
-  const form = $('#icma-form')
-  const submitBtn = $('#icma-submit')
-  const genericError = $('#icma-generic-error')
+  submitBtn.disabled = false
+  submitBtn.textContent = t('icma.form.submit')
 
-  form.addEventListener('submit', async (e) => {
-    e.preventDefault()
-
-    // honeypot: botlar adətən görünən/görünməyən bütün sahələri doldurur - doluysa
-    // uğur göstərilir, amma heç nə göndərilmir.
-    if ($('#website').value.trim()) {
-      showSuccess()
-      return
-    }
-
-    const data = {
-      firstName: $('#firstName').value.trim().slice(0, 80),
-      lastName: $('#lastName').value.trim().slice(0, 80),
-      email: $('#email').value.trim().slice(0, 160),
-      phone: cleanPhone($('#phone').value.trim()).slice(0, 30),
-      roles: $$('input[name="roles"]:checked').map((el) => el.value),
-      consent: $('#consent').checked,
-    }
-
-    // çox tez göndərmə (bot) - sakitcə uğur göstərilir, göndərilmir.
-    if (Date.now() - formLoadedAt < MIN_FILL_MS) {
-      showSuccess()
-      return
-    }
-
-    const { ok, firstInvalid } = validate(data)
-    if (!ok) {
-      focusInvalid(firstInvalid)
-      return
-    }
-
-    genericError.hidden = true
-    submitBtn.disabled = true
-    submitBtn.textContent = t('icma.form.submitting')
-
-    const result = await submitCommunitySignup({
-      first_name: data.firstName,
-      last_name: data.lastName,
-      email: data.email,
-      phone: data.phone || null,
-      roles: data.roles,
-      consent: true,
-      lang: 'az',
-    })
-
-    if (result.ok) {
-      markJoined()
-      showSuccess()
-    } else {
-      submitBtn.disabled = false
-      submitBtn.textContent = t('icma.form.submit')
-      genericError.textContent = t('icma.form.errors.generic')
-      genericError.hidden = false
-    }
-  })
-}
+  if (result.duplicate) {
+    setFieldError('email', t('icma.form.errors.duplicateEmail'))
+    focusInvalid('email')
+  } else if (result.ok) {
+    resetForm(form)
+    openSuccessModal()
+  } else {
+    genericError.textContent = t('icma.form.errors.generic')
+    genericError.hidden = false
+  }
+})
 
 window.addEventListener('load', () => ScrollTrigger.refresh())
