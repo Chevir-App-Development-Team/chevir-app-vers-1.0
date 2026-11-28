@@ -549,10 +549,15 @@ body.icma .icma-success-panel {
   text-align: center;
 }
 
+/* Baza .tool-modal__close-un margin:-12px fəndi burda lazım deyil (o, tool-modal__head-in
+   flex sırasında kənara "çəkmək" üçündür) - mütləq mövqedə bu, düyməni kartın kənarından
+   kənara çıxarıb üfüqi scroll və künc kəsilməsi yaradırdı. Panel-in öz padding-i daxilində
+   sabit boşluqla yerləşdirilir ki, 40px dairə tam görünsün və künc radiusu ilə toqquşmasın. */
 body.icma .icma-success-panel .tool-modal__close {
   position: absolute;
-  top: 0;
-  right: 0;
+  top: 0.75rem;
+  right: 0.75rem;
+  margin: 0;
 }
 
 body.icma .icma-success-panel__icon {
