@@ -1310,3 +1310,23 @@ html[lang='ru'] .navbar__end {
 html[lang='ru'] .navbar__lang {
   gap: 11px;
 }
+
+/* ---------- Alət səhifələri (/qeyd, /rey, /danis): fon qradiyentinin dinamik viewport-u izləməsi ----------
+   EHTİYAT TƏDBİRİ - real iPhone-da SÜBUT OLUNMAMIŞDIR. `body.tercume::before`
+   (src/tercume/tercume.css, bu fayl qadağan - TOXUNULMUR) `position:fixed;
+   inset:0` ilə ölçülür. iPhone Safari-nin dinamik alət zolağı (toolbar)
+   yığılıb-açılanda fix-mövqeli elementlərin örtmə qutusu bəzi mühərrik
+   versiyalarında "large viewport"-a görə sabit qalıb real görünən sahəni
+   izləməyə bilər - nəzəri olaraq zolaq yığılanda aşağıda açılan əlavə
+   sahədə köhnə örtük qalır. Playwright/Chromium-da (iPhone 13 emulyasiyası,
+   DPR 1.25/2/3, təzə yükləmə + 1px resize, bütün scroll mövqeləri) bu kəsik
+   TAPILMADI - Chromium-un fix-mövqe mexanizmi Safari-dən fərqli ola bilər,
+   ona görə bura YALNIZ ehtiyat olaraq, `height:100dvh` ilə DİNAMİK
+   viewport-u izləyən ayrıca ölçü verilir. `body.tool` (yalnız bu üç
+   səhifədə var, /tercume-də yoxdur) + `.tercume` ilə spesifikliyi
+   `body.tercume::before`-dan ARTIQ saxlayır (class sayı 2>1) - /tercume-in
+   öz ::before-u TOXUNULMUR (ölçülüb: əvvəl/sonra hər ikisi eyni, height
+   664px, fon eyni gradient). */
+body.tool.tercume::before {
+  height: 100dvh;
+}
