@@ -2256,6 +2256,45 @@ body.is-fit .fit-tabpanel.is-active > .card:last-child .words {
 }
 
 /* ══════════════════════════════════════════════════════════
+   Planşet (768-1099px) - is-fit (≥1100×560, layout.js) bu aralığa
+   çatmır, ona görə normal sürüşən səhifə axını (yuxarıdakı
+   @media(max-width:1160px) bloku) qalır - DÜZƏN DƏYİŞMİR (.stage iki
+   panel, kamera+skeleton, yan-yana). Yalnız əlavə: aşağıdakı ≤767px
+   Mobil blokundakı EYNİ `.fit-left{display:contents}` + sticky `.stage`
+   texnikası - panellər navbarın altında sabit qalır, `.fit-strip`
+   (düymələr) və `.sidebar` altından normal axınla scroll olur. Mobildən
+   fərqli olaraq `.stage`-in öz 2-sütunlu grid-i (base, sətir 432-437)
+   SAXLANILIR (`.stage{grid-template-columns:1fr 1fr}` buradan
+   dəyişdirilmir) - yalnız iki panelin ORTAQ hündürlüyü təyin olunur,
+   qalan hər şeyi grid-in `align-items:stretch` defoltu özü edir (hər iki
+   panel avtomatik eyni hündürlüyə dartılır). Yuxarıdakı
+   @media(max-width:1160px)-dəki `.stage .viewport{min-height:340px}`
+   qaydasını source-order ilə üstələmək üçün bu blok ONDAN SONRA gəlir.
+   clamp(200px,38dvh,360px): 768×1024/820×1180/900×1100-də 38dvh>360
+   olduğu üçün 360-da kəsilir (ekranın 35.2/30.5/32.7%-i, 40%
+   tələbindən aşağı); 1024×768 bu aralıqdan kənardır (is-fit-dən də
+   aşağı, 1099-dan kiçik AMMA max-width:1160 bloku onsuz da tətbiq
+   olunur - 1024 bu media sorğusuna girir, 38%×768=292<360, kəsilmə
+   yoxdur, 292/768=38%, hələ 40%-dən aşağı). */
+@media (min-width: 768px) and (max-width: 1099px) {
+  .fit-left {
+    display: contents;
+  }
+
+  .stage {
+    position: sticky;
+    top: var(--navbar-h-real, var(--navbar-h));
+    z-index: 5;
+    height: clamp(200px, 38dvh, 360px);
+    min-height: 0;
+  }
+
+  .stage .viewport {
+    min-height: 0;
+  }
+}
+
+/* ══════════════════════════════════════════════════════════
    Mobil (≤767px) — Variant B: sabit stage (sticky, böyük kadr +
    kiçik PiP skeleton) + bir-sütunlu kart axını. layout.js-in
    initMobileLayout()-u #topbar-ctrl-s2t/#topbar-ctrl-t2s-i öz
