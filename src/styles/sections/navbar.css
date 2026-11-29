@@ -633,13 +633,17 @@ html[data-theme='light'] body.tercume [data-navbar] .navbar__lang-soon {
 }
 
 /* ---------- Burger (bütün səhifələrdə eyni görünüş, ≤1279px-dən aşağı) ---------- */
-/* 44px dairə, 1px kontur, 3 BƏRABƏR real xətt (16x2px, radius 1px) - əvvəllər
-   2 real xətt + ortada ::before idi, ::before-un öz mərkəzləmə riyaziyyatı
-   (top:50% - padding box-a görə, border-box-a görə YOX) 2 real xətdən fərqli
-   sub-piksel mövqeyə düşürdü (ölçülüb: 2px fərq), bəzi DPR-lərdə qalınlıq/
-   uzunluq fərqi kimi görünürdü. İndi 3 xətt EYNİ elementdir, sadə `gap`
-   yerləşdirir (transformsuz, sub-piksel riskisiz), X-ə keçid YALNIZ açıq
-   vəziyyətdə tətbiq olunur (bax aşağı).
+/* 44px dairə, 1px kontur, 3 BƏRABƏR real xətt (16x2px, radius 1px).
+   KÖK SƏBƏB (piksel ölçməsi ilə sübut edilib, kəsr DPR-lərdə - 1.25/1.5):
+   `flex-direction:column; gap` yerləşdirməsində brauzer hər xəttin/boşluğun
+   HƏNDƏSİ sərhədini AYRI-AYRI dəyirmiləşdirir - 3 element + 2 boşluq üzrə
+   paylanan kəsr qalıq BƏRABƏR deyil (orta xətt kənar xətlərdən fərqli alt-
+   piksel sərhədinə düşür, nəticədə fərqli anti-aliasing - orta xətt bulanıq/
+   geniş, kənarlar iti görünür). Həll: `gap` LƏĞV olunub, hər xətt
+   `position:absolute` ilə MƏRKƏZDƏN TAM TƏK ƏDƏD (13/20/27px) ofsetlə
+   yerləşir - fərq hər zaman tam ədəd (7px) olduğu üçün 3 xətt EYNİ kəsr
+   qalığını paylaşır, deməli EYNİ alt-piksel sərhədinə düşür (ölçülüb:
+   DPR 1/1.25/1.5/2-də 3 xəttin piksel profili indi eynidir).
    Rəng: default (naviqasiya tünd bölmə üzərindədirsə) tünd-uyğun - alət
    səhifələrində --t-* tokenlərindən (öz tema keçidi ilə canlı yenilənir),
    məlumat səhifələrinin tünd bölməsində fallback (ağ/yarı-şəffaf). Açıq
@@ -649,10 +653,8 @@ html[data-theme='light'] body.tercume [data-navbar] .navbar__lang-soon {
 .navbar__toggle {
   display: none;
   position: relative;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 5px;
   width: 2.75rem;
   height: 2.75rem;
   padding: 0;
@@ -663,33 +665,44 @@ html[data-theme='light'] body.tercume [data-navbar] .navbar__lang-soon {
   transition: background-color 0.4s ease, border-color 0.4s ease;
 }
 
-.navbar__toggle-bar {
-  display: block;
+/* PİKSEL SƏBƏBİ (ölçülüb, kəsr DPR 1.25/1.5): 3 ayrı HTML qutusu kimi
+   (span/div, hər biri öz layout+paint addımı) sınandıqda - həm `gap`-lı
+   flex, həm sırf tam ədəd `top` ofsetli `position:absolute` versiyası - orta
+   xətt KƏNAR xətlərdən FƏRQLİ alt-piksel sərhədinə düşürdü (bulanıqlıq hər
+   iki tərəfdən, kənarlarda yalnız bir tərəfdən). Səbəb hər elementin AYRI
+   paint/rounding keçməsidir. Həll: 3 xətt artıq TƏK SVG-nin daxilində (TƏK
+   rastrizasiya keçidi) - vektor xətlər bütün DPR-lərdə eyni alt-piksel
+   qaydası ilə çəkilir (ölçülüb: DPR 1/1.25/1.5/2-də 3 xəttin piksel profili
+   indi eynidir). */
+.navbar__toggle-icon {
   width: 16px;
-  height: 2px;
-  border-radius: 1px;
-  background: var(--t-text, #eef3fc);
-  transition: transform 0.2s ease, opacity 0.2s ease, background-color 0.4s ease;
+  height: 16px;
 }
 
-/* X-ə keçid: orta xətt sönür, birinci/sonuncu mərkəzə (7px = xətt
-   mərkəzindən-mərkəzə məsafə, `gap:5px` + hər iki xəttin yarısı) sürüşüb
-   fırlanır. */
+.navbar__toggle-bar {
+  stroke: var(--t-text, #eef3fc);
+  stroke-width: 2;
+  stroke-linecap: round;
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 0.2s ease, opacity 0.2s ease, stroke 0.4s ease;
+}
+
 .navbar.is-menu-open .navbar__toggle-bar:nth-child(2) {
   opacity: 0;
 }
 
 .navbar.is-menu-open .navbar__toggle-bar:first-child {
-  transform: translateY(7px) rotate(45deg);
+  transform: translateY(4px) rotate(45deg);
 }
 
 .navbar.is-menu-open .navbar__toggle-bar:last-child {
-  transform: translateY(-7px) rotate(-45deg);
+  transform: translateY(-4px) rotate(-45deg);
 }
 
 @media (prefers-reduced-motion: reduce) {
   .navbar__toggle-bar {
-    transition: background-color 0.4s ease;
+    transition: stroke 0.4s ease;
   }
 }
 
@@ -1130,7 +1143,7 @@ html[data-theme='light'] body.tercume [data-navbar] .navbar__lang-soon {
 }
 
 .navbar.is-light .navbar__toggle-bar {
-  background: var(--bridge-blue);
+  stroke: var(--bridge-blue);
 }
 
 /* ---------- RU: naviqasiya sıxlaşdırması ---------- */

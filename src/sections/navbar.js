@@ -290,9 +290,11 @@ export function navbarMarkup({ page = 'home', light = false } = {}) {
     <a class="navbar__cta" href="${ctaHref}">${t('common.nav.cta')}</a>
   </div>
   <button class="navbar__toggle" type="button" aria-expanded="false" aria-controls="navbar-links" aria-label="${t('common.nav.toggleAriaLabel')}">
-    <span class="navbar__toggle-bar"></span>
-    <span class="navbar__toggle-bar"></span>
-    <span class="navbar__toggle-bar"></span>
+    <svg class="navbar__toggle-icon" viewBox="0 0 16 16" aria-hidden="true">
+      <line class="navbar__toggle-bar" x1="0" y1="4" x2="16" y2="4" />
+      <line class="navbar__toggle-bar" x1="0" y1="8" x2="16" y2="8" />
+      <line class="navbar__toggle-bar" x1="0" y1="12" x2="16" y2="12" />
+    </svg>
   </button>
   <div class="navbar__scrim" data-nav-scrim></div>
   <nav class="navbar__links" id="navbar-links" role="dialog" aria-modal="true" aria-label="${t('common.nav.toggleAriaLabel')}">
