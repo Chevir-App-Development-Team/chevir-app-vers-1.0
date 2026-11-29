@@ -2379,6 +2379,15 @@ body.is-fit .fit-tabpanel.is-active > .card:last-child .words {
     order: 0; /* @media max-width:1099px-dəki order:4-ü neytrallaşdırır */
   }
 
+  /* #topbar-ctrl-s2t .row-dakı 3 nowrap düymə (flex:none) bir sətirdə
+     sıxılmır - min-content eni konteynerdən enli olub bütün .panel
+     sütununu (və onunla .stage-i) genişləndirirdi, üfüqi daşmaya səbəb
+     olurdu (ölçülüb: .row 371px, konteyner 366px). wrap ikinci sətrə
+     buraxır, hər düymə öz enində qalır. */
+  .topbar-ctrl .row {
+    flex-wrap: wrap;
+  }
+
   /* .page-title (h1+p) mock-da göstərilmir - vizual gizli (is-fit-in eyni
      texnikası), DOM sırası dəyişməsin deyə order silinir (aşağıda) - bu
      da .tabs-in .status-dan ƏVVƏL görünməsini təmin edir (mock sırası:
