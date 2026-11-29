@@ -311,14 +311,21 @@ export function navbarMarkup({ page = 'home', light = false } = {}) {
 `
 }
 
-// Scroll > 40px-dən sonra görünən nazik "kölgə" xətti (.is-scrolled) - home-da
+// Scroll > 0px-dən sonra görünən qatı fon/"kölgə" (.is-scrolled) - home-da
 // hero.js-dəki initNavbar() özü idarə edir (digər bölmə detektoru ilə
-// birləşik), digər səhifələrdə həmin EYNİ sinif/hədd üçün bu kiçik köməkçi
+// birləşik), digər səhifələrdə həmin EYNİ sinif üçün bu kiçik köməkçi
 // istifadə olunur ki, xətt scroll vəziyyətindən asılı olmayaraq həmişə
 // görünməsin (əvvəlki bug: markup-a hardcode olunurdu).
+// Həddin əvvəlki dəyəri (40px) ölçülüb: /qeyd/, /rey/, /danis/, /nsosyal/
+// kimi səhifələrdə başlıq mətni navbarın altından elə yaxın başlayır ki,
+// scrollY təxminən 10-17px-də artıq navbarla üst-üstə düşür - 40px həddi
+// isə bu məzmun şəffaf navbarın ARXASINDAN keçərkən hələ fon qoymur
+// (Playwright-də iPhone 13 emulyasiyası ilə ölçülüb: scrollY=17-də
+// overlap=true, isScrolled hələ false). 0-a endirilib ki, fon scroll
+// başlayan kimi dərhal qoyulsun.
 export function initScrollShadow(navbarEl) {
   if (!navbarEl) return
-  const update = () => navbarEl.classList.toggle('is-scrolled', scrollY > 40)
+  const update = () => navbarEl.classList.toggle('is-scrolled', scrollY > 0)
   update()
   addEventListener('scroll', update, { passive: true })
 }
