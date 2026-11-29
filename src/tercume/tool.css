@@ -397,6 +397,21 @@ body.tool .tool-modal__panel--wide {
   max-width: 1040px;
 }
 
+/* /qeyd/-in Razılıq paneli (wide) - masaüstü padding 40px-dən 32px-ə düşür,
+   × düyməsi (özü 40px, margin -12px, 40-12=28px-dən bucaqdan) başlıqla
+   üst-üstə düşməsin deyə margin -16px (32-16=16px bucaqdan). 720px-dən aşağı
+   (mobil) panel artıq öz padding/margin-ini aşağıdakı media query-dən alır,
+   bura toxunmur. */
+@media (min-width: 721px) {
+  body.tool .tool-modal__panel--wide {
+    padding: 32px;
+  }
+
+  body.tool .tool-modal__panel--wide .tool-modal__close {
+    margin: -16px;
+  }
+}
+
 body.tool .tool-modal__panel--narrow {
   max-width: 560px;
 }
