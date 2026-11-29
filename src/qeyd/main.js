@@ -132,8 +132,13 @@ async function startCamera() {
   $('#cam-state').textContent = '· MediaPipe yüklənir'
   try {
     st.lms ??= await createLandmarkers({ face: true })
+    // `aspectRatio` əlavə olunub - telefon portret tutulanda sensor özü dar-hündür kadr
+    // verməyə meyillidir, `width`/`height` ideal-i təkbaşına kifayət etmirdi (ölçülüb:
+    // stage-in eninin ~28%-i). Hamısı `ideal`-dır (exact/min/max yox) - heç biri
+    // OverconstrainedError atmır, qəbul edilməyən cihazda brauzer sadəcə ən yaxın modeli
+    // seçir (indiki fallback davranış dəyişmir).
     st.stream = await navigator.mediaDevices.getUserMedia({
-      video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: st.facing }, audio: false,
+      video: { width: { ideal: 1280 }, height: { ideal: 720 }, aspectRatio: { ideal: 16 / 9 }, facingMode: st.facing }, audio: false,
     })
     const v = $('#cam')
     v.srcObject = st.stream

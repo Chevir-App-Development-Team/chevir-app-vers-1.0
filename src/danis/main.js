@@ -180,6 +180,19 @@ async function start() {
   // təkrar basış `disabled`-ə görə heç nə etmir (s2s.start() ikinci dəfə çağırılmır).
   // Kamera/model açılması həqiqətən gecikəndə istifadəçi düymənin cavab verdiyini görür.
   btn.disabled = true
+  // s2s.js (/tercume ilə ORTAQ, oraya toxunmur) daxilində getUserMedia yalnız width/height
+  // ideal-i istəyir - telefon portret tutulanda sensor dar-hündür kadr verməyə meyillidir
+  // (ölçülüb: stage-in eninin ~28%-i). `aspectRatio` eyhamını YALNIZ bu səhifədə, YALNIZ
+  // bir dəfəlik çağırışda əlavə etmək üçün getUserMedia bir anlıq əhatə olunur - ilk
+  // çağırışda özünü dərhal əsl funksiyaya qaytarır, s2s.js-in özü dəyişmir.
+  const origGetUserMedia = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices)
+  navigator.mediaDevices.getUserMedia = (constraints) => {
+    navigator.mediaDevices.getUserMedia = origGetUserMedia
+    if (constraints?.video && typeof constraints.video === 'object') {
+      constraints = { ...constraints, video: { ...constraints.video, aspectRatio: { ideal: 16 / 9 } } }
+    }
+    return origGetUserMedia(constraints)
+  }
   try {
     await s2s.start()
     btn.hidden = true
