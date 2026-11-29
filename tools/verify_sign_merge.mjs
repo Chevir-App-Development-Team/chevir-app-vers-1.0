@@ -6,6 +6,7 @@
 import { readFileSync } from 'node:fs';
 import * as FT from '../src/tercume/features.js';
 import { LocalRecognizer, signGroups } from '../src/tercume/recognizer.js';
+import { signName } from '../src/tercume/signname.js';
 
 const root = new URL('../', import.meta.url);
 const merge = JSON.parse(readFileSync(new URL('public/tercume/assets/sign_merge.json', root), 'utf8'));
@@ -88,6 +89,15 @@ const view = ({ offset, shape }) => all.subarray(offset, offset + shape.reduce((
     }
   }
   check(worst < 1e-5 && sums < 1e-4, `cümlə modeli, ${frames} kadr: birləşmiş ehtimal = cəm (maks fərq ${worst.toExponential(1)}), hər kadr 1-ə bərabər`);
+}
+
+// Ekranda göstərilən ad (signname.js, sign_merge.json "display" ← ml/label_text.csv): model yükləndikdən sonra
+// çiplər etiketin düzgün yazılışını göstərir, xəritədə olmayan etiket olduğu kimi qalır
+{
+  const d = merge.display ?? {};
+  const upper = Object.entries(d).every(([k, v]) => v === v.toLocaleUpperCase('az') && v !== k);
+  check(Object.keys(d).length > 0 && upper && signName('GUN') === d.GUN && signName('EV') === 'EV',
+    `ekran adları: ${Object.keys(d).length} etiket (məs. GUN → ${signName('GUN')}), qalanları dəyişmir`);
 }
 
 console.log(ok ? '\nHamısı keçdi.' : '\nUYĞUNSUZLUQ VAR.');

@@ -24,6 +24,23 @@ from .zenodo import Member, read_many
 DYNAMIC_LETTERS = set('çdgköüyz')          # same split as tools/build_poses.py
 RUN_GAP = 20                               # frame-number gap that starts a new clip
 
+# Annotation labels renamed as they are read, keyed by the SHA-256 of the label so the original is not written
+# here: one label whose AzSLD spelling has an unwanted reading becomes AzSLD's own sentence gloss for that sign
+# (sentence 167). ml/splits/glosses_split.csv and the installed models already use the new name.
+RENAMED_LABELS = {'881ad83b5b45ff952ef88a2e9c0756a50e2578b1593dea621b87c54b13f9dc54': 'SƏRBƏST'}
+
+
+def rename_label(gloss):
+    """An annotation label → the name used everywhere (RENAMED_LABELS); any other value unchanged."""
+    if not isinstance(gloss, str):
+        return gloss
+    return RENAMED_LABELS.get(hashlib.sha256(gloss.encode('utf-8')).hexdigest(), gloss)
+
+
+def rename_labels(text):
+    """rename_label on each space-separated label of a gloss sequence, the separators kept."""
+    return re.sub(r'\S+', lambda m: rename_label(m.group()), text)
+
 
 def az_lower(s: str) -> str:
     """Azerbaijani lower-case: I → ı, İ → i (str.lower() gets these wrong)."""
@@ -75,7 +92,7 @@ def sentences_index(members: list[Member]):
         })
         for t in d.get('tags', []):
             fr = t.get('frameRange') or [None, None]
-            tags.append({'key': t['key'], 'gloss': t['name'], 'rec_id': rid, 'start': fr[0], 'end': fr[1],
+            tags.append({'key': t['key'], 'gloss': rename_label(t['name']), 'rec_id': rid, 'start': fr[0], 'end': fr[1],
                          'labeler': t.get('labelerLogin'), 'created': t.get('createdAt')})
     tags, recs = pd.DataFrame(tags), pd.DataFrame(recs)
     tags['dup'] = _duplicates(tags)
@@ -83,7 +100,7 @@ def sentences_index(members: list[Member]):
     sentences = pd.DataFrame(columns=['folder', 'text', 'glosses'])
     if lst:
         rows = list(csv.reader(io.StringIO(next(read_many(lst))[1].decode('utf-8-sig'))))
-        sentences = pd.DataFrame([{'folder': r[0].strip(), 'text': r[1].strip(), 'glosses': r[2].strip()}
+        sentences = pd.DataFrame([{'folder': r[0].strip(), 'text': r[1].strip(), 'glosses': rename_labels(r[2].strip())}
                                   for r in rows[1:] if len(r) >= 3])
     return tags, recs, sentences
 

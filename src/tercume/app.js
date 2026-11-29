@@ -13,6 +13,7 @@ import { CyberHand } from './skeleton.js';
 import { SignToText } from './s2t.js';
 import { TextToSign, loadPoses } from './t2s.js';
 import { HAND_CONNECTIONS } from './hands.js';
+import { signName } from './signname.js';
 import './layout.js';
 
 const $ = (s) => document.querySelector(s);
@@ -336,7 +337,7 @@ function renderPredictions(top) {
   const box = $('#pred-grid');
   if (!top.length) { box.innerHTML = '<div class="pred-empty">Hələ proqnoz yoxdur</div>'; return; }
   box.innerHTML = top.slice(0, 3).map((t) => {
-    const label = t.label === ' ' ? '␣' : t.label;
+    const label = t.label === ' ' ? '␣' : signName(t.label);
     return `<div class="pred">
       <div class="pred-ch">${escapeHtml(label)}</div>
       <div class="pred-bar"><i style="width:${(t.p * 100).toFixed(1)}%"></i></div>
@@ -349,9 +350,9 @@ function renderSigns(signs, nNew = 0) {
   $('#signs').innerHTML = signs.length
     ? signs.map((s, i) => {
       const unk = state.s2w?.rec.manifest.unknown_label;
-      const alt = s.top.map((t) => `${t.label === unk ? 'naməlum' : t.label} ${(t.p * 100).toFixed(0)}%`).join(' · ');
+      const alt = s.top.map((t) => `${t.label === unk ? 'naməlum' : signName(t.label)} ${(t.p * 100).toFixed(0)}%`).join(' · ');
       const cls = ['s', i >= signs.length - nNew && 'new', s.unsure && 'unsure'].filter(Boolean).join(' ');
-      const label = s.unknown ? 'naməlum' : s.unsure ? `${s.label}?` : s.label;
+      const label = s.unknown ? 'naməlum' : s.unsure ? `${signName(s.label)}?` : signName(s.label);
       return `<span class="${cls}" title="${escapeHtml(alt)}">${escapeHtml(label)}<em>${Math.round(s.p * 100)}%</em></span>`;
     }).join('')
     : '<span class="muted">boş</span>';
@@ -359,7 +360,7 @@ function renderSigns(signs, nNew = 0) {
 
 function renderSentence(words, nNew, match, text = null) {
   $('#sentence-words').innerHTML = words.length
-    ? words.map((w, i) => `<span class="s${i >= words.length - nNew ? ' new' : ''}${w.pending ? ' unsure' : ''}">${escapeHtml(w.label)}<em>${Math.round(w.p * 100)}%</em></span>`).join('')
+    ? words.map((w, i) => `<span class="s${i >= words.length - nNew ? ' new' : ''}${w.pending ? ' unsure' : ''}">${escapeHtml(signName(w.label))}<em>${Math.round(w.p * 100)}%</em></span>`).join('')
     : '<span class="muted">boş</span>';
   // Mətn: AzSLD-də yaxın cümlə varsa onun mətni, yoxsa işarələrdən qurulmuş mətn (gloss2text.js)
   const m = $('#sentence-match');
