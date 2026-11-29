@@ -203,6 +203,42 @@ body.tool {
     min-height: 0;
     border-radius: var(--radius);
   }
+
+  /* Başlıq yanındaki etiket (#who - "p01 · sağ əl", #release - "buraxılış
+     ...") dar enlərdə h1/p ilə yanaşı sıxılıb 2 sətrə düşürdü
+     (.tool-head {justify-content:space-between} default). Etiket başlıq
+     blokundan SONRA, sola hizalı, tək sətirdə. */
+  .tool-head {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .tool-head .badge {
+    white-space: nowrap;
+    font-size: 12px;
+  }
+
+  /* /qeyd/: "Kamera işləyir" düyməsi + yanındaki izah mətni tam enli,
+     izah düymənin ALTINDA (əvvəllər yan-yana sıxılırdı). `:has(#btn-cam)`
+     ilə yalnız /qeyd/-in bu sırası hədəflənir, /rey/-in "Göstər"+"Sürət"
+     sırasına (aşağı) toxunmur. */
+  .tool-play:has(#btn-cam) {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .tool-play:has(#btn-cam) .btn,
+  .tool-play:has(#btn-cam) #frame-hint {
+    width: 100%;
+  }
+
+  /* /rey/: "Göstər" solda (flex:1, 48px), "Sürət"+seçim sağda - konteynerin
+     mövcud `align-items:center`-i (baza `.tool-play` qaydası) hündürlük
+     fərqinə baxmayaraq hər ikisinin mərkəzini avtomatik düzləndirir. */
+  .tool-play:has(#btn-play) .btn-primary {
+    flex: 1;
+    height: 48px;
+  }
 }
 
 /* ── /qeyd/ ── */
