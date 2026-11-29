@@ -178,6 +178,34 @@ body.tool {
 }
 
 /* ══════════════════════════════════════════════════════════
+   Planşet (768-900px) - mobildəki (aşağıdakı ≤767px blok) EYNİ
+   `.tool-stage{display:contents}` + sticky `.viewport` texnikası, yalnız
+   hündürlük düsturu fərqlidir (mobil sabit 226px işlədir, bura clamp ilə
+   ekran hündürlüyünə görə, çünki planşetdə dik ölçü daha çox dəyişkəndir).
+   Yuxarıdakı @media(max-width:900px)-dən SONRA gəlir ki, eyni spesifiklikli
+   `.tool-stage .viewport{height:46vh}` qaydasını source-order ilə üstələsin
+   (900px bloku 768-900 aralığını da əhatə edir). clamp(200px,38dvh,330px):
+   768×1024/820×1180/900×1100-də 38dvh > 330 olduğu üçün 330-da kəsilir
+   (ekranın ~30-32%-i, 40% tələbindən aşağı) - 330 həddi /danis/-in eyni
+   aralıqdakı kombinə olunmuş qutusu ilə (caption 72px, bax danis.css) 40%-i
+   keçməsin deyə seçilib (bax orada izah). 1024×768 bu aralıqdan kənardır
+   (>900px, iki sütun, dəyişmir). */
+@media (min-width: 768px) and (max-width: 900px) {
+  .tool-stage {
+    display: contents;
+  }
+
+  .tool-main .viewport {
+    position: sticky;
+    top: var(--navbar-h-real, var(--navbar-h));
+    z-index: 5;
+    height: clamp(200px, 38dvh, 330px);
+    min-height: 0;
+    border-radius: var(--radius);
+  }
+}
+
+/* ══════════════════════════════════════════════════════════
    Mobil (≤767px) - yığcam sticky stage. /tercume/-dəki (tercume.css)
    `.fit-left {display:contents}` + sticky `.stage` texnikasının eyni
    fikri: `.tool-stage` (section) öz qutusunu ləğv edir (display:contents),
