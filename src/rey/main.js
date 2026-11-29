@@ -148,7 +148,7 @@ function show(i) {
   }
   $('#btn-play').textContent = t2s ? 'Göstər' : 'İşarələri göstər'
   $('#btn-prev').disabled = i === 0
-  $('#btn-next').textContent = i === st.items.length - 1 ? 'Saxla' : 'Saxla və növbəti →'
+  $('#btn-next').textContent = i === st.items.length - 1 ? 'Saxla' : 'Saxla və növbəti'
   renderList()
 }
 
