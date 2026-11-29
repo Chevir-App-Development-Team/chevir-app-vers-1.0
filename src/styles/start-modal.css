@@ -104,6 +104,16 @@
   max-width: 1040px;
 }
 
+@media (min-width: 721px) {
+  .start-modal-root .tool-modal__panel--wide {
+    padding: 32px;
+  }
+
+  .start-modal-root .tool-modal__panel--wide .tool-modal__close {
+    margin: -16px;
+  }
+}
+
 .start-modal-root .tool-modal__panel--narrow {
   max-width: 560px;
 }
