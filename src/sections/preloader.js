@@ -130,10 +130,6 @@ function runSplashAnimation(lenis, onDone) {
   const splashEl = document.getElementById('splash')
   const desc = document.querySelector('.hero__desc')
   const nsosyalBtn = document.querySelector('.hero__nsosyal-btn')
-  // navbar__actions əvəzinə iki ayrı element (bax navbar.js/hero.js) - grid
-  // 1fr auto 1fr düzümündə linklər və CTA artıq ortaq konteynerdə deyil.
-  const navLinks = document.querySelector('.navbar__links')
-  const navCta = document.querySelector('.navbar__cta')
   const scrollBtn = document.querySelector('.hero__scroll')
   // Hədəf nüsxə (ağ/tünd-fon üçün, yoxsa göy/açıq-fon üçün) SABİT seçilmir -
   // hero indi açıq olsa da, səhifə scroll bərpası ilə (brauzerin öz
@@ -302,8 +298,14 @@ function runSplashAnimation(lenis, onDone) {
   }
 
   // e) Hero məzmunu - uçuş bitməzdən HERO_LEAD qədər əvvəl başlayır (overlap).
+  // `.navbar__links`/`.navbar__cta` BURADAN ÇIXARILIB (əvvəllər bu siyahıda idi) -
+  // onların görünmə keçidi artıq TAMAMİLƏ CSS-dədir (`.navbar.is-revealed`, bax
+  // navbar.css), GSAP-ın buraxdığı inline `transform` (yalnız `y` dəyişsə də x-i də
+  // həmin anın qiymətinə "kilidləyir") drawer-in CSS sinif-əsaslı açılma/bağlanma
+  // transform-unu HƏMİŞƏLİK üstələyirdi (kəşf edilib: burger basılanda drawer
+  // açılmırdı, çünki inline transform CSS-dən üstün idi).
   tl.to(
-    [desc, nsosyalBtn, navLinks, navCta, scrollBtn].filter(Boolean),
+    [desc, nsosyalBtn, scrollBtn].filter(Boolean),
     { autoAlpha: 1, y: 0, duration: TIMING.HERO_DURATION, stagger: TIMING.HERO_STAGGER, ease: 'power2.out' },
     TIMING.HERO_START
   )
