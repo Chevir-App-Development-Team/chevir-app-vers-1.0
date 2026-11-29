@@ -410,6 +410,18 @@ function openNavbarMenu(navbarEl) {
   navbarEl.querySelector('.navbar__toggle')?.setAttribute('aria-expanded', 'true')
   setBackgroundInert(navbarEl, true)
   lockScroll()
+  // Drawer-in sağ kənarı klassik scrollbar-lı pəncərələrdə HƏQİQİ ekran
+  // kənarına çatsın deyə (ölçülüb: `right:0` əvəzinə bu düzəliş lazımdır,
+  // bax navbar.css `.navbar__links` şərhi). Paylaşılan `--start-modal-
+  // scrollbar-w` (scrollLock.js) BURAYA YARAMAZ - o, scrollbar-ın
+  // GÖZDƏN İTMƏSİNƏ GÖRƏ body-ni KÖHNƏ (scrollbar-lı) enə kompensasiya edir,
+  // mənə isə HƏMİŞƏ CARİ (lockScroll()-dan SONRAKI) boşluq lazımdır - bu
+  // boşluq səhifədən asılı olaraq 0 (scrollbar artıq itib) və ya scrollbar
+  // eni (scrollbar qalıb) ola bilər (ölçülüb: /danis/-da 0, /tercume/-da
+  // 15px - body.overflow:hidden-in html-in öz scrollbar-ına təsiri səhifənin
+  // DOM quruluşundan asılıdır).
+  const edgeGap = Math.max(0, window.innerWidth - document.documentElement.clientWidth)
+  navbarEl.style.setProperty('--navbar-drawer-edge-gap', `${edgeGap}px`)
   const drawer = navbarEl.querySelector('.navbar__links')
   drawer?.querySelector('.navbar__drawer-close')?.focus({ preventScroll: true })
 }

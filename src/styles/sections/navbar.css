@@ -741,6 +741,10 @@ html[data-theme='light'] body.tercume [data-navbar] .navbar__lang-soon {
     display: block;
     position: fixed;
     inset: 0;
+    /* `.navbar__links`-dəki eyni scrollbar-gutter düzəlişi (yuxarıda bax) -
+       əks halda klassik scrollbar-da qaraltma sağ kənarda 15px-lik boşluq
+       qoyur, həmin zolaqdan arxa səhifə görünürdü. */
+    right: calc(-1 * var(--navbar-drawer-edge-gap, 0px));
     z-index: 65;
     background: rgba(9, 22, 56, 0.38);
     backdrop-filter: blur(3px);
@@ -762,7 +766,18 @@ html[data-theme='light'] body.tercume [data-navbar] .navbar__lang-soon {
   .navbar[data-nav-menu] .navbar__links {
     position: fixed;
     top: 0;
-    right: 0;
+    /* Klassik (yer tutan) scrollbar-lı sistemlərdə `right:0` position:fixed
+       üçün containing block-un PADDING edge-i olan `clientWidth`-ə görə
+       hesablanır, bu isə scrollbar-ın həmişə "qazdığı" eni çıxılmış dəyərdir -
+       nəticədə panel ekranın HƏQİQİ sağ kənarına yox, scrollbar-ın başladığı
+       yerə qədər gəlirdi (15px boşluq/kəsik görünürdü, ölçülüb: 390px
+       pəncərədə). `--navbar-drawer-edge-gap` (bax navbar.js openNavbarMenu -
+       lockScroll()-dan SONRA ölçülür) paylaşılan `--start-modal-scrollbar-w`-
+       dən FƏRQLİ məqsədə xidmət edir: o, scrollbar-ın İTMƏSİNƏ GÖRƏ body-ni
+       KÖHNƏ enə kompensasiya edir (geriyə baxan dəyər), bura isə lockScroll()-
+       dan sonra QALAN HƏQİQİ boşluq lazımdır (səhifədən asılı - bəzilərində
+       scrollbar bağlananda artıq yoxa çıxır, bəzilərində qalır, ölçülüb). */
+    right: calc(-1 * var(--navbar-drawer-edge-gap, 0px));
     bottom: 0;
     z-index: 70;
     width: min(86vw, 360px);
