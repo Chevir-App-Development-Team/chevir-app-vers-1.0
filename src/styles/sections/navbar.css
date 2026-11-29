@@ -834,7 +834,6 @@ html[data-theme='light'] body.tercume [data-navbar] .navbar__lang-soon {
     gap: 0;
     background: var(--panel, #ffffff);
     border-radius: 24px 0 0 24px;
-    box-shadow: -12px 0 40px rgba(9, 22, 56, 0.25);
     opacity: 1;
     visibility: visible;
     transform: translateX(100%);
@@ -848,9 +847,19 @@ html[data-theme='light'] body.tercume [data-navbar] .navbar__lang-soon {
     }
   }
 
+  /* box-shadow bura (bağlı panelin baza qaydasına) yox, YALNIZ açıq
+     vəziyyətə qoyulur - panel bağlı olanda `translateX(100%)` onu yalnız
+     ÖZ ENİ qədər (335-360px) sürüşdürür, kölgənin mənfi offset+blur-u
+     (-12px+40px=52px) isə bu sürüşmədən ARTIQ geri sızır - panelin sol
+     kənarı tam ekran kənarında dursa da, kölgə 52px-ə qədər geriyə
+     (görünən sahəyə) bulanır. Ölçülüb (Playwright, piksel analizi): bağlı
+     halda ekranın sağ kənarında ~40px enində boz zolaq (rgb 159,159,159)
+     var idi. Kölgə yalnız `.is-menu-open`-da əlavə olunanda panel artıq
+     ekranda olduğu üçün sızma görünmür. */
   .navbar[data-nav-menu].is-menu-open .navbar__links {
     transform: translateX(0);
     pointer-events: auto;
+    box-shadow: -12px 0 40px rgba(9, 22, 56, 0.25);
   }
 
   /* Panelin başlığı - yalnız bağlama düyməsi, loqo YOXDUR (loqo arxa
