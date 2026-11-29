@@ -47,7 +47,13 @@
   box-shadow: 0 1px 0 rgba(243, 247, 252, 0.1);
 }
 
+/* Üç sütuna açıq `grid-column` - drawer-dən sonra DOM sırası loqo/sağ qrup/
+   burger/qaraltma/panel oldu (keçidlər artıq sonda), auto-placement bu yeni
+   sıra ilə sağ qrupu orta sütuna, keçidləri sağ sütuna atırdı (ölçülüb).
+   Masaüstüdə (panel/burger gizli) yalnız bu üçü görünür, hər biri öz
+   sütununa sabitlənir, DOM sırasından asılı olmur. */
 .navbar__brand {
+  grid-column: 1;
   position: relative;
   justify-self: start;
   display: inline-flex;
@@ -113,6 +119,7 @@
    ona görə bu konteynerin eni CTA-dan asılı deyil, mərkəz sütununu dəqiq
    doldurur. */
 .navbar__links {
+  grid-column: 2;
   justify-self: center;
   display: flex;
   align-items: center;
@@ -412,6 +419,7 @@
 /* CTA (indi .navbar__end-in içində, bax aşağı) özü artıq grid elementi
    deyil, ona görə `justify-self` yoxdur - mövqeni sarğı təyin edir. */
 .navbar__end {
+  grid-column: 3;
   justify-self: end;
   display: flex;
   align-items: center;
@@ -1081,6 +1089,24 @@ html[data-theme='light'] body.tercume [data-navbar] .navbar__lang-soon {
 
 /* ---------- Planşet (768px - B): panel 380px, baş hissə 76px ---------- */
 @media (min-width: 768px) and (max-width: 1279px) {
+  /* Bu enlərdə `.navbar__links` fixed panel olduğu üçün grid axınından
+     çıxır (orta sütun boşalır) - burger yuxarıdaki ≤1279px qaydasında
+     orta sütunda qalırdı (loqo ilə "Sistemi sına" arasında). Dördüncü
+     sütun açılır, sağ qrup (3) və burger (4) yan-yana sağ kənara yığılır. */
+  .navbar[data-nav-menu] {
+    grid-template-columns: auto 1fr auto auto;
+  }
+
+  .navbar[data-nav-menu] .navbar__end {
+    grid-column: 3;
+  }
+
+  .navbar[data-nav-menu] .navbar__toggle {
+    grid-column: 4;
+    justify-self: end;
+    margin-left: 1rem;
+  }
+
   .navbar[data-nav-menu] .navbar__links {
     width: 380px;
   }
