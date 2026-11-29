@@ -633,71 +633,63 @@ html[data-theme='light'] body.tercume [data-navbar] .navbar__lang-soon {
 }
 
 /* ---------- Burger (bütün səhifələrdə eyni görünüş, ≤1279px-dən aşağı) ---------- */
-/* 44px dairə, 1px #c5d5ee kontur, ağ fon, 3 xətt (2 real + ortada ::before,
-   açılanda fade-out olur, əks tərəfdən birinci/sonuncu real xətt X-ə dönür)
-   16x2px #0021BF - maketdə (mobile_menu_C.png) təsvir olunan dizayn, əvvəllər
-   yalnız /tercume və /nsosyal-da idi, indi BÜTÜN səhifələrdə eynidir. */
+/* 44px dairə, 1px kontur, 3 BƏRABƏR real xətt (16x2px, radius 1px) - əvvəllər
+   2 real xətt + ortada ::before idi, ::before-un öz mərkəzləmə riyaziyyatı
+   (top:50% - padding box-a görə, border-box-a görə YOX) 2 real xətdən fərqli
+   sub-piksel mövqeyə düşürdü (ölçülüb: 2px fərq), bəzi DPR-lərdə qalınlıq/
+   uzunluq fərqi kimi görünürdü. İndi 3 xətt EYNİ elementdir, sadə `gap`
+   yerləşdirir (transformsuz, sub-piksel riskisiz), X-ə keçid YALNIZ açıq
+   vəziyyətdə tətbiq olunur (bax aşağı).
+   Rəng: default (naviqasiya tünd bölmə üzərindədirsə) tünd-uyğun - alət
+   səhifələrində --t-* tokenlərindən (öz tema keçidi ilə canlı yenilənir),
+   məlumat səhifələrinin tünd bölməsində fallback (ağ/yarı-şəffaf). Açıq
+   bölmə üzərində (`.navbar.is-light`) ağ dairə + mavi xətt - bax aşağı
+   "Rejim: açıq bölmə" bloku, dəyişməyib, indi yenidən effektlidir (əvvəllər
+   bu overrie ilə bazanın FƏRQİ YOX idi, baza səhvən həmişə açıq-stil idi). */
 .navbar__toggle {
   display: none;
   position: relative;
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 5px;
   width: 2.75rem;
   height: 2.75rem;
   padding: 0;
   border-radius: 999px;
-  border: 1px solid #c5d5ee;
-  background: #ffffff;
+  border: 1px solid var(--t-line, rgba(255, 255, 255, 0.25));
+  background: var(--t-chip, rgba(255, 255, 255, 0.08));
   cursor: pointer;
+  transition: background-color 0.4s ease, border-color 0.4s ease;
 }
 
 .navbar__toggle-bar {
   display: block;
   width: 16px;
   height: 2px;
-  border-radius: 2px;
-  background: #0021bf;
-  transition: transform 0.2s ease;
+  border-radius: 1px;
+  background: var(--t-text, #eef3fc);
+  transition: transform 0.2s ease, opacity 0.2s ease, background-color 0.4s ease;
 }
 
-.navbar__toggle::before {
-  content: '';
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 16px;
-  height: 2px;
-  border-radius: 2px;
-  background: #0021bf;
-  transform: translate(-50%, -50%);
-  transition: opacity 0.2s ease;
-}
-
-.navbar__toggle-bar:first-child {
-  transform: translateY(-6px);
-}
-
-.navbar__toggle-bar:last-child {
-  transform: translateY(6px);
-}
-
-.navbar.is-menu-open .navbar__toggle::before {
+/* X-ə keçid: orta xətt sönür, birinci/sonuncu mərkəzə (7px = xətt
+   mərkəzindən-mərkəzə məsafə, `gap:5px` + hər iki xəttin yarısı) sürüşüb
+   fırlanır. */
+.navbar.is-menu-open .navbar__toggle-bar:nth-child(2) {
   opacity: 0;
 }
 
 .navbar.is-menu-open .navbar__toggle-bar:first-child {
-  transform: rotate(45deg);
+  transform: translateY(7px) rotate(45deg);
 }
 
 .navbar.is-menu-open .navbar__toggle-bar:last-child {
-  transform: rotate(-45deg);
+  transform: translateY(-7px) rotate(-45deg);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .navbar__toggle-bar,
-  .navbar__toggle::before {
-    transition: none;
+  .navbar__toggle-bar {
+    transition: background-color 0.4s ease;
   }
 }
 
@@ -852,6 +844,14 @@ html[data-theme='light'] body.tercume [data-navbar] .navbar__lang-soon {
     transform: none;
   }
 
+  /* Son sətrin öz alt xətti alt blokun 24px solma qradienti ilə üst-üstə
+     düşüb qalın/cüt xətt kimi görünürdü (ölçülüb) - maketdə siyahı-alt blok
+     sərhədində xətt YOXDUR, yalnız qradient. */
+  .navbar[data-nav-menu] .navbar__drawer-list > :last-child.navbar__link,
+  .navbar[data-nav-menu] .navbar__drawer-list > :last-child > .navbar__link {
+    border-bottom: none;
+  }
+
   .navbar[data-nav-menu] .navbar__link:hover,
   .navbar[data-nav-menu] .navbar__link:focus-visible {
     transform: none;
@@ -1000,6 +1000,18 @@ html[data-theme='light'] body.tercume [data-navbar] .navbar__lang-soon {
 
   .navbar[data-nav-menu] .navbar__try--menu {
     border: 1px solid var(--line-2, #9db2d6);
+    background: var(--panel, #ffffff);
+    color: var(--ink, #091638);
+  }
+
+  /* tercume.css:2605 `html[data-theme='light'] body.tercume [data-navbar]
+     .navbar__try{...}` eyni baza sinfini (`navbar__try`) daşıdığı üçün
+     drawer-in `--menu` nüsxəsinə də toxunur, öz açıq-mavi dolğununu
+     tətbiq edir (spesifiklik 4, yuxarıdakı qaydanın 3-ündən yüksəkdir) -
+     tercume.css-ə TOXUNULMADAN, eyni effekti verən daha yüksək spesifikliklə
+     (5) burada ləğv olunur. */
+  html[data-theme='light'] body.tercume [data-navbar] .navbar__drawer-bottom .navbar__try--menu {
+    border-color: var(--line-2, #9db2d6);
     background: var(--panel, #ffffff);
     color: var(--ink, #091638);
   }

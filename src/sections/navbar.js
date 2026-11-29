@@ -292,6 +292,7 @@ export function navbarMarkup({ page = 'home', light = false } = {}) {
   <button class="navbar__toggle" type="button" aria-expanded="false" aria-controls="navbar-links" aria-label="${t('common.nav.toggleAriaLabel')}">
     <span class="navbar__toggle-bar"></span>
     <span class="navbar__toggle-bar"></span>
+    <span class="navbar__toggle-bar"></span>
   </button>
   <div class="navbar__scrim" data-nav-scrim></div>
   <nav class="navbar__links" id="navbar-links" role="dialog" aria-modal="true" aria-label="${t('common.nav.toggleAriaLabel')}">
