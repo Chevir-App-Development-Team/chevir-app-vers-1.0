@@ -44,7 +44,7 @@ export const HTML_ENTRIES = {
   'merheleler/index.html': { page: 'merheleler', lang: 'az', path: '/merheleler/' },
   'en/merheleler/index.html': { page: 'merheleler', lang: 'en', path: '/en/merheleler/' },
   'ru/merheleler/index.html': { page: 'merheleler', lang: 'ru', path: '/ru/merheleler/' },
-  // AZ-only (EN/RU hələ yoxdur, bax qeyd/rey) - tək sibling olduğu üçün canonical/hreflang
-  // avtomatik yalnız az + x-default kimi yaranır (html-plugin.js).
   'icma/index.html': { page: 'icma', lang: 'az', path: '/icma/' },
+  'en/icma/index.html': { page: 'icma', lang: 'en', path: '/en/icma/' },
+  'ru/icma/index.html': { page: 'icma', lang: 'ru', path: '/ru/icma/' },
 }

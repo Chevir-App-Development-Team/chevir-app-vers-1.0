@@ -108,6 +108,22 @@
   <url>
     <loc>https://chevirapp.com/icma/</loc>
     <xhtml:link rel="alternate" hreflang="az" href="https://chevirapp.com/icma/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://chevirapp.com/en/icma/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://chevirapp.com/ru/icma/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://chevirapp.com/icma/"/>
+  </url>
+  <url>
+    <loc>https://chevirapp.com/en/icma/</loc>
+    <xhtml:link rel="alternate" hreflang="az" href="https://chevirapp.com/icma/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://chevirapp.com/en/icma/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://chevirapp.com/ru/icma/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://chevirapp.com/icma/"/>
+  </url>
+  <url>
+    <loc>https://chevirapp.com/ru/icma/</loc>
+    <xhtml:link rel="alternate" hreflang="az" href="https://chevirapp.com/icma/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://chevirapp.com/en/icma/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://chevirapp.com/ru/icma/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://chevirapp.com/icma/"/>
   </url>
   <url>

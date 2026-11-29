@@ -26,8 +26,8 @@ const MENU_ENABLED_PAGES = ['home', 'tercume', 'nsosyal', 'haqqimizda', 'komanda
 // "tezliklə" bildirişinə düşür (bax langSwitchMarkup). RU-nu bir yerdə
 // söndürmək üçün bu xəritəni boş obyektə ({}) qaytarmaq kifayətdir - hamısı
 // avtomatik "tezliklə" vəziyyətinə düşər.
-const PAGE_EN_PATH = { home: 'en/', haqqimizda: 'en/haqqimizda/', komanda: 'en/komanda/', ugurlar: 'en/ugurlar/', merheleler: 'en/merheleler/' }
-const PAGE_RU_PATH = { home: 'ru/', haqqimizda: 'ru/haqqimizda/', komanda: 'ru/komanda/', ugurlar: 'ru/ugurlar/', merheleler: 'ru/merheleler/' }
+const PAGE_EN_PATH = { home: 'en/', haqqimizda: 'en/haqqimizda/', komanda: 'en/komanda/', ugurlar: 'en/ugurlar/', merheleler: 'en/merheleler/', icma: 'en/icma/' }
+const PAGE_RU_PATH = { home: 'ru/', haqqimizda: 'ru/haqqimizda/', komanda: 'ru/komanda/', ugurlar: 'ru/ugurlar/', merheleler: 'ru/merheleler/', icma: 'ru/icma/' }
 
 // RU düyməsinin "tezliklə" bildirişi səhifənin dilindən asılı olmayaraq
 // HƏMİŞƏ rusca göstərilir (bax langSwitchMarkup) - AZ/EN səhifələrindəki
@@ -35,7 +35,7 @@ const PAGE_RU_PATH = { home: 'ru/', haqqimizda: 'ru/haqqimizda/', komanda: 'ru/k
 const RU_SOON_MESSAGE = 'Русская версия скоро появится.'
 
 // AZ səhifə açarı -&gt; cari dilə uyğun href. PAGE_EN_PATH/PAGE_RU_PATH-da
-// qarşılığı olmayan açar (tercume, qeyd, rey, danis, nsosyal, icma) üçün
+// qarşılığı olmayan açar (tercume, qeyd, rey, danis, nsosyal) üçün
 // qəsdən AZ-a düşür - naviqasiya, footer, CTA, loqo və next.js kartları
 // BU TƏK funksiyadan keçir ki, dil davranışı bir yerdə qalsın.
 export function pageHref(key) {
