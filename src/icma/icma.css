@@ -68,6 +68,20 @@ body.icma .icma-card {
   box-shadow: 0 16px 40px rgba(9, 22, 56, 0.06);
 }
 
+/* Birinci sıradaki kartın üst sərhədi hero-nun altındaki boşlukla toqquşub
+   tam enli nazik boz xətt kimi görünürdü (hero/kartlar sərhədi, kartın öz
+   border-top-u). 900px-ə qədər tək sütun - yalnız ilk kart hero-ya bitişikdir,
+   900px-dən sonra 3 sütun bir sırada - üçü də hero-ya bitişikdir. */
+body.icma .icma-card:first-child {
+  border-top: 0;
+}
+
+@media (min-width: 900px) {
+  body.icma .icma-card {
+    border-top: 0;
+  }
+}
+
 body.icma .icma-card__head {
   display: flex;
   align-items: center;
