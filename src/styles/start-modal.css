@@ -222,6 +222,32 @@
   padding-left: 20px;
 }
 
+/* /rey/ "Başlamaq" popup-undakı "mətn → işarə" oxunun vizual əvəzi - tool.css-dəki
+   body.tool .flow ilə eynidir, başqa səhifədən açılanda da eyni görünsün. */
+.start-modal-root .flow {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+  margin: 0 0.35em;
+}
+
+.start-modal-root .flow::before {
+  content: '';
+  width: 14px;
+  height: 1.5px;
+  background: currentColor;
+  opacity: 0.55;
+}
+
+.start-modal-root .flow::after {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.8;
+}
+
 .start-modal-root .tool-modal b {
   font-weight: 600;
 }

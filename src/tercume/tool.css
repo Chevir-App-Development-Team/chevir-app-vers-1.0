@@ -523,6 +523,32 @@ body.tool .tool-modal .consent-text ul {
   padding-left: 20px;
 }
 
+/* /rey/ "Başlamaq" popup-undakı "mətn → işarə" oxunun vizual əvəzi (.tab .flow,
+   tercume.css-in eyni fikri, amma inline mətn üçün ölçü/boşluq fərqlidir). */
+body.tool .flow {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+  margin: 0 0.35em;
+}
+
+body.tool .flow::before {
+  content: '';
+  width: 14px;
+  height: 1.5px;
+  background: currentColor;
+  opacity: 0.55;
+}
+
+body.tool .flow::after {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.8;
+}
+
 body.tool .tool-modal .field span,
 body.tool .tool-modal .hint {
   color: var(--tool-modal-muted);
