@@ -3,6 +3,16 @@
    mövcud qlobal dəyişənlərdir (--chevir-blue, --bridge-blue, --midnight, --cloud, --ink-on-*,
    --fs-*, --t-page/--t-section, --page-pad-x, --page-head-pt/pb, --brand-gradient). */
 
+/* base.css-dəki body { background: var(--midnight) } (tünd) qlobal defoltdur - bütün
+   icma bölmələri (hero, cards) özləri açıq --cloud fon daşıyır, amma hero/cards sərhədində
+   hər hansı subpiksel/cihaz-piksel yuvarlaqlaşma boşluğu yaransa (b9c125c, fed13e4-dən sonra
+   belə), arxadan tünd body fonu nazik boz/tünd xətt kimi görünür. body-nin öz fonu bu
+   səhifədə onsuz da hər yerdə --cloud-un altındadır, ona görə dəyişiklik görünən heç nəyi
+   pozmur - yalnız istənilən görünməz boşluğun rəngini uyğunlaşdırır. */
+body.icma {
+  background: var(--cloud);
+}
+
 body.icma .icma-hero {
   background: var(--cloud);
   color: var(--ink-on-light);
