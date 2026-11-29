@@ -1,24 +1,10 @@
 {
- "note": "tools/build_record_prompts.mjs: çatışmayan işarələr (roadmap D4a) və set C cümlələri (V1, D4b)",
+ "note": "tools/build_record_prompts.mjs: çatışmayan işarələr (roadmap D4a), barmaq əlifbası (E44) və set C cümlələri (V1, D4b)",
  "prompts": [
   {
    "id": "n01",
    "group": "Rəqəmlər",
    "text": "0",
-   "kind": "sign",
-   "note": "ədədi gündəlik danışıqdakı kimi göstərin"
-  },
-  {
-   "id": "n02",
-   "group": "Rəqəmlər",
-   "text": "7",
-   "kind": "sign",
-   "note": "ədədi gündəlik danışıqdakı kimi göstərin"
-  },
-  {
-   "id": "n03",
-   "group": "Rəqəmlər",
-   "text": "9",
    "kind": "sign",
    "note": "ədədi gündəlik danışıqdakı kimi göstərin"
   },
@@ -72,48 +58,6 @@
    "note": "ədədi gündəlik danışıqdakı kimi göstərin"
   },
   {
-   "id": "n11",
-   "group": "Rəqəmlər",
-   "text": "50",
-   "kind": "sign",
-   "note": "ədədi gündəlik danışıqdakı kimi göstərin"
-  },
-  {
-   "id": "n12",
-   "group": "Rəqəmlər",
-   "text": "60",
-   "kind": "sign",
-   "note": "ədədi gündəlik danışıqdakı kimi göstərin"
-  },
-  {
-   "id": "n13",
-   "group": "Rəqəmlər",
-   "text": "70",
-   "kind": "sign",
-   "note": "ədədi gündəlik danışıqdakı kimi göstərin"
-  },
-  {
-   "id": "n14",
-   "group": "Rəqəmlər",
-   "text": "80",
-   "kind": "sign",
-   "note": "ədədi gündəlik danışıqdakı kimi göstərin"
-  },
-  {
-   "id": "n15",
-   "group": "Rəqəmlər",
-   "text": "90",
-   "kind": "sign",
-   "note": "ədədi gündəlik danışıqdakı kimi göstərin"
-  },
-  {
-   "id": "n16",
-   "group": "Rəqəmlər",
-   "text": "100",
-   "kind": "sign",
-   "note": "ədədi gündəlik danışıqdakı kimi göstərin"
-  },
-  {
    "id": "n17",
    "group": "Rəqəmlər",
    "text": "200",
@@ -124,13 +68,6 @@
    "id": "n18",
    "group": "Rəqəmlər",
    "text": "500",
-   "kind": "sign",
-   "note": "ədədi gündəlik danışıqdakı kimi göstərin"
-  },
-  {
-   "id": "n19",
-   "group": "Rəqəmlər",
-   "text": "1000",
    "kind": "sign",
    "note": "ədədi gündəlik danışıqdakı kimi göstərin"
   },
@@ -210,12 +147,6 @@
    "kind": "sign"
   },
   {
-   "id": "w03",
-   "group": "Gündəlik sözlər",
-   "text": "xəstə",
-   "kind": "sign"
-  },
-  {
    "id": "w04",
    "group": "Gündəlik sözlər",
    "text": "qızdırma",
@@ -231,24 +162,6 @@
    "id": "w06",
    "group": "Gündəlik sözlər",
    "text": "şəkər",
-   "kind": "sign"
-  },
-  {
-   "id": "w07",
-   "group": "Gündəlik sözlər",
-   "text": "düşünmək",
-   "kind": "sign"
-  },
-  {
-   "id": "w08",
-   "group": "Gündəlik sözlər",
-   "text": "gülmək",
-   "kind": "sign"
-  },
-  {
-   "id": "w09",
-   "group": "Gündəlik sözlər",
-   "text": "xoşbəxt",
    "kind": "sign"
   },
   {
@@ -335,6 +248,346 @@
    "group": "Ölkələr və şəhərlər",
    "text": "Tbilisi",
    "kind": "sign"
+  },
+  {
+   "id": "l01",
+   "group": "Barmaq əlifbası",
+   "text": "G",
+   "kind": "letter",
+   "letter": "g",
+   "note": "ən azı 3 yazı: bu hərf modeldə ən zəifdir"
+  },
+  {
+   "id": "l02",
+   "group": "Barmaq əlifbası",
+   "text": "Ç",
+   "kind": "letter",
+   "letter": "ç",
+   "note": "ən azı 3 yazı: bu hərf modeldə ən zəifdir"
+  },
+  {
+   "id": "l03",
+   "group": "Barmaq əlifbası",
+   "text": "Ö",
+   "kind": "letter",
+   "letter": "ö",
+   "note": "ən azı 3 yazı: bu hərf modeldə ən zəifdir"
+  },
+  {
+   "id": "l04",
+   "group": "Barmaq əlifbası",
+   "text": "Ü",
+   "kind": "letter",
+   "letter": "ü",
+   "note": "ən azı 3 yazı: bu hərf modeldə ən zəifdir"
+  },
+  {
+   "id": "l05",
+   "group": "Barmaq əlifbası",
+   "text": "Z",
+   "kind": "letter",
+   "letter": "z",
+   "note": "ən azı 3 yazı: bu hərf modeldə ən zəifdir"
+  },
+  {
+   "id": "l06",
+   "group": "Barmaq əlifbası",
+   "text": "Y",
+   "kind": "letter",
+   "letter": "y",
+   "note": "ən azı 3 yazı: bu hərf modeldə ən zəifdir"
+  },
+  {
+   "id": "l07",
+   "group": "Barmaq əlifbası",
+   "text": "D",
+   "kind": "letter",
+   "letter": "d",
+   "note": "ən azı 3 yazı: bu hərf modeldə ən zəifdir"
+  },
+  {
+   "id": "l08",
+   "group": "Barmaq əlifbası",
+   "text": "K",
+   "kind": "letter",
+   "letter": "k",
+   "note": "ən azı 3 yazı: bu hərf modeldə ən zəifdir"
+  },
+  {
+   "id": "l09",
+   "group": "Barmaq əlifbası",
+   "text": "Ğ",
+   "kind": "letter",
+   "letter": "ğ",
+   "note": "ən azı 3 yazı: bu hərf modeldə ən zəifdir"
+  },
+  {
+   "id": "l10",
+   "group": "Barmaq əlifbası",
+   "text": "X",
+   "kind": "letter",
+   "letter": "x",
+   "note": "ən azı 3 yazı: bu hərf modeldə ən zəifdir"
+  },
+  {
+   "id": "l11",
+   "group": "Barmaq əlifbası",
+   "text": "P",
+   "kind": "letter",
+   "letter": "p",
+   "note": "ən azı 3 yazı: bu hərf modeldə ən zəifdir"
+  },
+  {
+   "id": "l12",
+   "group": "Barmaq əlifbası",
+   "text": "I",
+   "kind": "letter",
+   "letter": "ı",
+   "note": "ən azı 3 yazı: bu hərf modeldə ən zəifdir"
+  },
+  {
+   "id": "l13",
+   "group": "Barmaq əlifbası",
+   "text": "C",
+   "kind": "letter",
+   "letter": "c",
+   "note": "ən azı 3 yazı: bu hərf modeldə ən zəifdir"
+  },
+  {
+   "id": "l14",
+   "group": "Barmaq əlifbası",
+   "text": "J",
+   "kind": "letter",
+   "letter": "j",
+   "note": "ən azı 3 yazı: bu hərf modeldə ən zəifdir"
+  },
+  {
+   "id": "l15",
+   "group": "Barmaq əlifbası",
+   "text": "A",
+   "kind": "letter",
+   "letter": "a",
+   "note": "ən azı 2 yazı"
+  },
+  {
+   "id": "l16",
+   "group": "Barmaq əlifbası",
+   "text": "B",
+   "kind": "letter",
+   "letter": "b",
+   "note": "ən azı 2 yazı"
+  },
+  {
+   "id": "l17",
+   "group": "Barmaq əlifbası",
+   "text": "E",
+   "kind": "letter",
+   "letter": "e",
+   "note": "ən azı 2 yazı"
+  },
+  {
+   "id": "l18",
+   "group": "Barmaq əlifbası",
+   "text": "Ə",
+   "kind": "letter",
+   "letter": "ə",
+   "note": "ən azı 2 yazı"
+  },
+  {
+   "id": "l19",
+   "group": "Barmaq əlifbası",
+   "text": "F",
+   "kind": "letter",
+   "letter": "f",
+   "note": "ən azı 2 yazı"
+  },
+  {
+   "id": "l20",
+   "group": "Barmaq əlifbası",
+   "text": "H",
+   "kind": "letter",
+   "letter": "h",
+   "note": "ən azı 2 yazı"
+  },
+  {
+   "id": "l21",
+   "group": "Barmaq əlifbası",
+   "text": "İ",
+   "kind": "letter",
+   "letter": "i",
+   "note": "ən azı 2 yazı"
+  },
+  {
+   "id": "l22",
+   "group": "Barmaq əlifbası",
+   "text": "Q",
+   "kind": "letter",
+   "letter": "q",
+   "note": "ən azı 2 yazı"
+  },
+  {
+   "id": "l23",
+   "group": "Barmaq əlifbası",
+   "text": "L",
+   "kind": "letter",
+   "letter": "l",
+   "note": "ən azı 2 yazı"
+  },
+  {
+   "id": "l24",
+   "group": "Barmaq əlifbası",
+   "text": "M",
+   "kind": "letter",
+   "letter": "m",
+   "note": "ən azı 2 yazı"
+  },
+  {
+   "id": "l25",
+   "group": "Barmaq əlifbası",
+   "text": "N",
+   "kind": "letter",
+   "letter": "n",
+   "note": "ən azı 2 yazı"
+  },
+  {
+   "id": "l26",
+   "group": "Barmaq əlifbası",
+   "text": "O",
+   "kind": "letter",
+   "letter": "o",
+   "note": "ən azı 2 yazı"
+  },
+  {
+   "id": "l27",
+   "group": "Barmaq əlifbası",
+   "text": "R",
+   "kind": "letter",
+   "letter": "r",
+   "note": "ən azı 2 yazı"
+  },
+  {
+   "id": "l28",
+   "group": "Barmaq əlifbası",
+   "text": "S",
+   "kind": "letter",
+   "letter": "s",
+   "note": "ən azı 2 yazı"
+  },
+  {
+   "id": "l29",
+   "group": "Barmaq əlifbası",
+   "text": "Ş",
+   "kind": "letter",
+   "letter": "ş",
+   "note": "ən azı 2 yazı"
+  },
+  {
+   "id": "l30",
+   "group": "Barmaq əlifbası",
+   "text": "T",
+   "kind": "letter",
+   "letter": "t",
+   "note": "ən azı 2 yazı"
+  },
+  {
+   "id": "l31",
+   "group": "Barmaq əlifbası",
+   "text": "U",
+   "kind": "letter",
+   "letter": "u",
+   "note": "ən azı 2 yazı"
+  },
+  {
+   "id": "l32",
+   "group": "Barmaq əlifbası",
+   "text": "V",
+   "kind": "letter",
+   "letter": "v",
+   "note": "ən azı 2 yazı"
+  },
+  {
+   "id": "s01",
+   "group": "Hərf-hərf adlar",
+   "text": "Gülçöhrə",
+   "kind": "spell",
+   "note": "adı barmaq əlifbası ilə, təbii sürətlə yığın"
+  },
+  {
+   "id": "s02",
+   "group": "Hərf-hərf adlar",
+   "text": "Özgür",
+   "kind": "spell",
+   "note": "adı barmaq əlifbası ilə, təbii sürətlə yığın"
+  },
+  {
+   "id": "s03",
+   "group": "Hərf-hərf adlar",
+   "text": "Yağız",
+   "kind": "spell",
+   "note": "adı barmaq əlifbası ilə, təbii sürətlə yığın"
+  },
+  {
+   "id": "s04",
+   "group": "Hərf-hərf adlar",
+   "text": "Çingiz",
+   "kind": "spell",
+   "note": "adı barmaq əlifbası ilə, təbii sürətlə yığın"
+  },
+  {
+   "id": "s05",
+   "group": "Hərf-hərf adlar",
+   "text": "Zöhrab",
+   "kind": "spell",
+   "note": "adı barmaq əlifbası ilə, təbii sürətlə yığın"
+  },
+  {
+   "id": "s06",
+   "group": "Hərf-hərf adlar",
+   "text": "Ülviyyə",
+   "kind": "spell",
+   "note": "adı barmaq əlifbası ilə, təbii sürətlə yığın"
+  },
+  {
+   "id": "s07",
+   "group": "Hərf-hərf adlar",
+   "text": "Xəyal",
+   "kind": "spell",
+   "note": "adı barmaq əlifbası ilə, təbii sürətlə yığın"
+  },
+  {
+   "id": "s08",
+   "group": "Hərf-hərf adlar",
+   "text": "Pərviz",
+   "kind": "spell",
+   "note": "adı barmaq əlifbası ilə, təbii sürətlə yığın"
+  },
+  {
+   "id": "s09",
+   "group": "Hərf-hərf adlar",
+   "text": "Işıq",
+   "kind": "spell",
+   "note": "adı barmaq əlifbası ilə, təbii sürətlə yığın"
+  },
+  {
+   "id": "s10",
+   "group": "Hərf-hərf adlar",
+   "text": "Göyçay",
+   "kind": "spell",
+   "note": "adı barmaq əlifbası ilə, təbii sürətlə yığın"
+  },
+  {
+   "id": "s11",
+   "group": "Hərf-hərf adlar",
+   "text": "Kür",
+   "kind": "spell",
+   "note": "adı barmaq əlifbası ilə, təbii sürətlə yığın"
+  },
+  {
+   "id": "s12",
+   "group": "Hərf-hərf adlar",
+   "text": "Gəncə",
+   "kind": "spell",
+   "note": "adı barmaq əlifbası ilə, təbii sürətlə yığın"
   },
   {
    "id": "c001",
@@ -1386,5 +1639,20 @@
    "kind": "sentence",
    "split": "dev"
   }
+ ],
+ "retired": [
+  "n02",
+  "n03",
+  "n11",
+  "n12",
+  "n13",
+  "n14",
+  "n15",
+  "n16",
+  "n19",
+  "w03",
+  "w07",
+  "w08",
+  "w09"
  ]
 }

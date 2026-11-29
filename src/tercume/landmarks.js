@@ -62,12 +62,15 @@ export async function createLandmarkers({ face = true, wasmPath = WASM_BASE, ass
   return lms;
 }
 
-/** Bir kadr: üç model + kadrın forması. `ts` — artan zaman damğası (ms). */
-export function detectFrame(lms, image, ts) {
+/**
+ * Bir kadr: üç model + kadrın forması. `ts` — artan zaman damğası (ms). face: false — üz modeli bu kadrda işləmir
+ * (üz sahələri NaN; s2s.js üz kanalı üçün onu hər bir neçə kadrda bir işlədir).
+ */
+export function detectFrame(lms, image, ts, { face = true } = {}) {
   const W = image.videoWidth || image.width, H = image.videoHeight || image.height;
   const hr = lms.hand.detectForVideo(image, ts);
   const pr = lms.pose.detectForVideo(image, ts);
-  const fr = lms.face ? lms.face.detectForVideo(image, ts) : null;
+  const fr = lms.face && face ? lms.face.detectForVideo(image, ts) : null;
   return frameFromResults(hr, pr, fr, W / H);
 }
 

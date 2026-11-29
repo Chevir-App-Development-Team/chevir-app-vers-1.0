@@ -19,6 +19,8 @@ veribsə, bənd keçilir və siyahıda göstərilir (qərar komandanındır). B�
                        sonra avatar lüğətinin alt sahələri (public/tercume/words) text_alt.csv-yə uyğunlaşır
                        (JestDili.az-ın öz alt-ları qalır; tools/text_alt.py, build_avatar_words.py --alt-only də belə)
   n9                   yalnız jurnal: qaydalar kodun içindədir (src/tercume/words.js, gloss2text.js), əl ilə dəyişilir
+  n10                  yalnız jurnal (E43, istiqamətli fellər): yes — məkanlı forma düzdür, no — lüğətdəki forma, both —
+                       ikisi də olar, other — heç biri (düzəlişdə necə); TextToSign opts.space-i açmaq əl ilə qərardır
   v2                   keçilir: node tools/review_summary.mjs <cavablar.csv>
 
 ml/label_flags.csv-nin RSL bayraqları ml/slovo_new.csv-dən yenidən hesablanır: quraşdırılmış söz modelinin Slovo-dan
@@ -39,7 +41,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))      # -I ilə skriptin qovluğu yolda deyil
 from text_alt import alt_map, sync_alt                        # noqa: E402
 
-CODES = ('yes', 'no', 'other')
+CODES = ('yes', 'no', 'other', 'both')        # both — yalnız n10-un düyməsidir (ikisi də olar)
 SHEET_ANSWER = {'yes': 'bəli', 'no': 'xeyr', 'unsure': 'bilmirəm'}
 FLAG_COLS = ['label', 'flag', 'note']
 LOG_COLS = ['date', 'reviewer', 'section', 'item', 'a', 'b', 'answer', 'correction', 'comment', 'action']
@@ -244,6 +246,11 @@ def main():
             if code != 'yes':
                 todo_by_hand.append(f'N9 {a}: {code} {corr} {comment}'.strip())
             action = 'logged (rule: change words.js / gloss2text.js by hand)' if code != 'yes' else 'rule confirmed'
+        elif section == 'n10':
+            if code != 'yes':
+                todo_by_hand.append(f'N10 {a}: {code} {corr} {comment}'.strip())
+            action = {'yes': 'directional form confirmed', 'no': 'citation form preferred', 'both': 'both acceptable',
+                      'other': 'neither form (see correction)'}.get(code, 'logged')
         else:
             action = 'unknown section'
         log.append({'date': today, 'reviewer': who, 'section': section, 'item': item, 'a': a, 'b': b,
@@ -278,7 +285,7 @@ def main():
     if conflicts:
         print('Rəy verənlər razılaşmır (keçildi):\n  ' + '\n  '.join(conflicts))
     if todo_by_hand:
-        print('Əl ilə baxılacaq (N8 çoxmənalılıq, N9 qaydalar):\n  ' + '\n  '.join(todo_by_hand))
+        print('Əl ilə baxılacaq (N8 çoxmənalılıq, N9 qaydalar, N10 istiqamətli fellər):\n  ' + '\n  '.join(todo_by_hand))
     if dry:
         print('--dry-run: heç nə yazılmadı')
         return

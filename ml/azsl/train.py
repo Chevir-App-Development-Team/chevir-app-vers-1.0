@@ -56,10 +56,14 @@ DEFAULTS = dict(epochs=60, batch=64, lr=1e-3, weight_decay=0.05, warmup=3, label
                 save_epoch=None,        # keep this epoch's weights, no val choice (a final model on train + val signers)
                 side=True,              # train on the side-camera samples too, if they were loaded
                 init=None,              # checkpoint whose layers start this model (pretraining, R2); head rows of shared labels
+                body_lr=1.0,            # with init: every layer but the head learns at lr × body_lr (E39)
                 ema=0.0,                # decay of an exponential moving average of the weights, scored and saved
                                         # instead of the raw weights (0 = off; 0.999 ≈ the last 1,000 steps)
                 source_weight=None,     # {sample id prefix: factor}, e.g. {'slovo': 0.3}: another source's signs are
                                         # drawn less often, so their classes do not draw predictions (E27)
+                speed=FT.SPEED,         # augmentation's speed range (slowest, fastest), log-uniform (E38)
+                entry=0.0,              # P(a training sign gets hands rising from rest before it and dropping after
+                                        # it, features.entry_exit): a word signed on its own (E38)
                 fold=None, split_id=None)
 
 
@@ -235,9 +239,10 @@ class SignDataset(torch.utils.data.Dataset):
     """Evaluation goes through features.preprocess() — the exact code the landmark server runs and the
     browser port mirrors. Training adds augmentation (and face dropout) on the same functions."""
 
-    def __init__(self, bank, train=False, flip=False, groups=None, face=True, face_drop=0.0):
+    def __init__(self, bank, train=False, flip=False, groups=None, face=True, face_drop=0.0, speed=FT.SPEED, entry=0.0):
         self.bank, self.train, self.flip, self.groups, self.face, self.face_drop = bank, train, flip, groups, face, face_drop
         self.cols = FT.columns(groups) if groups else None
+        self.speed, self.entry = tuple(speed), entry
 
     def __len__(self):
         return len(self.bank)
@@ -251,7 +256,9 @@ class SignDataset(torch.utils.data.Dataset):
         sq = FT.to_square(raw, aspect)
         if self.train:
             rng = np.random.default_rng()
-            d = FT.augment(sq, rng, aspect, core)
+            d = FT.augment(sq, rng, aspect, core, speed=self.speed)
+            if self.entry and rng.random() < self.entry:
+                d = FT.entry_exit(d, rng)
             if self.face_drop and rng.random() < self.face_drop:
                 d = FT.drop_face(d)
         else:                                     # mirror TTA
@@ -424,6 +431,16 @@ def init_body(model, ckpt_path, vocab_list, log=print):
     log(f'init from {ckpt_path}: {len(body)} of {len(own)} tensors, head rows for {len(shared)} of {len(vocab_list)} labels')
 
 
+def param_groups(model, cfg):
+    """The optimizer's parameter groups: with a pretrained start (init) and body_lr != 1, the head at lr and every
+    other layer at lr × body_lr (the schedule scales both)."""
+    if not cfg.get('init') or cfg.get('body_lr', 1.0) == 1.0:
+        return model.parameters()
+    head = [p for n, p in model.named_parameters() if n.startswith('head.')]
+    body = [p for n, p in model.named_parameters() if not n.startswith('head.')]
+    return [{'params': body, 'lr': cfg['lr'] * cfg['body_lr']}, {'params': head, 'lr': cfg['lr']}]
+
+
 def fit(cfg, signs, words, vocab_list, out_dir, log=print):
     """signs/words: dict split → Bank. Writes history.csv, best.pt, metrics.json, … to out_dir."""
     cfg = {**DEFAULTS, **cfg}
@@ -447,7 +464,8 @@ def fit(cfg, signs, words, vocab_list, out_dir, log=print):
     face = cfg['face_drop'] < 1.0                             # trained with no face at all → scored without it too
     if cfg['workers'] > 0 and os.name == 'nt' and not getattr(tr, '_disk', None):
         tr.to_disk(os.path.join(out_dir, '_train_bank'))      # spawned workers share it memory-mapped
-    dl = torch.utils.data.DataLoader(SignDataset(tr, train=True, groups=groups, face_drop=cfg['face_drop']),
+    dl = torch.utils.data.DataLoader(SignDataset(tr, train=True, groups=groups, face_drop=cfg['face_drop'], speed=cfg['speed'],
+                                                 entry=cfg['entry']),
                                      batch_size=cfg['batch'], sampler=sampler,
                                      num_workers=cfg['workers'], collate_fn=collate, drop_last=True,
                                      persistent_workers=cfg['workers'] > 0, pin_memory=device.type == 'cuda')
@@ -466,7 +484,7 @@ def fit(cfg, signs, words, vocab_list, out_dir, log=print):
     if cfg.get('init'):
         init_body(model, cfg['init'], vocab_list, log)
     n_params = sum(p.numel() for p in model.parameters())
-    opt = torch.optim.AdamW(model.parameters(), lr=cfg['lr'], weight_decay=cfg['weight_decay'])
+    opt = torch.optim.AdamW(param_groups(model, cfg), lr=cfg['lr'], weight_decay=cfg['weight_decay'])
     steps, warm = cfg['epochs'] * len(dl), max(1, cfg['warmup'] * len(dl))
     sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: min(1.0, (s + 1) / warm) * 0.5 * (
         1 + math.cos(math.pi * min(1.0, max(0, s - warm) / max(1, steps - warm)))))

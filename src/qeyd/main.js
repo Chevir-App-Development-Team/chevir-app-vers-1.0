@@ -30,7 +30,7 @@ const $ = (s) => document.querySelector(s)
 const BASE = import.meta.env?.BASE_URL ?? '/'
 const CONSENT_VERSION = 1
 const FIELDS = { ...FRAME_SIZES, ...EXTRA_SIZES }
-const MAX_MS = { sign: 15000, sentence: 40000 }
+const MAX_MS = { sign: 15000, sentence: 40000, letter: 8000, spell: 20000 }
 
 const st = {
   prompts: [], groups: [], group: null, i: 0, code: '', hand: 'right', facing: 'user', keepVideo: true,
@@ -276,9 +276,11 @@ function showPrompt(i) {
   $('#prompt-pos').hidden = false
   $('#prompt-text').textContent = p.text
   $('#prompt-note').textContent = p.note ?? ''
-  $('#prompt-how').textContent = p.kind === 'sentence'
-    ? 'Cümləni öz təbii işarə dilinizdə göstərin, mətni sözbəsöz izləməyin. Başda və sonda əllər aşağıda.'
-    : 'İşarəni bir dəfə göstərin. Başda və sonda əllər aşağıda.'
+  $('#prompt-how').textContent = {
+    sentence: 'Cümləni öz təbii işarə dilinizdə göstərin, mətni sözbəsöz izləməyin. Başda və sonda əllər aşağıda.',
+    letter: 'Hərfi barmaq əlifbası ilə bir dəfə göstərin, hərəkətli hərfin bütün hərəkəti ilə. Başda və sonda əllər aşağıda.',
+    spell: 'Adı barmaq əlifbası ilə hərf-hərf, adi sürətinizlə yığın. Başda və sonda əllər aşağıda.',
+  }[p.kind] ?? 'İşarəni bir dəfə göstərin. Başda və sonda əllər aşağıda.'
   $('#take-info').textContent = takes.length ? `${takes.length} yazı var.` : ''
   $('#take-info').classList.remove('bad')
   $('#btn-del').disabled = !takes.length

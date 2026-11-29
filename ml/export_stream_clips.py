@@ -2,6 +2,8 @@
 
 Hər yazı üçün features.reduce-un sahələri (hand, hand_world, pose, face, blend) float32, ardıcıl; json-da
 hər sahənin offset-i (float32 sayı ilə), T, aspect, mətn. Çıxış repodan kənarda qalır (video nöqtələri).
+Başqa kadr tezliyində olan yazı (JestDili.az cümlələri 50 fps) brauzer kimi 30 fps şəbəkəsinə gətirilir
+(continuous.refill, E38); --native-fps: olduğu kimi (E28, E35-in təkrarları belə idi).
 
   D:/chevir/venv/Scripts/python ml/export_stream_clips.py --landmarks D:/chevir/landmarks/jestdili_sentences \
       --out D:/chevir/eval/danis_sim/jestdili [--limit 0]
@@ -14,7 +16,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from azsl import features as FT  # noqa: E402
+from azsl import continuous as CT, features as FT  # noqa: E402
 from azsl.store import LandmarkStore  # noqa: E402
 
 FIELDS = ['hand', 'hand_world', 'pose', 'face', 'blend']
@@ -26,6 +28,7 @@ def main():
     ap.add_argument('--landmarks', required=True)
     ap.add_argument('--out', type=Path, required=True, help='çıxış adı, .json və .bin əlavə olunur')
     ap.add_argument('--limit', type=int, default=0)
+    ap.add_argument('--native-fps', action='store_true', help='kadrlar olduğu kimi (30 fps-ə gətirilmədən)')
     args = ap.parse_args()
     args.out.parent.mkdir(parents=True, exist_ok=True)
     store = LandmarkStore(args.landmarks)
@@ -35,6 +38,8 @@ def main():
             if args.limit and n >= args.limit:
                 break
             raw = FT.reduce(store.get(item_id))
+            if not args.native_fps and 'fps' in r and float(r['fps'] or 0):
+                raw = CT.refill(raw, float(r['fps']))
             T = int(raw['hand'].shape[0])
             c = {'id': item_id, 'text': str(r.get('text', '')), 'T': T,
                  'aspect': float(r['width']) / float(r['height'])}

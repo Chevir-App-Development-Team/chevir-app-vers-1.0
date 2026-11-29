@@ -1,0 +1,14 @@
+$ node tools/eval_text_gloss.mjs
+lexicon: public/tercume/words (3552 entries)
+
+exact word form (before)
+  dev   443 sentences | words as signs  58.6% | letters  6301 | same gloss: P 0.905 R 0.544 F1 0.680 | same word: P 0.918 R 0.552 F1 0.690
+  test   49 sentences | words as signs  57.8% | letters   675 | same gloss: P 0.880 R 0.521 F1 0.655 | same word: P 0.912 R 0.540 F1 0.679
+
+word forms → lexicon (morph.js), AzSLD style
+  dev   443 sentences | words as signs  97.8% | letters   350 | same gloss: P 0.895 R 0.891 F1 0.893 | same word: P 0.908 R 0.903 F1 0.905
+  test   49 sentences | words as signs  96.4% | letters    56 | same gloss: P 0.899 R 0.882 F1 0.890 | same word: P 0.918 R 0.900 F1 0.909
+
+native rules (tense, subject, BİRLİKDƏ), the app
+  dev   443 sentences | words as signs  97.8% | letters   350 | same gloss: P 0.844 R 0.889 F1 0.866 | same word: P 0.858 R 0.904 F1 0.880
+  test   49 sentences | words as signs  96.4% | letters    56 | same gloss: P 0.827 R 0.882 F1 0.853 | same word: P 0.844 R 0.900 F1 0.872

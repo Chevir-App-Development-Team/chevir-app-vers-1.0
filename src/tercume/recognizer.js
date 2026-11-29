@@ -17,6 +17,7 @@
  */
 import { assertCompatible, preprocess } from './features.js';
 import { WORD_MODEL_BASE } from './paths.js';
+import { setSignNames } from './signname.js';
 
 let ortPromise = null;
 
@@ -79,6 +80,7 @@ export class LocalRecognizer {
     this.labels = g.labels;
     this.classOf = g.classOf;
     this.group = g.group;
+    setSignNames(merge?.display);              // ekranda göstərilən ad (signname.js)
     this.groups = manifest.input.groups;
     this.backend = 'local';
   }

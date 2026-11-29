@@ -208,7 +208,7 @@ try {
     const t2s = new TextToSign({ poses, lexicon, targets: [avatar] });
     Object.assign(t2s.opts, t2sOpts);
     window.__bt = await BT.setup({ avatar, t2s, lexicon });
-    Object.assign(avatar, avOpts);
+    BT.applyAvatar(avatar, avOpts);
   }, T2S_OPTS, AV_OPTS);
 
   for (const [k, s] of list.entries()) {

@@ -5,7 +5,8 @@
 //
 // 1. oracle: etiketlər mətndən (ml/nonmanual_labels.csv) — üz səhvsiz olsa ən çox nə qazanılar.
 // 2. --face: üz modelinin hər yazı üçün ehtimalları (ml/nonmanual.py fit, val / test iştirakçıları — model onları
-//    görməyib); sual sözü işarəsi annotasiyadan, bəli/xeyr və inkar üzdən (nonmanual.js marks()).
+//    görməyib); sual sözü işarəsi annotasiyadan, bəli/xeyr və inkar üzdən (nonmanual.js marks()). E40 (fit2-nin
+//    face_azsld.csv-si): yn logiti və adamın offset-i də (z_yn, offset sütunları) — marks() birləşdirici ilə.
 import fs from 'node:fs';
 import { prepare, fit, GlossToText, textWords } from '../src/tercume/gloss2text.js';
 import { levenshtein } from '../src/tercume/continuous.js';
@@ -78,12 +79,13 @@ if (fs.existsSync(FACE)) {
   const byIdx = new Map(S.map((s, i) => [s.folder, i]));
   const recs = fs.readFileSync(FACE, 'utf8').trim().split(/\r?\n/).slice(1).map((r) => r.split(','))
     .filter(([, folder, split]) => split !== 'train' && byIdx.has(folder) && lab.get(folder).q !== 'amb')
-    .map(([rec, folder, split, yn, neg]) => ({ i: byIdx.get(folder), yn: yn === '' ? null : Number(yn), neg: neg === '' ? null : Number(neg) }));
+    .map(([rec, folder, split, yn, neg, z, off]) => ({ i: byIdx.get(folder), yn: yn === '' ? null : Number(yn),
+      neg: neg === '' ? null : Number(neg), z_yn: z === undefined ? null : Number(z), offset: off === undefined ? null : Number(off) }));
   console.log(`\n2. annotated glosses + the face model's per-recording decisions (${recs.length} val / test-signer recordings)`);
   for (const [name, v] of variants) {
     const out = { dev: [], test: [] };
     for (const r of recs) {
-      const m = v && marks(model, S[r.i].glosses, { yn: r.yn, neg: r.neg });
+      const m = v && marks(model, S[r.i].glosses, { yn: r.yn, neg: r.neg, z_yn: r.z_yn }, r.offset);
       const nm = v && { question: m.question, neg: v.neg && m.neg, mi: v.mi };
       out[isDev(r.i) ? 'dev' : 'test'].push({ hyp: modelFor(r.i).generate(S[r.i].glosses, nm ? { nonmanual: nm } : {}).text, ref: S[r.i].text });
     }

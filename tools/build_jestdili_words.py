@@ -11,8 +11,11 @@ keyfiyyət həddi (--min-score). Adın mötərizəsi məna qeydidir: "bel (alət
 --all: lüğətimizdə olan sözləri də (müqayisə üçün); standart — yalnız yeni sözlər.
 
   .venv/Scripts/python -I tools/build_jestdili_words.py --install
-  → hər sözün ilk variantı (eyni yazılışın başqa mənaları da) public/tercume/words/-ə; indeksdə AzSLD sözlərindən
-    sonra, "sources"-da JestDili.az kadrlarından üzün diapazonu (words.js "jd-" sözlərinə onu qoşur)
+  → qurulan bütün işarələr public/tercume/words/-ə; indeksdə AzSLD sözlərindən sonra, "sources"-da JestDili.az
+    kadrlarından üzün diapazonu (words.js "jd-" sözlərinə onu qoşur). Eyni yazılışın işarələrindən mətn 1-ci variantın
+    ən keyfiyyətlisinə gedir; "almanya (variant 2)" və AzSLD-də də olan sözlər (--all ilə qurulub: ad, ana, ay (peyk))
+    ikinci işarədir: lüğət vərəqində görünür, mətn AzSLD işarəsində qalır (words.js əvvəl AzSLD-yə baxır; E42)
+  Sonra: .venv/Scripts/python -I tools/build_avatar_words.py --alt-only (ml/text_alt.csv-nin alt-ları yeni sözlərə də)
 """
 import argparse
 import json
@@ -49,15 +52,25 @@ def install():
     import numpy as np
     src = J / 'avatar'
     jd = json.loads((src / 'index.json').read_text(encoding='utf8'))
-    pick = [w for w in jd['words'] if w.get('variant', 1) == 1]
+    # Hamısı: ikinci variantlar və AzSLD-də də olan sözlər də (E42; E24 yalnız 1-ci variantı köçürürdü)
+    pick = list(jd['words'])
     datas = {w['id']: json.loads((src / f"{w['id']}.json").read_text(encoding='utf8')) for w in pick}
-    # Eyni yazılışın bir neçə işarəsi (bel: alət / bədən): mətn ən keyfiyyətlisinə gedir (words.js birincini götürür)
-    pick.sort(key=lambda w: (w['text'], -datas[w['id']]['quality']))
+    # Eyni yazılışın bir neçə işarəsi (bel: alət / bədən): mətn 1-ci variantın ən keyfiyyətlisinə gedir (words.js
+    # birincini götürür); "variant 2" sonra
+    pick.sort(key=lambda w: (w['text'], w.get('variant', 1), -datas[w['id']]['quality']))
     # Üzün diapazonu bu adamın öz kadrlarından (build_avatar_words.py kimi: median sakit üz, 99-cu faiz güclü ifadə)
     faces = np.asarray([fr['f']['s'] for d in datas.values() for fr in d['frames'] if fr.get('f')])
     index = json.loads((WORDS / 'index.json').read_text(encoding='utf8'))
     if index.get('face') != jd.get('face'):
         sys.exit('üz blendshape-lərinin siyahısı AzSLD lüğətindəki ilə eyni deyil')
+    # Yazılışı AzSLD lüğətində də olan söz (--all ilə qurulub: ad, ana, ay (peyk)): ikinci işarədir, "lookup": false —
+    # words.js onu mətnə baxmır (mətn AzSLD işarəsində), lüğət vərəqi göstərir (E42). E27-nin "düz, düzgün" sətirləri
+    # bölünməmiş adı ilə yoxlanır: onlar mətnə baxmağa davam edir
+    core = {az_lower(t) for w in index['words'] if not w['id'].startswith(PREFIX) for t in [w['text'], *w.get('alt', [])]}
+    for w in pick:
+        w.pop('lookup', None)
+        if w['text'] in core:
+            w['lookup'] = False
     for old in WORDS.glob(f'{PREFIX}*.json'):
         old.unlink()
     for w in pick:
@@ -90,7 +103,8 @@ def install():
     (WORDS / 'index.json').write_text(json.dumps(index, ensure_ascii=False, separators=(',', ':')), encoding='utf8')
     size = sum((WORDS / f"{w['id']}.json").stat().st_size for w in pick)
     print(f"{len(pick)} JestDili.az işarəsi ({size / 1e6:.0f} MB), lüğətdə cəmi {index['count']} söz; "
-          f"{len(pick) - len({w['text'] for w in pick})} işarə eyni yazılışın ikinci mənasıdır")
+          f"{len(pick) - len({w['text'] for w in pick})} işarə eyni yazılışın ikinci mənası və ya variantıdır, "
+          f"{sum(w.get('lookup') is False for w in pick)} işarənin yazılışı AzSLD lüğətində də var (lookup: false)")
 
 
 def main():

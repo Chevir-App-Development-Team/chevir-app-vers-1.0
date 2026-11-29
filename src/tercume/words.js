@@ -78,6 +78,26 @@ const PAUSE = /[,;:–—]["'»”)]*$/;
 const NOMINAL = new Set(['fut', 'perf']);
 const CLAUSE_FINAL = new Set([...NOMINAL, 'ev']);
 const AFTER_PREDICATE = new Set(['idi', 'imiş', 'isə', 'ki', 'mi', 'mı', 'mu', 'mü', 'amma', 'ancaq', 'lakin', 'çünki', 'yoxsa']);
+// Şəkilçisiz əmr forması (Mənə ver. Gəl! Kömək et.; E45): qısa fel kökü (morph.js bareVerb) budağın sonunda felin
+// işarəsidir. Kökün özü lüğət sözüdürsə (al "qırmızı", at, yaz "fəsil", tut "meyvə"), əmr yalnız bu köklərdə və qabağında
+// tamamlıq olanda: al, yaz — yönlük və ya təsirlik hal (kitabı al, mənə yaz); at, tut — yalnız təsirlik (topu at, əlimi tut;
+// "sənə at, dəvə verdim" — sadalamada addır). Qalan omonimlər (it, ət, az, qaz, qar) addır
+const IMP_HOMONYM = new Map([['al', ['dat', 'acc']], ['yaz', ['dat', 'acc']], ['at', ['acc']], ['tut', ['acc']]]);
+// Lüğətdə olmayan başqa sözlə üst-üstə düşən köklər, veb mətnində budağın sonunda çox vaxt fel deyil (E45, 300 min cümlə):
+// gül (çiçək), ax (nida), sıx (sifət), en ("(en." ingiliscə), ud (alət), bas (səs), üz (ad); da (ədat), qay, kö —
+// "damaq", "qaymaq", "kömək" məsdər deyil
+const IMP_STOP = new Set(['gül', 'ax', 'sıx', 'en', 'ud', 'bas', 'üz', 'da', 'qay', 'kö']);
+// İnkarlı əmrlə (-mA) üst-üstə düşən, lüğətdə olmayan ad və sifətlər: veb mətnində budağın sonunda da çox vaxt fel deyil
+// (E45, 300 min cümlə): doğma (dil), qızdırma (xəstəlik), qazma, seçmə, araşdırma, toxuma, yığma (komanda), aldatma …
+// Əmr yalnız təsirlik haldakı tamamlıqdan sonra (məni aldatma)
+const NEG_IMP_STOP = new Set(['doğma', 'qızdırma', 'qazma', 'seçmə', 'araşdırma', 'uydurma', 'toxuma', 'qızartma', 'qovurma',
+  'basma', 'yazışma', 'toqquşma', 'çoxalma', 'tutulma', 'alınma', 'yığma', 'qoruma', 'yükləmə', 'gücləndirmə',
+  'qidalandırma', 'sürmə', 'dolma', 'çalma', 'asma', 'aldatma']);
+// Sadalamanın bağlayıcıları (oxuma və yazma)
+const LIST_JOIN = new Set(['və', 'yaxud', 'ya', 'həm', 'nə']);
+// Tamamlıq kimi əvəzlik: yönlük hal və yer (bura gəl), təsirlik hal
+const OBJECT_PRONOUNS = new Map([...['mənə', 'sənə', 'ona', 'bizə', 'sizə', 'onlara', 'buna', 'buraya', 'oraya', 'bura', 'ora']
+  .map((t) => [t, 'dat']), ...['məni', 'səni', 'onu', 'bizi', 'sizi', 'onları', 'bunu'].map((t) => [t, 'acc'])]);
 
 /** Əlavə işarə (YOX, zaman, mübtəda, BİRLİKDƏ): mətndə öz sözü yoxdur, from/to aid olduğu sözündür. */
 export const isAdded = (seg) => seg.kind === 'word' && ['neg', 'tense', 'subject', 'with'].includes(seg.via);
@@ -97,8 +117,12 @@ export class WordLexicon {
     // təhlilini dəyişməsin: atam → ATA (AT yox), ayında → AY (AYI yox), deyin → DEMƏK (E24)
     const prefixes = added ? [] : (index?.sources ?? []).map((s) => s.prefix);
     const fromSource = (w) => prefixes.some((p) => w.id?.startsWith(p));
-    const more = this.entries.filter(fromSource);
-    const core = more.length ? this.entries.filter((w) => !fromSource(w)) : this.entries;
+    // "lookup": false — yazılışı AzSLD lüğətində də olan ikinci işarə (ad, ana, ay (peyk)): yalnız lüğət vərəqində
+    // oynayır, mətn AzSLD işarəsinə gedir. Daxili lüğətə girmir: onun kökləri (etmək, bilmək) əlavə mənbənin
+    // ifadələrinin tutuşunu dəyişməsin (təbrik edirəm → TƏBRİK EDİRƏM qalır, E42)
+    const fromAny = this.entries.filter(fromSource);
+    const more = fromAny.filter((w) => w.lookup !== false);
+    const core = fromAny.length ? this.entries.filter((w) => !fromSource(w)) : this.entries;
     this.extra = more.length ? new WordLexicon({ words: more }, { native, added: true }) : null;
     this.addedIds = new Set(more.map((w) => w.id));
     // Lüğət üzrə ölçülər hər sözə qoşulur: üz blendshape-lərinin adları və diapazonu (avatarın
@@ -198,6 +222,58 @@ export class WordLexicon {
     const t = infinitive(v.root);
     const own = this.byText.get(t) ?? this.extra?.byText.get(t);
     return own && own !== entry ? own : null;
+  }
+
+  /** Şəkilçisiz qısa fel kökünün (morph.js bareVerb) məsdərinin işarəsi: ver → VERMƏK; əvvəl AzSLD, sonra əlavə mənbə. */
+  #bareVerb(tok) {
+    for (const lex of [this, this.extra]) {
+      const root = lex?.lemma.bareVerb(tok);
+      const e = root && lex.byText.get(infinitive(root));
+      if (e) return e;
+    }
+    return null;
+  }
+
+  /**
+   * İnkarlı əmr forması (gəlmə, baxmayın, gəlməyiniz, getməsin, getməsinlər): kökü məlum feldirsə, inkarlı məsdərin
+   * (gəlməmək) işarəsi — inkarlı felin öz işarəsi (olmamaq, bilmir) və ya felin işarəsi `neg` ilə (YOX). Yoxsa null.
+   */
+  #negImperative(tok) {
+    for (const [ma, I, A] of [['ma', 'ı', 'a'], ['mə', 'i', 'ə']]) {
+      for (const rest of ['', `y${I}n`, `y${I}n${I}z`, `s${I}n`, `s${I}nl${A}r`]) {
+        const root = tok.slice(0, -(ma + rest).length);
+        if (!tok.endsWith(ma + rest) || root.length < 2 || infinitive(root) !== `${root}${ma}${A === 'a' ? 'q' : 'k'}`) continue;
+        if (!this.lemma.verbs.has(root) && !this.extra?.lemma.verbs.has(root)) continue;
+        const hit = this.lookup([infinitive(root + ma)]);
+        if (!hit) continue;
+        const own = (this.addedIds.has(hit.entry.id) ? this.extra : this).lemma.key(azLower(hit.entry.text)) ?? '';
+        if (hit.neg || own.endsWith('-')) return { entry: hit.entry, via: 'lemma', neg: Boolean(hit.neg), plain: !rest };
+      }
+    }
+    return null;
+  }
+
+  /**
+   * Felin qabağındakı tamamlığın halı: 'dat' yönlük (mənə, evə, anama, uşağa, bura), 'acc' təsirlik (məni, kitabını, suyu,
+   * anamı), yoxsa null. `prev` — o sözün hissəsi, `before` — budaqda ondan əvvəlki tokenlər. Samitdən sonra tək -I (kitabı,
+   * fəsli) III şəxsin mənsubiyyəti də ola bilər (onun sevimli fəsli yaz): budaqda yiyəlik hal varsa tamamlıq sayılmır.
+   */
+  #objectBefore(tok, prev, before) {
+    if (OBJECT_PRONOUNS.has(tok)) return OBJECT_PRONOUNS.get(tok);
+    if (prev?.kind !== 'word' || prev.via !== 'lemma' || isAdded(prev)) return null;
+    const own = azLower(prev.entry.text);
+    const key = (this.addedIds.has(prev.entry.id) ? this.extra : this).lemma.key(own) ?? own;
+    if (own.includes(' ') || this.lemma.verbs.has(key.replace(/-$/, '')) || this.extra?.lemma.verbs.has(key.replace(/-$/, ''))) return null;
+    let n = 0;
+    while (n < tok.length && tok[n] === own[n]) n++;
+    const suf = tok.slice(n);
+    if (!suf) return null;
+    // yönlük: -A, -yA, mənsubiyyətdən sonra (anama); yerlik -dA, alət -lA, -cA deyil
+    if (/[aə]$/.test(suf)) return /[dtlcç][aə]$/.test(suf) ? null : 'dat';
+    if (!/[ıiuü]$/.test(suf) || /[sdt][ıiuü]$/.test(suf)) return null;
+    // təsirlik: -nI, -yI, mənsubiyyətdən sonra (anamı); tək -I yiyəlik halı olmayan budaqda
+    if (suf.length >= 2 && /[nym][ıiuü]$/.test(suf)) return 'acc';
+    return before.some((t) => POSSESSIVE.has(t) || /[ıiuü]n$/.test(t)) ? null : 'acc';
   }
 
   /** Əlavə işarə (YOX, zaman, BİRLİKDƏ, mübtəda): mətndə öz sözü yoxdur, `at` — aid olduğu söz. */
@@ -327,12 +403,12 @@ export class WordLexicon {
         if (pieces.length > 1 && !this.byText.has(tok) && !this.extra?.byText.has(tok) && pieces.every(Boolean)) {
           if (pieces.length === 2 && suffixOnly(pieces[1])) {
             const r = raw.slice(0, pieces[0].length);
-            items.push({ tok: pieces[0], from, to: from + tok.length, acronym: isAcronym(r), raw: r });
+            items.push({ tok: pieces[0], from, to: from + tok.length, acronym: isAcronym(r), raw: r, piece: true });
           } else {
             let o = 0;
             for (const piece of pieces) {
               const r = raw.slice(o, o + piece.length);
-              items.push({ tok: piece, from: from + o, to: from + o + piece.length, acronym: isAcronym(r), raw: r });
+              items.push({ tok: piece, from: from + o, to: from + o + piece.length, acronym: isAcronym(r), raw: r, piece: true });
               o += piece.length + 1;
             }
           }
@@ -377,11 +453,53 @@ export class WordLexicon {
         if (hit && idx.some((j) => items[j].acronym) && hit.entry.text === azLower(hit.entry.text)) continue;
         if (hit) match = { ...hit, last: idx[idx.length - 1] };
       }
+      // Əmr forması yalnız budağın sonunda (E45). Cümlənin ortasında böyük hərflə yazılan söz addır (Gül), qısaltma
+      // hərf-hərf qalır, defisli sözün hissəsi (gəl-get, Rabin-ov-iç) əmr deyil
+      const k = items.slice(0, i).findLastIndex((x) => x.tok);
+      const imp = !it.acronym && !it.piece && clauseEnd(i)
+        && !(mixed && /^\p{Lu}/u.test(it.raw ?? '') && out.slice(start).some((s) => s.kind !== 'space'));
+      // qabaqdakı sözün tamamlıq halı ('dat', 'acc', null): əmrlə üst-üstə düşən lüğət sözü üçün
+      const object = () => {
+        if (k < 0 || items[k].end || items[k].pause) return null;
+        const prev = [...out].reverse().find((s) => s.kind !== 'space' && !isAdded(s));
+        const head = items.slice(0, k).findLastIndex((x) => x.end || x.pause) + 1;
+        return this.#objectBefore(items[k].tok, prev, items.slice(head, k).filter((x) => x.tok).map((x) => x.tok));
+      };
+      // Şəkilçisiz əmr forması (Mənə ver. Gəl! Kitabı al.): felin işarəsi. "elə bil" ("sanki") və budağın başında
+      // vergüllə "qoy" ("Qoy, onlar gəlsin": ədatdır) əmr deyil
+      const homonym = match?.last === i && match.via === 'text' && IMP_HOMONYM.has(it.tok);
+      if (imp && (!match || homonym) && !DROP.has(it.tok) && !IMP_STOP.has(it.tok)
+        && !(it.tok === 'bil' && items[k]?.tok === 'elə')
+        && !(it.tok === 'qoy' && it.pause && (k < 0 || items[k].end || items[k].pause))) {
+        const verb = this.#bareVerb(it.tok);
+        if (verb && (!homonym || IMP_HOMONYM.get(it.tok).includes(object()))) match = { entry: verb, via: 'lemma', last: i, imp: true };
+      }
+      // İnkarlı əmr forması (Gəlmə! Narahat olmayın. Qoy getməsin.): inkarlı felin öz işarəsi (OLMAMAQ), yoxsa felin
+      // işarəsi + YOX. Söz lüğətin özündədirsə (alma, vurma, çəkmə) və ya NEG_IMP_STOP-dadırsa yalnız təsirlik haldakı
+      // tamamlıqdan sonra (kitabı alma, məni aldatma).
+      // Tək -mA feli isimdir də, sadalamada (E45, veb mətni): vergül və ya "və" ilə sonrakı söz də -mA ilə bitirsə (oxuma,
+      // yazma; döymə, ştamplama) və ya söz vergüldən, "və"-dən dərhal sonra tək durursa (yarımdairə, çatma, nalvarı;
+      // təfəkkür, anlama, nitq). "Getmə, gəlmə" kimi inkarlı əmrlər zənciri də belə qalır
+      if (imp && (!match || match.last === i)) {
+        const neg = this.#negImperative(it.tok);
+        const n = items.findIndex((x, j) => j > i && x.tok);
+        const maForm = (j) => j >= 0 && /^\p{L}{2,}m[aə]$/u.test(items[j]?.tok ?? '') && !AFTER_PREDICATE.has(items[j].tok);
+        const after2 = n >= 0 ? items.findIndex((x, j) => j > n && x.tok) : -1;
+        const list = neg?.plain && ((it.pause && maForm(n)) || (LIST_JOIN.has(items[n]?.tok) && maForm(after2))
+          || items[k]?.pause || LIST_JOIN.has(items[k]?.tok));
+        // budağın başında vergüllə "(sən) demə" ədatdır ("Demə, o artıq getmişdi", "Sən demə, …": məlum oldu ki)
+        const first = (j) => j < 0 || items[j].end || items[j].pause;
+        const particle = it.tok === 'demə' && it.pause
+          && (first(k) || (items[k].tok === 'sən' && first(items.slice(0, k).findLastIndex((x) => x.tok))));
+        const noun = match?.via === 'text' || NEG_IMP_STOP.has(it.tok);
+        if (neg && !list && !particle && (!noun || object() === 'acc')) match = { ...neg, last: i, imp: true };
+      }
       if (match) {
         const at = { from: it.from, to: items[match.last].to };
         const toks = items.slice(i, match.last + 1).filter((x) => x.tok).map((x) => x.tok);
         const lex = this.addedIds.has(match.entry.id) ? this.extra : this;
-        let v = lex.#verb(toks.at(-1), this.native && toks.length > 1);
+        // əmrin zamanı yoxdur: zaman işarəsi, mübtəda yox
+        let v = match.imp ? null : lex.#verb(toks.at(-1), this.native && toks.length > 1);
         if (v && this.native) {
           // gələcək: budağın sonunda fel (GƏLMƏK + OLACAQ), başqa yerdə isim və ya feli sifət (gələcək il: zaman işarəsi
           // yox); -ib budağın ortasında feli bağlamadır (gəlib getdi: GƏLMƏK GETMƏK OLMAQ, AzSLD-də də OLMAQ-sız)

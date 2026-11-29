@@ -13,6 +13,8 @@ Bölmələr (hamısı repodakı fayllardan, Slovo-nun 55 uyğunluğu D:/chevir/s
   literal              tanıyıcının çoxsözlü AzSLD etiketləri: doğma işarə, yoxsa sözbəsöz tərcümə (ANADAN OLMAQ)?
   n8                   ml/text_alt.csv (sinonim və idiomlar), maşın → AVTOMOBİL təklifi, çoxmənalı işarələr
   n9                   açıq doğma qaydalar (fel + YOX + zaman, BİRLİKDƏ, üçüncü şəxs, ...): avatarın videosu ilə
+  n10                  istiqamətli fellər (E43, TextToSign opts.space): eyni cümlə iki videoda, lüğətdəki forma və
+                       mübtədanın yerindən tamamlığın yerinə gedən forma (A / B növbə ilə), hər biri öndən və yandan
   v2                   public/rey/items.json-un 50 bəndi (/rey/ səhifəsi kimi; tools/review_summary.mjs oxuyur)
 
 Videolar: Slovo (zip-dən, işarəyə kəsilmiş), AzSLD (Words 500 zip-i, hər etiketin iki iştirakçısı), JestDili.az
@@ -210,6 +212,23 @@ N9 = [
     ('neg-shake', 'Mən işləmirəm.', 'İnkarda baş yellənir. Düzdür?', ''),
 ]
 
+# N10 (E43): istiqamətli fellər. (id, mətn, kimdən → kimə). Video A / B növbə ilə: cüt bənddə məkanlı forma B-dir
+N10 = [
+    ('ver-1-2', 'Sənə verirəm.', 'mən → sən'),
+    ('ver-2-1', 'Mənə verin.', 'siz → mən'),
+    ('ver-1-3', 'Ona verirəm.', 'mən → o'),
+    ('ver-3-1', 'O mənə verdi.', 'o → mən'),
+    ('ver-3-3', 'O ona verdi.', 'o → başqası'),
+    ('ver-1-3pl', 'Dostlarıma kitab verdim.', 'mən → dostlarım (cəm: hərəkət təkrarlanır)'),
+    ('komek-1-2', 'Sizə kömək edə bilərəm?', 'mən → siz'),
+    ('komek-2-1', 'Mənə kömək edin.', 'siz → mən'),
+    ('komek-1-3pl', 'Onlara kömək edirik.', 'biz → onlar (cəm: hərəkət təkrarlanır)'),
+    ('zeng-1-2', 'Sənə zəng edəcəm.', 'mən → sən'),
+    ('zeng-1-3', 'Anama zəng etdim.', 'mən → anam'),
+    ('zeng-2-1', 'Mənə zəng edin.', 'siz → mən'),
+]
+N10_SIDE = [-40, 25]         # yandan görünüş: kamera işarə edən (sağ) əlin tərəfinə 40°, 25° yuxarıdan
+
 N8_PROPOSALS = [('avtomobil', 'maşın', 'təklif: tək sözlü sinonim (maşın həm də «mexanizm» deməkdir)')]
 N8_POLYSEMY = [
     # (etiket, söz, sual)
@@ -331,6 +350,24 @@ def main():
         items.append({'id': f'n9/{rid}', 'section': 'n9', 'kind': 'rule', 'a': rid, 'b': '', 'text': text,
                       'question': q, 'hint': hint, 'avatar': f'clips/avatar/{jid}.mp4', 'job': jid})
 
+    # 8b. N10: istiqamətli fellər, iki forma yan-yana (hər biri öndən və yandan)
+    for k, (rid, text, who) in enumerate(N10):
+        spatial = 'B' if k % 2 == 0 else 'A'
+        groups = []
+        for label in ('A', 'B'):
+            on = label == spatial
+            srcs = []
+            for view in (None, N10_SIDE):
+                jid = f"n10-{rid}-{'on' if on else 'off'}{'-side' if view else ''}"
+                jobs.append({'id': jid, 'text': text, **({'opts': {'space': True}} if on else {}), **({'view': view} if view else {})})
+                srcs.append(f'clips/avatar/{jid}.mp4')
+            groups.append({'label': f'{label} (öndən, yandan)', 'srcs': srcs, 'main': True})
+        items.append({'id': f'n10/{rid}', 'section': 'n10', 'kind': 'space', 'a': rid, 'b': spatial, 'text': text,
+                      'question': 'Hansı video bu cümləni düzgün göstərir?',
+                      'hint': f'Kimdən kimə: {who}. Bir videoda fel həmişə eyni cür göstərilir, o birində əl verənin '
+                              'yerindən alanın yerinə gedir (avatarın özü, qarşıdakı izləyici, başqası yanda).',
+                      'groups': groups})
+
     # 9. V2: /rey/ bəndlərinin 50-si
     rey = json.loads((ROOT / 'public/rey/items.json').read_text(encoding='utf-8'))
     n_m4, n_az, n_c, n_s = map(int, args.v2.split(','))
@@ -354,7 +391,11 @@ def main():
     (adir / 'jobs.json').write_text(json.dumps(jobs, ensure_ascii=False, indent=1), encoding='utf-8')
     plans_path = adir / 'plans.json'
     plans = json.loads(plans_path.read_text(encoding='utf-8')) if plans_path.exists() else {}
-    todo = [j['id'] for j in jobs if not (adir / f"{j['id']}.mp4").exists() or plans.get(j['id'], {}).get('text') != j.get('text')]
+    def stale(j):
+        p = plans.get(j['id'], {})
+        return (not (adir / f"{j['id']}.mp4").exists() or p.get('text') != j.get('text') or p.get('opts') != j.get('opts')
+                or p.get('view') != j.get('view'))
+    todo = [j['id'] for j in jobs if stale(j)]
     if todo and not args.no_avatar:
         print(f'avatar: {len(todo)} video')
         subprocess.run(['node', 'tools/render_avatar_clips.mjs', '--jobs', str(adir / 'jobs.json'), '--out', str(adir),

@@ -8,6 +8,7 @@
  * İstifadə: /danis/ (src/danis/main.js) və tərcümə sisteminin cümlə rejimi (app.js).
  */
 import './correct.css';
+import { signName } from './signname.js';
 
 const KEY = 'chevir.duzelisler.v1';
 const MAX = 1000;
@@ -83,7 +84,7 @@ export function renderSentence(li, entry, { page, onChange } = {}) {
   li.innerHTML = `<span class="t">${esc(entry.text)}`
     + (entry.conf != null && !entry.edited ? ` <span class="conf" title="Variantlar arasında payı">${pct(entry.conf)}</span>` : '')
     + (entry.edited ? ' <span class="conf">düzəldilib</span>' : '')
-    + `</span><span class="g">${esc(entry.signs.join(' '))}</span>`
+    + `</span><span class="g">${esc(entry.signs.map(signName).join(' '))}</span>`
     + `<span class="alts">${others.map((a) => `<button type="button" class="alt" data-i="${a.i}">`
       + `${esc(a.text)}${a.conf != null ? ` <small>${pct(a.conf)}</small>` : ''}</button>`).join('')}`
     + `<button type="button" class="alt alt-edit">Düzəlt</button></span>`;

@@ -15,7 +15,8 @@ Missing values are 0 with the presence flag telling the model.
 
 Augmentation (training only) works on the raw coordinates: temporal crop/jitter around the
 sign, speed change, frame drop, horizontal flip (hands, pose, face points and blendshapes
-swap sides — a mirrored sign is the same sign), small rotation/scale/shear, hand dropout.
+swap sides — a mirrored sign is the same sign), small rotation/scale/shear, hand dropout; entry_exit()
+adds hands rising from rest before a sign and dropping after it (a word signed on its own, E38).
 """
 import numpy as np
 
@@ -99,17 +100,21 @@ def _affine(rng, strength=1.0):
     return M, a
 
 
-def augment(raw: dict, rng, aspect: float, core=None, return_idx=False):
+SPEED = (0.8, 1.25)     # augment()'s speed range (log-uniform); E38: the JestDili.az person signs faster than this
+
+
+def augment(raw: dict, rng, aspect: float, core=None, return_idx=False, speed=SPEED):
     """raw: square-space dict (to_square), `core` = (lo, hi) frame range of the sign inside it.
-    return_idx: also the input frame each output frame came from (per-frame labels follow it)."""
+    return_idx: also the input frame each output frame came from (per-frame labels follow it).
+    speed: (slowest, fastest) factor of the speed change."""
     T = raw['hand'].shape[0]
     lo, hi = core if core is not None else (0, T)
     # temporal crop: jitter each boundary by up to ±4 frames inside the stored margin
     lo = int(np.clip(lo + rng.integers(-4, 5), 0, max(0, hi - 2)))
     hi = int(np.clip(hi + rng.integers(-4, 5), lo + 2, T))
     idx = np.arange(lo, hi)
-    # speed 0.8–1.25× by resampling indices; drop up to 10% of frames
-    speed = np.exp(rng.uniform(np.log(0.8), np.log(1.25)))
+    # speed (default 0.8–1.25×) by resampling indices; drop up to 10% of frames
+    speed = np.exp(rng.uniform(np.log(speed[0]), np.log(speed[1])))
     n = max(2, int(round(len(idx) / speed)))
     idx = idx[np.clip(np.round(np.linspace(0, len(idx) - 1, n)).astype(int), 0, len(idx) - 1)]
     if len(idx) > 8 and rng.random() < 0.5:
@@ -140,6 +145,43 @@ def augment(raw: dict, rng, aspect: float, core=None, return_idx=False):
             out['hand'][st:st + span, s] = np.nan
             out['hand_world'][st:st + span, s] = np.nan
     return (out, idx) if return_idx else out
+
+
+def entry_exit(d: dict, rng, move=(5, 14), still=(0, 10), rest=(1.4, 2.0), lost=(1.1, 1.5)) -> dict:
+    """A sign as one word is signed on its own (E38: JestDili.az's dictionary clips, the app's word mode): the
+    hands rise from rest before it and drop back after it. Square-space dict (augment's output) → the same with
+    `still` frames at rest and `move` frames of rising before the first frame, and the reverse after the last.
+    Each hand seen there moves straight down to `rest` shoulder widths under the shoulders (pose wrist with it,
+    elbow half as far); below `lost` shoulder widths it is not detected (NaN), as hands at rest mostly are."""
+    c, s = _centre(d), _scale(d)
+    lost_y = c[1] + rng.uniform(*lost) * s
+
+    def ramp(i):
+        f0 = {k: v[i] for k, v in d.items()}
+        rest_y = c[1] + rng.uniform(*rest) * s
+        n_move, n_still = int(rng.integers(move[0], move[1] + 1)), int(rng.integers(still[0], still[1] + 1))
+        frames = []
+        for t in range(n_still + n_move):                      # rest → sign
+            a = 0.0 if t < n_still else (t - n_still + 1) / (n_move + 1)
+            a = a * a * (3 - 2 * a)
+            fr = {k: v.copy() for k, v in f0.items()}
+            for slot, (pw, pe) in enumerate(((6, 4), (5, 3))):  # slot 0 = signer's right: pose wrist 16, elbow 14
+                y0 = f0['hand'][slot, 0, 1]
+                if not np.isfinite(y0):
+                    continue
+                dy = max(0.0, float(rest_y - y0)) * (1 - a)
+                fr['hand'][slot, :, 1] += dy
+                fr['pose'][pw, 1] += dy
+                fr['pose'][pe, 1] += dy / 2
+                if fr['hand'][slot, 0, 1] > lost_y:
+                    fr['hand'][slot] = np.nan
+                    fr['hand_world'][slot] = np.nan
+            frames.append(fr)
+        return frames
+
+    pre, post = ramp(0), ramp(len(d['hand']) - 1)[::-1]
+    return {k: np.concatenate([np.stack([f[k] for f in pre]), v, np.stack([f[k] for f in post])])
+            if pre and post else v for k, v in d.items()}
 
 
 def flip(raw: dict, aspect: float) -> dict:

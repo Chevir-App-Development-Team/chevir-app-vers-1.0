@@ -1,7 +1,7 @@
 {
  "kind": "continuous",
  "feature_version": 1,
- "continuous_version": 2,
+ "continuous_version": 3,
  "model_file": "model.onnx",
  "opset": 17,
  "labels": [
@@ -104,7 +104,7 @@
   "BEL",
   "BLOKLANİB",
   "BOĞAZ",
-  "BOŞALIRAM",
+  "SƏRBƏST",
   "BU",
   "BU AY",
   "BU GÜN",
@@ -846,9 +846,9 @@
   "lookahead": 24
  },
  "decode": {
-  "smooth": 3,
-  "min_p": 0.3,
-  "min_len": 10,
+  "smooth": 5,
+  "min_p": 0.4,
+  "min_len": 4,
   "gap": 2,
   "min_len_short": 6
  },
@@ -1085,55 +1085,55 @@
   "train_fps": 30,
   "normalization": "x *= width/height; centre = median mid-shoulder, unit = median shoulder width (fallbacks: mean hand point, 0.3); hand xy, z, velocity, pose xy, face xy are (p - centre) / unit; hand_world * 10; NaN → 0; clip to ±10"
  },
- "run": "final_all_ctc500_slovo",
+ "run": "final_all_ctc500_slovo_e38",
  "seed": 1,
  "split_id": "23179a6aad",
  "best_epoch": 59,
  "params": 1763586,
  "metrics": {
   "test": {
-   "precision": 0.9756619416956406,
-   "recall": 0.9718928999600372,
-   "f1": 0.9737737737737737,
-   "recall_all": 0.9629140820905372,
-   "f1_all": 0.9692460976419794,
-   "wer_all": 0.045532532664643,
-   "precision_inv": 0.9799865681665547,
-   "wer": 0.040895164513121085,
-   "wer_inv": 0.03663247635540162,
-   "precision_merged": 0.9756619416956406,
-   "recall_merged": 0.9718928999600372,
-   "f1_merged": 0.9737737737737737,
-   "wer_merged": 0.040895164513121085,
-   "start_err_frames": 1.8405975877192982,
-   "end_err_frames": 2.075794956140351,
-   "detections": 7478,
+   "precision": 0.9737613212573255,
+   "recall": 0.9738910350339683,
+   "f1": 0.9738261738261739,
+   "recall_all": 0.9648937574237825,
+   "f1_all": 0.9693072588664235,
+   "wer_all": 0.048304078131186486,
+   "precision_inv": 0.978714859437751,
+   "wer": 0.04409218063141068,
+   "wer_inv": 0.03916344744904755,
+   "precision_merged": 0.9737613212573255,
+   "recall_merged": 0.9738910350339683,
+   "f1_merged": 0.9738261738261739,
+   "wer_merged": 0.04409218063141068,
+   "start_err_frames": 2.0004103405826834,
+   "end_err_frames": 2.2438790863083025,
+   "detections": 7508,
    "annotated_in_vocab": 7507,
    "annotated": 7577,
-   "matched": 7296,
-   "frame_acc": 0.9426308611068576
+   "matched": 7311,
+   "frame_acc": 0.9462061941576779
   },
   "test_side": {
-   "precision": 0.9731205375892482,
-   "recall": 0.9713527110117384,
-   "f1": 0.9722358206867613,
-   "recall_all": 0.9619429836700802,
-   "f1_all": 0.9674994780430092,
-   "wer_all": 0.04788264600055356,
-   "precision_inv": 0.9780498100464331,
-   "wer": 0.04332029066517608,
-   "wer_inv": 0.03856903297931805,
-   "precision_merged": 0.9731205375892482,
-   "recall_merged": 0.9713527110117384,
-   "f1_merged": 0.9722358206867613,
-   "wer_merged": 0.04332029066517608,
-   "start_err_frames": 2.771975255358941,
-   "end_err_frames": 2.197237807509711,
-   "detections": 7143,
+   "precision": 0.9724835041415134,
+   "recall": 0.9679988820570151,
+   "f1": 0.9702360109251349,
+   "recall_all": 0.9586216440631055,
+   "f1_all": 0.9655028224963412,
+   "wer_all": 0.053003044561306396,
+   "precision_inv": 0.9761837655016911,
+   "wer": 0.048071548351034096,
+   "wer_inv": 0.04457797652319732,
+   "precision_merged": 0.9724835041415134,
+   "recall_merged": 0.9679988820570151,
+   "f1_merged": 0.9702360109251349,
+   "wer_merged": 0.048071548351034096,
+   "start_err_frames": 2.8573697127183486,
+   "end_err_frames": 2.2334343871805977,
+   "detections": 7123,
    "annotated_in_vocab": 7156,
    "annotated": 7226,
-   "matched": 6951,
-   "frame_acc": 0.9350243040879174
+   "matched": 6927,
+   "frame_acc": 0.9382472374856591
   }
  },
  "cfg": {
@@ -1169,6 +1169,11 @@
   "init": null,
   "ema": 0.0,
   "source_weight": null,
+  "speed": [
+   0.8,
+   1.8
+  ],
+  "entry": 0.0,
   "fold": null,
   "split_id": "23179a6aad",
   "crop": [
@@ -1188,16 +1193,16 @@
   "corpus": 0.0,
   "stream": null,
   "decode": {
-   "smooth": 3,
-   "min_p": 0.3,
-   "min_len": 10,
+   "smooth": 5,
+   "min_p": 0.4,
+   "min_len": 4,
    "gap": 2,
    "min_len_short": 6
   }
  },
- "note": "final_all_ctc500 recipe (all AzSLD signers, TRAIN_ON_ALL, CTC on all 500 JestDili.az sentences) plus Slovo clips (Russian Sign Language; licence in sources) in the spliced sentences only: 151 signs mapped to AzSLD labels (ml/slovo_azsld.csv) and 101 new labels (ml/slovo_new.csv, as in the word model). Maps not yet confirmed by a native user; \"test\" metrics are seen data. Same recipe with half of JestDili.az held out: F1 0.685 against 0.696 without Slovo (not significant), new words recognized in 1 of 19 occurrences; installed on the team's decision for the vocabulary (E29)",
  "sources": [
   "AzSLD (Alishzade & Hasanov, 2025; CC BY 4.0)",
   "Slovo (Kapitanov et al., 2023; https://github.com/hukenovs/slovo): \"Public license with attribution and conditions reserved\", a reworking of CC BY-SA 4.0 (attribution; adapted material under the same or a BY-SA-compatible licence): https://github.com/hukenovs/slovo/blob/master/license/en_us.pdf"
- ]
+ ],
+ "note": "final_all_ctc500_slovo recipe (all AzSLD signers, TRAIN_ON_ALL, CTC on all 500 JestDili.az sentences, Slovo clips in the spliced sentences: 151 mapped signs and 101 new labels; licence in sources) plus E38: the JestDili.az sentences (50 fps) filled onto the 30 fps grid as the browser does, speed augmentation 0.8-1.8, and the decoding its v5-protocol twin chose on val (smooth 5, min_p 0.4, min_len 4). Maps not yet confirmed by a native user; \"test\" metrics are seen data. Same recipe with half of JestDili.az held out, at 30 fps: F1 0.730 against 0.707 for the previous recipe (decode), 0.736 against 0.720 with the sign LM (E38)"
 }

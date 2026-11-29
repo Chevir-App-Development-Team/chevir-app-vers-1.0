@@ -1,6 +1,7 @@
 // Üz kanalının JS portunu (src/tercume/nonmanual.js) Python ilə tutuşdurur (ml/azsl/nonmanual.py, ml/nonmanual.py):
 // ml/fixtures/nonmanual_v<N>.{json,bin} — sintetik kliplər, Python-un kadr əlamətləri, qalxmış əllər, aktiv aralıq,
-// neytral üz, cümlə vektoru və quraşdırılmış modelin (public/tercume/assets/nonmanual.json) ehtimalları.
+// neytral üz, cümlə vektoru və quraşdırılmış modelin (public/tercume/assets/nonmanual.json) ehtimalları; E40: adamın
+// offset-i və birləşdiricinin qərarları (session), NonManualTracker-in cümləni kəsməsi.
 //   node tools/verify_nonmanual.mjs
 import { readFileSync } from 'node:fs';
 import * as NM from '../src/tercume/nonmanual.js';
@@ -62,7 +63,8 @@ for (const cs of meta.cases) {
   if (!pass) ok = false;
 }
 
-// marks(): sual sözü işarəsi → wh; üz ≥ hədd → yn; hər ikisi yoxdursa null
+// marks(), E31-in qaydası (model.question olmadan): sual sözü işarəsi → wh; üz ≥ hədd → yn; hər ikisi yoxdursa null
+const e31 = { ...model, question: undefined };
 const t = model.heads.yn.t, tn = model.heads.neg.t;
 const cases = [
   [['SİZ', 'AD', 'NƏDİR'], { yn: 0, neg: 0 }, 'wh', false],
@@ -71,10 +73,54 @@ const cases = [
   [['MƏN', 'GETMƏK'], { yn: null, neg: null }, null, false],
 ];
 for (const [labels, pr, q, n] of cases) {
-  const m = NM.marks(model, labels, pr);
+  const m = NM.marks(e31, labels, pr);
   if (m.question !== q || m.neg !== n) fail(`marks(${labels.join(' ')}): ${JSON.stringify(m)}, gözlənilən ${q}, ${n}`);
 }
-console.log(`${ok ? '✅' : '❌'} marks(): ${cases.length} hal`);
+console.log(`${ok ? '✅' : '❌'} marks(), E31-in qaydası: ${cases.length} hal`);
+
+// E40: adamın offset-i və birləşdirici — Python-un cümlə ardıcıllığı (ml/nonmanual.py fixture, session)
+if (model.question) {
+  if (!meta.session) fail('fixture-də session yoxdur (model.question var)');
+  const hist = [];
+  let bad = 0, qs = { wh: 0, yn: 0, null: 0 };
+  for (const st of meta.session ?? []) {
+    const off = NM.personOffset(hist, model.question.m0, model.question.k0);
+    const seen = st.p.yn != null;
+    const { wh, p2 } = NM.cues(model, st.labels);
+    const sc = NM.questionScore(model.question, seen ? st.p.z_yn - off : 0, seen, wh, p2);
+    const m = NM.marks(model, st.labels, st.p, off);
+    qs[m.question]++;
+    if (Math.abs(off - st.offset) > 1e-9 || Math.abs(sc - st.score) > 1e-9 || m.question !== st.question) {
+      bad++;
+      console.log('❌', st.labels.join(' '), { off, exp: st.offset, sc, expScore: st.score, q: m.question, expQ: st.question });
+    }
+    if (seen) hist.push(st.p.z_yn);
+  }
+  if (bad) ok = false;
+  console.log(`${bad ? '❌' : '✅'} offset + birləşdirici: ${(meta.session?.length ?? 0) - bad}/${meta.session?.length ?? 0} cümlə `
+    + `(wh ${qs.wh}, yn ${qs.yn}, sual deyil ${qs.null})`);
+
+  // NonManualTracker: iki klip ard-arda, sentence(end) birincini kəsir, offset ikincidə birincinin logitindən
+  const byName = Object.fromEntries(meta.cases.map((c) => [c.name, c]));
+  const A = byName.plain, B = byName['head shake'];
+  const tr = new NM.NonManualTracker(model);
+  let n = 0;
+  for (const cs of [A, B]) {
+    const h = view(cs.hand), po = view(cs.pose), fa = view(cs.face), bl = view(cs.blend);
+    for (let i = 0; i < cs.T; i++) {
+      tr.push({ hand: h.subarray(i * 126, i * 126 + 126), pose: po.subarray(i * 27, i * 27 + 27),
+        face: fa.subarray(i * 204, i * 204 + 204), blend: bl.subarray(i * 52, i * 52 + 52) }, cs.aspect, n++);
+    }
+  }
+  const pa = tr.sentence(A.T), pb = tr.sentence();
+  const ra = NM.predict(model, { T: A.T, hand: view(A.hand), pose: view(A.pose), face: view(A.face), blend: view(A.blend) }, A.aspect);
+  const rb = NM.predict(model, { T: B.T, hand: view(B.hand), pose: view(B.pose), face: view(B.face), blend: view(B.blend) }, B.aspect);
+  const expB = NM.personOffset(ra.yn != null ? [ra.z_yn] : [], model.question.m0, model.question.k0);
+  const trOk = Math.abs(pa.z_yn - ra.z_yn) < 1e-12 && Math.abs(pb.z_yn - rb.z_yn) < 1e-12
+    && pa.offset === model.question.m0 && Math.abs(pb.offset - expB) < 1e-12 && tr.frames.length === 0;
+  if (!trOk) ok = false;
+  console.log(`${trOk ? '✅' : '❌'} NonManualTracker: sentence(end) kəsir (${A.T} + ${B.T} kadr), offset ${pa.offset.toFixed(4)} → ${pb.offset.toFixed(4)}`);
+}
 
 // gloss2text-in nonmanual seçimi: verilməyibsə mətn dəyişmir; "?", -mı, inkar (əl ilə inkar varsa üz toxunmur)
 const g2t = new GlossToText(JSON.parse(readFileSync(new URL('../public/tercume/assets/gloss_text.json', import.meta.url), 'utf8')));

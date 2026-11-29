@@ -3,8 +3,10 @@
 // göründüyü, neçəsinin yalançı olduğu (boz görünüb yekun olmayan), göstərmə qaydalarının müqayisəsi və cümlə
 // fasiləsinin (sentenceGap) cümləni ortadan bölüb-bölmədiyi. Kadr sayı 30 fps-dədir.
 //   node tools/sim_danis.mjs D:/chevir/eval/danis_sim/jestdili [--limit N] [--out nəticə.json] [--lm]
-// --lm: işarə dil modeli ilə (sign_lm.json, E32), brauzerdəki kimi
+// --lm: işarə dil modeli ilə (sign_lm.json, E32), brauzerdəki kimi; --model <qovluq>: quraşdırılmış cümlə modeli
+// əvəzinə başqası (manifest.json + model.onnx, məs. D:/chevir/backup/... ilə müqayisə üçün)
 import { readFileSync, writeFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
 
 import { LocalRecognizer } from '../src/tercume/recognizer.js';
 import * as CT from '../src/tercume/continuous.js';
@@ -20,7 +22,10 @@ const fetchImpl = async (url) => {
   const data = readFileSync(new URL(url));
   return { ok: true, status: 200, json: async () => JSON.parse(data.toString('utf8')), arrayBuffer: async () => data };
 };
-const rec = await LocalRecognizer.load(new URL('public/tercume/assets/cont_model/', root).href,
+const modelDir = opt('--model', null);
+const modelUrl = modelDir ? pathToFileURL(modelDir.replace(/[\\/]?$/, '/')).href
+  : new URL('public/tercume/assets/cont_model/', root).href;
+const rec = await LocalRecognizer.load(modelUrl,
   { fetchImpl, merge: new URL('public/tercume/assets/sign_merge.json', root).href });
 const m = rec.manifest, C = rec.labels.length;
 const sp = { ...CT.STREAM, ...m.stream }, dp = { ...CT.DECODE, ...m.decode }, face = !m.works_without_face;

@@ -36,3 +36,14 @@ export const MIN_HANDS = 0.25;
  * (visibilitychange) cümlə dərhal bağlanır.
  */
 export const FRAME_GAP_MS = 1000;
+
+/**
+ * Üz kanalı (E31, E40; s2s.js useFace): cümlə bağlananda üzün bəli/xeyr balı adamın öz əvvəlki cümlələrinə görə
+ * sürüşdürülür və tanınan işarələrlə (sual sözü, SƏN / SİZ) birləşir → "?" və mi: -mı (gloss2text nonmanual
+ * seçimi). AzSLD-nin test iştirakçılarında sual F1 0.83, JestDili.az-ın held-out cümlələrində 0.71 (E40).
+ * faceEvery: üz modeli hər neçənci kamera kadrında işləyir (arada son nəticə saxlanır): 15 və 10 fps-də nəticə
+ * 30 fps-dəki kimidir (E40), MediaPipe-ın kadr başına vaxtı az artır. tail: cümlənin üz kadrları son sözdən bu qədər
+ * kadr sonra kəsilir (qalanı növbəti cümlənin dinc kadrlarıdır). neg: inkar üzdən götürülmür (E31, E40: mətni
+ * pisləşdirir, əl ilə inkar işarəsini gloss2text özü oxuyur).
+ */
+export const NONMANUAL = { faceEvery: 3, tail: 30, mi: true, neg: false };

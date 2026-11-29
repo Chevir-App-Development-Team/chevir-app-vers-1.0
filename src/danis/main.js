@@ -16,6 +16,7 @@ import '../tercume/tool.css'
 import './danis.css'
 import { navbarMarkup, initScrollShadow } from '../sections/navbar.js'
 import { SignToSentence } from '../tercume/s2s.js'
+import { signName } from '../tercume/signname.js'
 import { HAND_CONNECTIONS } from '../tercume/hands.js'
 import { mountCorrectionsBar, renderSentence, sentenceEntry } from '../tercume/correct.js'
 import { initToolTheme } from '../lib/toolTheme.js'
@@ -75,6 +76,8 @@ const s2s = new SignToSentence({
   onPause: ({ progress }) => { $('#closing').style.transform = `scaleX(${progress})` },
   onTrace: debug ? onTrace : undefined,
   useLM: !params.has('nolm'),
+  // üz kanalı (E40): bəli/xeyr sualı üzdən → "?" və -mı; ?noface — üz modeli yüklənmir
+  useFace: !params.has('noface'),
   onSentence: ({ words, text, alternatives }) => {
     history.push(sentenceEntry({ words, text, alternatives }))
     if (debug && alternatives) log(`alternativlər: ${alternatives.map((a) => `"${a.text}" ${Math.round(100 * a.conf)} %`).join(' · ')}`)
@@ -96,6 +99,11 @@ function onTrace(e) {
     log(`süzüldü (əl ${Math.round(100 * e.hands)} %): ${e.label} p=${e.p.toFixed(2)}`)
   } else if (e.kind === 'dropped') {
     log(`yalançı boz: ${e.label} (${s(e.gone - e.grey)} s göründü)`)
+  } else if (e.kind === 'face') {
+    const f = (v) => (v == null ? '-' : v.toFixed(2))
+    log(`üz: yn ${f(e.yn)} (z ${f(e.z_yn)}, adamın offset-i ${f(e.offset)}), üz ${Math.round(100 * e.face_rate)} % · sual: ${e.question ?? 'yox'}`)
+  } else if (e.kind === 'letter') {
+    log(`hərf modeli: ${e.from} → ${e.top ?? '-'} p=${e.p == null ? '-' : e.p.toFixed(2)}${e.to !== e.from ? ` · dəyişdi: ${e.to}` : ''}`)
   } else if (e.kind === 'sentence') {
     const last = trace.filter((x) => x.kind === 'word' && x.sentence === e.sentence).pop()
     log(`cümlə: "${e.text}" · son sözün sonundan +${s(last ? e.t - last.tEnd : null)}`)
@@ -125,7 +133,7 @@ function renderLive(words, pending, text) {
   $('#live-text').innerHTML = all.length
     ? `${esc(text)}${pending.length ? '<span class="danis-cursor"></span>' : ''}`
     : '<span class="muted">İşarə ilə danışın - mətn burada görünəcək</span>'
-  $('#live-signs').innerHTML = all.map((w) => `<span class="${w.pending ? 'pending' : 'final'}">${esc(w.label)}</span>`).join(' ')
+  $('#live-signs').innerHTML = all.map((w) => `<span class="${w.pending ? 'pending' : 'final'}">${esc(signName(w.label))}</span>`).join(' ')
 }
 
 function renderHistory() {
