@@ -273,6 +273,11 @@
 .problem {
   background: var(--midnight);
   color: var(--ink-on-dark);
+  /* Növbəti bölmə (.pipeline) də eyni fondadır - bölmə hündürlüyü clamp()/vw-dən
+     gəldiyi üçün kəsr piksel ola bilər, render mərhələsində sərhəddə alt body
+     fonu üçün 1px sızma riski var. box-shadow (öz elementin overflow-undan
+     TƏSİRLƏNMİR, layout-a dəyməz) sərhədi 1px aşağı eyni rənglə örtür. */
+  box-shadow: 0 1px 0 var(--midnight);
 }
 
 /* Grid .reveal (məzmun sarğısı) üzərindədir, .problem-in özündə deyil - bax
@@ -331,6 +336,9 @@
 .difference {
   background: var(--cloud);
   color: var(--ink-on-light);
+  /* Növbəti bölmə (.usecases) eyni fondadır - bax ".problem"-dəki eyni şərh
+     (bu fayl yuxarıda). */
+  box-shadow: 0 1px 0 var(--cloud);
 }
 
 .difference__grid {
@@ -413,6 +421,8 @@
 .usecases {
   background: var(--cloud);
   color: var(--ink-on-light);
+  /* Növbəti bölmə (.results) eyni fondadır - bax ".problem"-dəki eyni şərh. */
+  box-shadow: 0 1px 0 var(--cloud);
 }
 
 .usecases__item {

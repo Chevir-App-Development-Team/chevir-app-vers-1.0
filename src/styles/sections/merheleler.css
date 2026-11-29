@@ -7,6 +7,11 @@
   color: var(--ink-on-light);
   text-align: center;
   padding-inline: var(--page-pad-x);
+  /* Növbəti bölmə (.merheleler-rows) eyni fondadır - kəsr piksel hündürlüklü
+     sərhəddə 1px sızma riskinə qarşı (bax content.css ".problem"-dəki eyni
+     şərh). Layout-a dəyməz, .merheleler-pin-in öz ölçü hesablamalarına
+     təsir etmir. */
+  box-shadow: 0 1px 0 var(--cloud);
 }
 
 .merheleler-head__title {
@@ -42,6 +47,9 @@
   padding-inline: var(--page-pad-x);
   padding-top: 0;
   padding-bottom: 72px;
+  /* Növbəti bölmə (.merheleler-cards) eyni fondadır - bax .merheleler-head-dəki
+     eyni şərh. */
+  box-shadow: 0 1px 0 var(--cloud);
 }
 
 /* .reveal (content.css) animasiya edərkən ÖZÜNDƏ transform daşıyır (hazır

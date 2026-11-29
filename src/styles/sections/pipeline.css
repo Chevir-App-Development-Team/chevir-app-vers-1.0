@@ -8,6 +8,9 @@
   padding-top: max(clamp(3rem, 8vw, 7rem), var(--navbar-h));
   background: var(--midnight);
   color: var(--ink-on-dark);
+  /* .problem-dakı eyni şərh: növbəti bölmə (.loop) eyni fondadır, 1px
+     sərhəd sızmasının qarşısını box-shadow ilə alırıq. */
+  box-shadow: 0 1px 0 var(--midnight);
 }
 
 .pipeline__intro {

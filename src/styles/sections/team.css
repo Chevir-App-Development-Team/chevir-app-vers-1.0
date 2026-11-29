@@ -9,6 +9,9 @@
   color: var(--ink-on-light);
   text-align: center;
   padding-inline: var(--page-pad-x);
+  /* Növbəti bölmə (.team-grid) eyni fondadır - bax merheleler.css
+     ".merheleler-head"-dəki eyni şərh. */
+  box-shadow: 0 1px 0 var(--cloud);
 }
 
 .team-head__title {
@@ -46,6 +49,9 @@
   background: var(--cloud);
   color: var(--ink-on-light);
   padding: clamp(2.25rem, 5.5vw, 4rem) var(--page-pad-x);
+  /* Növbəti bölmə (.team-trust) eyni fondadır - bax yuxarı ".team-head"-dəki
+     eyni şərh. */
+  box-shadow: 0 1px 0 var(--cloud);
 }
 
 .team-leads {

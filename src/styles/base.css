@@ -203,23 +203,6 @@ body {
   font-size: var(--fs-body);
 }
 
-/* /haqqimizda/, /merheleler/, /komanda/: planşet və mobildə bölmələr arasında (açıq-açıq
-   sərhəddə) nazik boz xətt bildirilib - e6beac6-dakı eyni yanaşma (icma: body fonu bölmə
-   rənginə uyğunlaşdırılıb). Geniş yoxlama (Playwright, DPR 1/1.25/1.5/2/2.625/3, en
-   360-1100px, kəsr piksel hündürlüklü bölmə sərhədləri xüsusi hədəflənib) bu üç səhifədə
-   tikişi TƏKRARLAMADI - ehtiyat tədbiri kimi tətbiq olunur, real cihazda təsdiqlənməlidir.
-   Bu səhifələrin body-sində sinif yoxdur (bax index.html), `html[data-page]` ilə scope
-   olunur - hər üçü eyni açılış bölməsini (cloud) daşıyır, ona görə bu dəyişiklik yuxarı
-   kənarın overscroll "sıçrayış"ını da yaxşılaşdırır; alt kənarda (tünd footer-dən sonra)
-   overscroll zamanı indi cloud fon görünəcək - bu, əvvəlki (görünməyən tünd-tünd) vəziyyətdən
-   fərqlidir, amma statik deyil, yalnız elastik sıçrayış zamanı keçicidir (icma-da da eyni
-   kompromis qəbul edilib). */
-html[data-page='haqqimizda'] body,
-html[data-page='merheleler'] body,
-html[data-page='komanda'] body {
-  background: var(--cloud);
-}
-
 h1,
 p {
   margin: 0;
