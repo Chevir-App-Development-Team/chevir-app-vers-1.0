@@ -15,6 +15,7 @@ import { navbarMarkup, initScrollShadow, pageHref } from '../sections/navbar.js'
 import { createLandmarkers, detectFrame, FRAME_SIZES, EXTRA_SIZES } from '../tercume/landmarks.js'
 import { download, zipStore } from '../tercume/tool.js'
 import { initToolTheme } from '../lib/toolTheme.js'
+import { initNavbarHeightVar } from '../lib/navbarHeight.js'
 import { initStartModal } from '../lib/startModal.js'
 import { renderQeydModal } from '../lib/startModalUi.js'
 import { readStartHandoff, clearStartHandoff } from '../lib/startHandoff.js'
@@ -23,6 +24,7 @@ import qeydDict from '../i18n/az/qeyd.json'
 document.querySelector('#site-nav').outerHTML = navbarMarkup({ page: 'tercume' })
 initScrollShadow(document.querySelector('[data-navbar]'))
 initToolTheme()
+initNavbarHeightVar()
 
 const $ = (s) => document.querySelector(s)
 const BASE = import.meta.env?.BASE_URL ?? '/'

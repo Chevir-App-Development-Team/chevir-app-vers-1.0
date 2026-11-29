@@ -19,10 +19,12 @@ import { SignToSentence } from '../tercume/s2s.js'
 import { HAND_CONNECTIONS } from '../tercume/hands.js'
 import { mountCorrectionsBar, renderSentence, sentenceEntry } from '../tercume/correct.js'
 import { initToolTheme } from '../lib/toolTheme.js'
+import { initNavbarHeightVar } from '../lib/navbarHeight.js'
 
 document.querySelector('#site-nav').outerHTML = navbarMarkup({ page: 'tercume' })
 initScrollShadow(document.querySelector('[data-navbar]'))
 initToolTheme()
+initNavbarHeightVar()
 
 const $ = (s) => document.querySelector(s)
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])

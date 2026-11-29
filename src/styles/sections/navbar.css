@@ -47,6 +47,29 @@
   box-shadow: 0 1px 0 rgba(243, 247, 252, 0.1);
 }
 
+/* Alət səhifələri (/tercume, /qeyd, /rey, /danis): scroll olunanda baza
+   qaydasının alfa=.82 fonu altından keçən kartları tam gizlətmir (kənarlar/
+   künclər bulanıq görünür) - burada alfa=1 (tam opaq) lazımdır. `--t-card-
+   solid` qlobal `:root`-dadır (tercume.css) və `html[data-theme='light']
+   body.tercume` daxilində işıq dəyərini alır, bu body-yə miras keçdiyi üçün
+   TƏK qayda hər iki temada doğru rəngi verir, ayrıca işıq override-i lazım
+   deyil. SPESİFİKLİK QEYDİ: tercume.css-də işıq teması üçün köhnə bir
+   override var (`html[data-theme='light'] body.tercume [data-navbar].is-
+   scrolled`, alfa=.82) - bu fayl qadağan olduğu üçün ora TOXUNULMUR, əvəzinə
+   buradaki seçici elementin öz atributlarını (`[data-navbar]`, `[data-nav-
+   menu]`) əlavə edib spesifikliyi ONU üstələyəcək qədər artırır (ölçülüb). */
+.navbar[data-navbar][data-nav-menu][data-page='tercume'].is-scrolled {
+  background: var(--t-card-solid, #0e1f4a);
+}
+
+/* /nsosyal: öz fon rəngi (rgb(241,240,238), ölçülüb - body-nin computed
+   background-color-u) - `--cloud` DEYİL, nsosyal tercume.css import etmir,
+   öz fon tonu bir az kremdir. Yalnız scroll olunmuş hal, scroll olmayan
+   `.navbar.is-light` görünüşü dəyişmir. */
+.navbar[data-page='nsosyal'].is-light.is-scrolled {
+  background: rgb(241, 240, 238);
+}
+
 /* Üç sütuna açıq `grid-column` - drawer-dən sonra DOM sırası loqo/sağ qrup/
    burger/qaraltma/panel oldu (keçidlər artıq sonda), auto-placement bu yeni
    sıra ilə sağ qrupu orta sütuna, keçidləri sağ sütuna atırdı (ölçülüb).
@@ -1066,9 +1089,6 @@ html[data-theme='light'] body.tercume [data-navbar] .navbar__lang-soon {
 }
 
 /* ---------- Mobil (<768px): yalnız loqo + burger topbar-da ---------- */
-/* Alət səhifələrində tema düyməsi (.navbar__end-dəki) HAZIRKI YERİNDƏ qalır -
-   bu blok ona toxunmur, yalnız try/CTA/lang-i gizlədir (hamısı drawer-in alt
-   blokunda var) və burger-i son sütuna keçirir. */
 @media (max-width: 767px) {
   .navbar[data-nav-menu] .navbar__try:not(.navbar__try--menu),
   .navbar[data-nav-menu] .navbar__cta:not(.navbar__cta--menu) {
@@ -1080,17 +1100,40 @@ html[data-theme='light'] body.tercume [data-navbar] .navbar__lang-soon {
     justify-self: end;
   }
 
-  /* Tema düyməsi (.navbar__end-in bu enlərdə yeganə görünən uşağı) sütun
-     3-də burger-lə üst-üstə düşməsin - əvvəllər bu yalnız tercume.css-də
-     `body.tercume` üçün ≤600px-də həll olunurdu; mobil hədd 768-ə qalxdıqdan
-     sonra 601-767px aralığı o qaydanın əhatəsindən kənarda qalırdı, ona görə
-     eyni yerdəyişmə BURADA, bütün [data-nav-menu] səhifələr üçün
-     ümumiləşdirilib (tercume.css-ə TOXUNULMADI - onun köhnə ≤600px qaydası
-     ilə ziddiyyət yoxdur, eyni nəticəni verir, sadəcə indi daha geniş
-     aralığı əhatə edir). */
-  .navbar[data-nav-menu] .navbar__end {
+  /* Tema düyməsi olmayan [data-nav-menu] səhifələr (home, haqqimizda və s.) -
+     dəyişmir, köhnə mərkəzləmə qalır. Tema düyməli səhifələr (/tercume,
+     /qeyd, /rey, /danis - bax aşağı `[data-page='tercume']` bloku) öz
+     qaydalarını alır. */
+  .navbar[data-nav-menu]:not([data-page='tercume']) .navbar__end {
     grid-column: 2;
     justify-self: center;
+  }
+
+  /* Alət səhifələri: tema düyməsi burgerin SOL yanında, sağ qrupda - dördüncü
+     sütun açılır (planşet bloku ilə eyni fikir), aralarında 10px.
+     SPESİFİKLİK QEYDİ: `src/tercume/tercume.css`-də ≤600px üçün köhnə bir
+     qayda var (`body.tercume [data-navbar] .navbar__end { grid-column:2 }`)
+     - bu fayl qadağan olduğu üçün ora TOXUNULMUR, amma qeyd/rey/danis-ın
+     body-sində DƏ `.tercume` sinfi olduğu üçün (bax həmin səhifələrin
+     index.html-i) o qayda buraya da tətbiq olunur və bərabər spesifiklikdə
+     tercume.css bundle-da sonra gəldiyi üçün qalib gəlirdi. `[data-navbar]`
+     atributu (elementin özündə onsuz da var) seçiciyə əlavə olunub
+     spesifikliyi məqsədli artırır - 600px-dən aşağıda da yeni düzüm qalib
+     gəlsin (ölçülüb). */
+  .navbar[data-nav-menu][data-navbar][data-page='tercume'] {
+    grid-template-columns: auto 1fr auto auto;
+    column-gap: 10px;
+  }
+
+  .navbar[data-nav-menu][data-navbar][data-page='tercume'] .navbar__end {
+    grid-column: 3;
+    grid-row: 1;
+    justify-self: end;
+  }
+
+  .navbar[data-nav-menu][data-page='tercume'] .navbar__toggle {
+    grid-column: 4;
+    justify-self: end;
   }
 }
 
@@ -1107,6 +1150,21 @@ html[data-theme='light'] body.tercume [data-navbar] .navbar__lang-soon {
   .navbar[data-nav-menu] .navbar__end {
     grid-column: 3;
     grid-row: 1;
+  }
+
+  /* Alət səhifələri (tema düyməsi olanlar): görünən sıra "Sistemi sına",
+     "Pilot tərəfdaş olun", tema - DOM sırası (lang, tema, try, cta) `order`
+     ilə üstələnir, DOM dəyişmir. */
+  .navbar[data-nav-menu][data-page='tercume'] .navbar__try {
+    order: 1;
+  }
+
+  .navbar[data-nav-menu][data-page='tercume'] .navbar__cta {
+    order: 2;
+  }
+
+  .navbar[data-nav-menu][data-page='tercume'] .theme-toggle {
+    order: 3;
   }
 
   .navbar[data-nav-menu] .navbar__toggle {

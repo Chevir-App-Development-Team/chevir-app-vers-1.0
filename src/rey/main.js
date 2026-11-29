@@ -16,6 +16,7 @@ import { WordLexicon } from '../tercume/words.js'
 import { TextToSign, loadPoses } from '../tercume/t2s.js'
 import { csvLine, download } from '../tercume/tool.js'
 import { initToolTheme } from '../lib/toolTheme.js'
+import { initNavbarHeightVar } from '../lib/navbarHeight.js'
 import { initStartModal } from '../lib/startModal.js'
 import { renderReyModal } from '../lib/startModalUi.js'
 import { readStartHandoff, clearStartHandoff } from '../lib/startHandoff.js'
@@ -24,6 +25,7 @@ import reyDict from '../i18n/az/rey.json'
 document.querySelector('#site-nav').outerHTML = navbarMarkup({ page: 'tercume' })
 initScrollShadow(document.querySelector('[data-navbar]'))
 initToolTheme()
+initNavbarHeightVar()
 
 const $ = (s) => document.querySelector(s)
 const $$ = (s) => [...document.querySelectorAll(s)]
