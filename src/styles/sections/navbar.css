@@ -898,6 +898,7 @@ html[data-theme='light'] body.tercume [data-navbar] .navbar__lang-soon {
   .navbar[data-nav-menu] .navbar__drawer-list {
     display: block;
     flex: 1;
+    overflow-x: hidden;
     overflow-y: auto;
     overscroll-behavior: contain;
   }
@@ -983,13 +984,20 @@ html[data-theme='light'] body.tercume [data-navbar] .navbar__lang-soon {
     grid-template-rows: 1fr;
   }
 
-  /* Alt linklər - sol xətt, girintili sətirlər. */
+  /* Alt linklər - sol xətt, girintili sətirlər. Aşağı margin bağlı halda
+     0-dır (yoxsa `grid-template-rows:0fr` kollapsının kənarından sızıb
+     sətri 56px-dən 64px-ə qədər şişirdirdi, ölçülüb) - yalnız açıq halda
+     (.is-open) geri qayıdır. */
   .navbar[data-nav-menu] .navbar__panel-inner {
     min-height: 0;
     overflow: hidden;
-    margin: 0 24px 8px;
+    margin: 0 24px 0;
     padding-left: 18px;
     border-left: 2px solid var(--line-2, #cfe0fb);
+  }
+
+  .navbar[data-nav-menu] .navbar__item--dropdown.is-open .navbar__panel-inner {
+    margin-bottom: 8px;
   }
 
   .navbar[data-nav-menu] .navbar__panel-item {
@@ -1197,7 +1205,8 @@ html[data-theme='light'] body.tercume [data-navbar] .navbar__lang-soon {
   }
 
   .navbar[data-nav-menu] .navbar__panel-inner {
-    margin: 0 28px 8px;
+    margin-left: 28px;
+    margin-right: 28px;
   }
 
   .navbar[data-nav-menu] .navbar__drawer-bottom {
