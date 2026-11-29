@@ -1952,7 +1952,7 @@ Changes:
   iştirak), azda → AZ, xatırladım → xatırla (was "xat").
 - **Predicate keys, text → sign only** (`new Lemmatizer(words, { predicates: true })` in words.js): ucuzdur →
   ucuz, so ucuz, rahat, pulsuz, faydalı, halal, baha, ağır reach the signers' UCUZDUR, RAHATDIR, … clips. Off
-  in gloss2text: there it taught "sentence-final noun takes a copula" (idmanam, covidəm, boşalıramam) and cost
+  in gloss2text: there it taught "sentence-final noun takes a copula" (idmanam, covidəm) and cost
   0.4 dev / 0.9 test WER.
 - Pronoun forms bununla, onlarla.
 - **gloss2text output**: proper nouns keep the capitals of `label_text.csv` (Mən Bakıda yaşayıram, Abşeron);
