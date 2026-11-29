@@ -264,3 +264,62 @@ html[data-theme='light'] body.tool .danis-text .muted {
     height: 62vh;
   }
 }
+
+/* ══════════════════════════════════════════════════════════
+   Mobil (≤767px) - yığcam sticky blok: kamera (210px) + canlı mətn (90px)
+   BİR sticky qutuda (300px), kamera yuxarı, mətn ONUN ALTINDA (üst-üstə
+   DEYİL - əvvəlki görünüşdə `.danis-caption` videonun üstünə örtük kimi
+   oturmuşdu). `.danis-stage` (section) öz qutusunu ləğv edir
+   (display:contents, tool.css-dəki `.tool-stage` ilə eyni fikir) - uşaqları
+   (`.danis-view` və `.row.danis-controls`) birbaşa `.danis-main`-in uşaqları
+   olur, düymələr/`.danis-side` bloklu altından scroll olur.
+   `.danis-view`-in özü flex-sütuna çevrilir - DOM-da `video`/`#overlay`/
+   `.danis-status`/`.danis-hint`/`.danis-debug`/`.danis-start` ABSOLUTE
+   qalır (flex axınından kənarda), yalnız `video`+`#overlay` hündürlüyü
+   210px-ə MƏHDUDLAŞDIRILIR (əks halda `.viewport video{height:100%}`
+   bazası onları 300px-ə - kamera+mətn sahəsinin HAMISINA - dartıb mətnin
+   üstünə düşərdi). `.danis-caption` TƏK normal-axın (flex) uşağıdır -
+   `position:relative`-ə keçir (DOM-da video-dan sonra gəldiyi üçün avtomatik
+   onun altında yerləşir, əlavə offset lazım deyil) - `.danis-closing`
+   (tərəqqi zolağı, caption daxilində `position:absolute;bottom:0`) buna görə
+   YENƏ caption-un öz 90px qutusuna, YOX bütöv 300px bloka bağlı qalır.
+   Mətnin öz daxili sətir/kəsmə davranışı DƏYİŞMİR - yalnız mövqe. */
+@media (max-width: 767px) {
+  .danis-stage {
+    display: contents;
+  }
+
+  /* İKİ sinif (`.viewport.danis-view`) spesifikliyi tercume.css-dəki baza
+     `.viewport{position:relative;min-height:280px}` qaydasından ARTIQ
+     saxlamaq üçün hər yerdə lazımdır - build zamanı CSS chunk sırası mənbə
+     import sırası ilə ƏKS ola bilər (ölçülüb: tercume-un çıxış chunk-ı
+     danis-in çıxış chunk-ından sonra yüklənir), ona görə spesifikliklə qalib
+     gəlmək lazımdır, sıra ilə yox - əks halda `position:sticky` səssizcə
+     `position:relative`-ə geri dönür (ölçülüb, computed style). */
+  .viewport.danis-view {
+    display: flex;
+    flex-direction: column;
+    position: sticky;
+    top: var(--navbar-h-real, var(--navbar-h));
+    z-index: 5;
+    height: 300px;
+    min-height: 0;
+  }
+  .viewport.danis-view video,
+  .viewport.danis-view #overlay {
+    flex: none;
+    height: 210px;
+  }
+
+  /* 45% əvvəlki 300px-lik tək-video qutuya görə hesablanmışdı (bax base
+     `.danis-start`) - indi yalnız yuxarı 210px-lik kamera sahəsinin ortası
+     lazımdır. */
+  .danis-start {
+    top: 105px;
+  }
+
+  .danis-caption {
+    position: relative;
+    flex: none;
+  }
+}

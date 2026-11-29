@@ -177,6 +177,34 @@ body.tool {
   }
 }
 
+/* ══════════════════════════════════════════════════════════
+   Mobil (≤767px) - yığcam sticky stage. /tercume/-dəki (tercume.css)
+   `.fit-left {display:contents}` + sticky `.stage` texnikasının eyni
+   fikri: `.tool-stage` (section) öz qutusunu ləğv edir (display:contents),
+   uşaqları (`.viewport` və `.row.tool-play`) birbaşa `.tool-main`-in (yuxarı
+   bloka görə artıq 1 sütunlu grid) uşaqları olur - DOM sıra ilə `.viewport`
+   sticky qalır, `.tool-play` (düymə/sürət) altından normal axınla scroll
+   olur, sonra `.tool-side` kartları. `.viewport`-un daxili overlay-ları
+   (`.rec-badge`, `.countdown`, `.viewport-label` - hamısı absolute) öz
+   yerində qalır, köçürülməsinə ehtiyac yoxdur. */
+@media (max-width: 767px) {
+  .tool-stage {
+    display: contents;
+  }
+
+  .tool-main .viewport {
+    position: sticky;
+    top: var(--navbar-h-real, var(--navbar-h));
+    z-index: 5;
+    height: 226px;
+    /* tercume.css-dəki baza `.viewport{min-height:280px}` əks halda 226px-i
+       üstələyir (min-height HƏMİŞƏ height-dən üstündür) - tercume.css-in öz
+       `.stage .viewport{min-height:0}` qaydası ilə eyni fikir. */
+    min-height: 0;
+    border-radius: var(--radius);
+  }
+}
+
 /* ── /qeyd/ ── */
 .consent-text {
   font-size: 13.5px;
