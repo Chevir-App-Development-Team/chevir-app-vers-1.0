@@ -44,6 +44,12 @@ body.icma .icma-hero__lead {
 body.icma .icma-cards {
   background: var(--cloud);
   padding: 0 var(--page-pad-x) clamp(3rem, 6vw, 5rem);
+  /* .icma-cards-in padding-top 0-dır - kartların box-shadow-u (aşağıda,
+     16px/40px blur) bu sərhədin üstünə, hero-nun boş sahəsinə sızıb tam enli
+     boz xətt kimi görünürdü (b9c125c kartın border-top-unu silib, amma kölgə
+     qalırdı). clip-path yalnız yuxarı kənarı bu bölmənin öz üst sərhədində
+     kəsir - sol/sağ/alt kölgə (bitişik kartlar və son sıra) toxunulmayıb. */
+  clip-path: inset(0 -200px -200px -200px);
 }
 
 body.icma .icma-cards__grid {
