@@ -134,6 +134,25 @@
   transform: translateY(0);
 }
 
+/* Drawer-in başlığı/alt bloku masaüstündə (≥1280px) heç render olunmur -
+   yalnız ≤1279px-dəki breakpoint blokunda görünür (bax aşağı). Siyahı
+   wrapper-i (`.navbar__drawer-list`) isə `display:contents` ilə qutudan
+   çıxır - uşaqları (keçid qrupları) birbaşa `.navbar__links`-in flex
+   sətrinin elementinə çevrilir, masaüstü görünüş DƏYİŞMİR (eyni DOM, iki
+   fərqli breakpoint görünüşü). */
+.navbar__drawer-head,
+.navbar__drawer-bottom {
+  display: none;
+}
+
+.navbar__drawer-list {
+  display: contents;
+}
+
+.navbar__scrim {
+  display: none;
+}
+
 .navbar__link {
   position: relative;
   color: var(--ink-on-dark);
@@ -608,67 +627,89 @@ html[data-theme='light'] body.tercume [data-navbar] .navbar__lang-soon {
    - yalnız açıq dropdown daxilində görünür (bax ≤1279px bloku aşağıda),
    əks halda masaüstü sətirində (`.navbar__links` həmişə DOM-da olan ikinci
    nüsxə kimi) təkrar görünərdi. */
-.navbar__lang-divider,
 .navbar__lang--menu,
 .navbar__cta--menu {
   display: none;
 }
 
-/* ---------- Mobil/planşet hamburger menyusu (yalnız [data-nav-menu], ≤1279px) ---------- */
-/* `data-nav-menu` navbar.js-dəki MENU_ENABLED_PAGES siyahısından gəlir
-   (indi bütün səhifələr: home/tercume/nsosyal/haqqimizda/komanda, bax
-   navbar.js) - CSS səhifə ADI yox, bu boolean atributa bağlıdır, ona görə
-   gələcəkdə başqa səhifəyə hamburger lazım olsa, CSS-ə TOXUNULMADAN yalnız
-   həmin siyahıya səhifə əlavə etmək kifayətdir. Masaüstü (≥1280px) HƏR ZAMAN
-   gizli (bax aşağı breakpoint şərhi, ölçülüb). ≤600px-də CTA da gizlənir
-   (hero-nun öz alt düymələri əvəz edir, bax hero.css) - toggle sağ sütuna
-   keçir. İkon klikdə iki xəttdən X-ə dönür, .navbar__links eyni elementi
-   (mövcud linklər + AZ|EN|RU, bax navbar.js menuLangBlock) ağ dropdown kartı
-   kimi göstərir. */
+/* ---------- Burger (bütün səhifələrdə eyni görünüş, ≤1279px-dən aşağı) ---------- */
+/* 44px dairə, 1px #c5d5ee kontur, ağ fon, 3 xətt (2 real + ortada ::before,
+   açılanda fade-out olur, əks tərəfdən birinci/sonuncu real xətt X-ə dönür)
+   16x2px #0021BF - maketdə (mobile_menu_C.png) təsvir olunan dizayn, əvvəllər
+   yalnız /tercume və /nsosyal-da idi, indi BÜTÜN səhifələrdə eynidir. */
 .navbar__toggle {
   display: none;
+  position: relative;
   align-items: center;
   justify-content: center;
-  flex-direction: column;
-  gap: 6px;
   width: 2.75rem;
   height: 2.75rem;
   padding: 0;
   border-radius: 999px;
-  border: 1px solid rgba(243, 247, 252, 0.35);
-  background: rgba(243, 247, 252, 0.14);
+  border: 1px solid #c5d5ee;
+  background: #ffffff;
   cursor: pointer;
-  transition: background-color 0.4s ease, border-color 0.4s ease;
 }
 
 .navbar__toggle-bar {
   display: block;
-  width: 18px;
+  width: 16px;
   height: 2px;
   border-radius: 2px;
-  background: var(--ink-on-dark);
-  transition: transform 0.2s ease, background-color 0.4s ease;
+  background: #0021bf;
+  transition: transform 0.2s ease;
+}
+
+.navbar__toggle::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 16px;
+  height: 2px;
+  border-radius: 2px;
+  background: #0021bf;
+  transform: translate(-50%, -50%);
+  transition: opacity 0.2s ease;
+}
+
+.navbar__toggle-bar:first-child {
+  transform: translateY(-6px);
+}
+
+.navbar__toggle-bar:last-child {
+  transform: translateY(6px);
+}
+
+.navbar.is-menu-open .navbar__toggle::before {
+  opacity: 0;
+}
+
+.navbar.is-menu-open .navbar__toggle-bar:first-child {
+  transform: rotate(45deg);
+}
+
+.navbar.is-menu-open .navbar__toggle-bar:last-child {
+  transform: rotate(-45deg);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .navbar__toggle-bar {
-    transition: background-color 0.4s ease;
+  .navbar__toggle-bar,
+  .navbar__toggle::before {
+    transition: none;
   }
 }
 
-/* Breakpoint ÖLÇÜLÜB (Playwright, 1024/1180/1280/1366px): 6 keçid (4-ü
-   dropdown: Haqqımızda/Alətlər/İcma/Növbəti) + AZ|EN|RU + "Sistemi sına" +
-   "Pilot tərəfdaş olun" 1280px-ə qədər bir sətrə sıxılaraq sığır, 1366px-də
-   rahat sığır - 1279px və aşağısı hamburger-ə keçir. /tercume-un öz ≤767px
-   ikon-üstəlik qaydasına (aşağıda, ayrıca blok) TOXUNULMUR. */
+/* Macro hədd B ÖLÇÜLÜB (Playwright, FORCE-CSS ilə təbii/nowrap en, bütün
+   səhifə+dil kombinasiyaları): ən pis hal EN info səhifələri 1264px, +16=1280
+   -> B=1280, B-1=1279 - mövcud `max-width:1279px` qiyməti ilə üst-üstə
+   düşür, DƏYİŞMƏYİB. Drawer-in özü `.navbar__links`-dir (eyni DOM node,
+   masaüstündə `.navbar__drawer-list` `display:contents` ilə onun flex
+   sətrinə "əriyir", burda position:fixed panelə çevrilir) - iki fərqli
+   görünüş üçün DOM TƏKRARLANMIR. */
 @media (max-width: 1279px) {
-  .navbar[data-nav-menu] .navbar__links {
-    display: none;
-  }
-
-  /* Masaüstü AZ|EN|RU nüsxəsi bu enlərdə gizlənir - dropdown-un öz sonundakı
-     `--menu` nüsxəsi (bax aşağı) onu əvəz edir. CTA-ya TOXUNULMUR (əvvəlki
-     qayda ilə eyni, yalnız ≤600px-də gizlənir). */
+  /* Masaüstü AZ|EN|RU nüsxəsi bu enlərdə gizlənir - drawer-in alt
+     blokundakı `--menu` nüsxəsi onu əvəz edir. */
   .navbar[data-nav-menu] .navbar__lang:not(.navbar__lang--menu) {
     display: none;
   }
@@ -687,88 +728,151 @@ html[data-theme='light'] body.tercume [data-navbar] .navbar__lang-soon {
     visibility: visible;
   }
 
-  .navbar[data-nav-menu].is-menu-open .navbar__toggle-bar:first-child {
-    transform: translateY(4px) rotate(45deg);
-  }
-
-  .navbar[data-nav-menu].is-menu-open .navbar__toggle-bar:last-child {
-    transform: translateY(-4px) rotate(-45deg);
-  }
-
-  .navbar[data-nav-menu].is-menu-open .navbar__links {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 0.25rem;
-    position: absolute;
-    top: calc(100% + 0.6rem);
-    left: 50%;
-    transform: translateX(-50%);
-    min-width: 220px;
-    max-height: calc(100vh - var(--navbar-h) - 1rem);
-    overflow-y: auto;
-    padding: 0.6rem;
-    border-radius: 16px;
-    background: #ffffff;
-    border: 1px solid rgba(0, 113, 239, 0.16);
-    box-shadow: 0 16px 32px rgba(9, 22, 56, 0.14);
-    z-index: 60;
-    opacity: 1;
-    visibility: visible;
-  }
-
-  .navbar[data-nav-menu].is-menu-open .navbar__link {
-    color: var(--bridge-blue);
-    opacity: 1;
-    font-weight: 400;
-    padding: 0.55rem 0.75rem;
-    border-radius: 10px;
-    transform: none;
-  }
-
-  .navbar[data-nav-menu].is-menu-open .navbar__link:hover,
-  .navbar[data-nav-menu].is-menu-open .navbar__link:focus-visible {
-    background: rgba(0, 113, 239, 0.08);
-    transform: none;
-  }
-
-  /* Dropdown-lar (Haqqımızda/Alətlər/İcma/Növbəti) mobil/planşetdə qrup etiketi +
-     statik (həmişə açıq) siyahıya çevrilir (bax mockup 02c) - üzən panel,
-     chevron və uzun təsvir mətni itir, yalnız başlıqlar qalır. Komanda/
-     Uğurlar kimi sadə linklər yuxarıdakı `.navbar__link` qaydasını eyni cür
-     alır (qrupsuz, qalın görünür). JS-dəki `.is-open`/`aria-expanded` burada
-     effektsizdir - panel CSS-dən artıq həmişə görünür, zərərsizdir. */
-  .navbar[data-nav-menu].is-menu-open .navbar__link--trigger {
-    width: 100%;
-    padding: 0.55rem 0.75rem 0.15rem;
-    font-size: 13px;
-    font-weight: 500;
-    color: var(--ink-on-light-muted);
-    opacity: 1;
-    cursor: default;
-  }
-
-  .navbar[data-nav-menu].is-menu-open .navbar__link--trigger:hover,
-  .navbar[data-nav-menu].is-menu-open .navbar__link--trigger:focus-visible {
-    background: none;
-    transform: none;
-  }
-
-  .navbar[data-nav-menu].is-menu-open .navbar__chevron {
-    display: none;
-  }
-
-  .navbar[data-nav-menu].is-menu-open .navbar__item--dropdown {
-    margin-top: 0.3rem;
-  }
-
-  .navbar[data-nav-menu].is-menu-open .navbar__panel {
-    position: static;
+  /* Tam ekran qaraltma - panel arxasında, klikləndikdə bağlayır (bax
+     navbar.js `[data-nav-scrim]`). backdrop-filter dəstəklənməyəndə yalnız
+     qaraltmanın özü qalır (zərərsiz, fallback). */
+  .navbar[data-nav-menu] .navbar__scrim {
     display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 65;
+    background: rgba(9, 22, 56, 0.38);
+    backdrop-filter: blur(3px);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 0.24s ease, visibility 0s linear 0.24s;
+  }
+
+  .navbar[data-nav-menu].is-menu-open .navbar__scrim {
     opacity: 1;
     visibility: visible;
     pointer-events: auto;
+    transition: opacity 0.24s ease;
+  }
+
+  /* Panel - sağdan açılan drawer. `width:min(86vw,360px)` mobil ölçüsü,
+     planşetdə (≥768px, bax aşağı ayrıca blok) 380px-ə keçir. */
+  .navbar[data-nav-menu] .navbar__links {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 70;
+    width: min(86vw, 360px);
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    background: var(--panel, #ffffff);
+    border-radius: 24px 0 0 24px;
+    box-shadow: -12px 0 40px rgba(9, 22, 56, 0.25);
+    opacity: 1;
+    visibility: visible;
+    transform: translateX(100%);
+    pointer-events: none;
+    transition: transform 0.32s cubic-bezier(0.22, 0.61, 0.36, 1);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .navbar[data-nav-menu] .navbar__links {
+      transition: none;
+    }
+  }
+
+  .navbar[data-nav-menu].is-menu-open .navbar__links {
+    transform: translateX(0);
+    pointer-events: auto;
+  }
+
+  /* Panelin başlığı - yalnız bağlama düyməsi, loqo YOXDUR (loqo arxa
+     səhifədə qalır). */
+  .navbar[data-nav-menu] .navbar__drawer-head {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: flex-end;
+    height: 72px;
+    padding-right: 20px;
+  }
+
+  .navbar[data-nav-menu] .navbar__drawer-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 999px;
+    border: 1px solid var(--line, #c5d5ee);
+    background: transparent;
+    color: var(--t-accent, #0021bf);
+    cursor: pointer;
+  }
+
+  .navbar__drawer-close-icon {
+    width: 16px;
+    height: 16px;
+  }
+
+  /* Siyahı - scroll olan hissə. Masaüstündə `display:contents` onu qutudan
+     çıxarır, uşaqlarını birbaşa `.navbar__links`-in flex sətrinin elementinə
+     çevirir (bax yuxarı, baza qaydası) - burda həqiqi sütun qutusuna
+     qayıdır, qalan hündürlüyü alır və scroll olur. */
+  .navbar[data-nav-menu] .navbar__drawer-list {
+    display: block;
+    flex: 1;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .navbar[data-nav-menu] .navbar__item {
+    display: block;
+  }
+
+  .navbar[data-nav-menu] .navbar__link {
+    display: flex;
+    align-items: center;
+    min-height: 56px;
+    padding: 0 24px;
+    color: var(--ink, #091638);
+    font-size: 18px;
+    font-weight: 500;
+    opacity: 1;
+    border-bottom: 1px solid var(--line, #e3ebf8);
     transform: none;
+  }
+
+  .navbar[data-nav-menu] .navbar__link:hover,
+  .navbar[data-nav-menu] .navbar__link:focus-visible {
+    transform: none;
+  }
+
+  .navbar[data-nav-menu] .navbar__link--trigger {
+    width: 100%;
+    justify-content: space-between;
+    cursor: pointer;
+  }
+
+  .navbar[data-nav-menu] .navbar__chevron {
+    width: 10px;
+    height: 10px;
+    stroke-width: 2px;
+    color: var(--ink-2, #5d6e90);
+    opacity: 1;
+  }
+
+  .navbar[data-nav-menu] .navbar__item--dropdown.is-open .navbar__link--trigger {
+    color: var(--ink, #091638);
+  }
+
+  /* Akkordeon - eyni anda yalnız bir qrup açıq (JS: navbar__link--trigger
+     click-i `.is-open`-u pin-ləyir, digərlərini bağlayır, bax navbar.js
+     yuxarı, mövcud mexanizm). Hündürlük keçidi `grid-template-rows:
+     0fr -> 1fr` ilə tullanmasız (`.navbar__panel-inner` TƏK uşaq kimi bu
+     sətri doldurur, bax navbar.js panelItemMarkup). */
+  .navbar[data-nav-menu] .navbar__panel {
+    position: static;
+    display: grid;
+    grid-template-rows: 0fr;
     width: auto;
     min-width: 0;
     max-width: none;
@@ -777,94 +881,132 @@ html[data-theme='light'] body.tercume [data-navbar] .navbar__lang-soon {
     border: none;
     box-shadow: none;
     background: transparent;
-  }
-
-  .navbar[data-nav-menu].is-menu-open .navbar__panel-item {
-    padding: 0.55rem 0.75rem;
-  }
-
-  .navbar[data-nav-menu].is-menu-open .navbar__panel-item-title {
-    font-size: 17px;
-    font-weight: 400;
-    color: var(--bridge-blue);
-  }
-
-  .navbar[data-nav-menu].is-menu-open .navbar__panel-item-desc {
-    display: none;
-  }
-
-  .navbar[data-nav-menu].is-menu-open .navbar__panel-item:hover,
-  .navbar[data-nav-menu].is-menu-open .navbar__panel-item:focus-visible {
-    background: rgba(0, 113, 239, 0.08);
-  }
-
-  /* Dropdown-un sonunda AZ|EN - nazik ayırıcıdan sonra, ayrıca sətir. */
-  .navbar[data-nav-menu].is-menu-open .navbar__lang-divider {
-    display: block;
-    height: 1px;
-    margin: 0.35rem 0.75rem;
-    background: rgba(0, 113, 239, 0.14);
-  }
-
-  .navbar[data-nav-menu].is-menu-open .navbar__lang--menu {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 15px;
-    padding: 0.4rem 0.75rem 0.2rem;
     opacity: 1;
     visibility: visible;
-  }
-
-  /* Dropdown-da AZ|EN-dən dərhal sonra CTA sətri gəlir (bax aşağı) - tooltip
-     aşağı açılsa CTA-nın üzərinə düşür, ona görə bu kontekstdə YUXARI açılır
-     (divider/linklər tərəfində boşluq var, CTA toxunulmaz qalır). Üfüqi
-     mərkəzləmə də ləğv olunur - dropdown ≤600px-də sağ kənara yapışır (bax
-     aşağı), EN-in altında mərkəzlənsə bəzi enlərdə kənardan çıxa bilər, ona
-     görə bura sağa-yapışan sabit lövbər işlədilir (CTA-nın sağ kənarı ilə
-     eyni xətt - dropdown-un özü artıq kənardan daşmır). */
-  .navbar[data-nav-menu].is-menu-open .navbar__lang--menu .navbar__lang-soon {
-    top: auto;
-    bottom: calc(100% + 10px);
-    left: auto;
-    right: 0;
-    transform: translateY(4px);
-  }
-
-  .navbar[data-nav-menu].is-menu-open .navbar__lang--menu .navbar__lang-soon.is-visible {
-    transform: translateY(0);
+    pointer-events: auto;
+    transform: none;
+    transition: grid-template-rows 0.24s ease;
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .navbar[data-nav-menu].is-menu-open .navbar__lang--menu .navbar__lang-soon {
-      transform: none;
+    .navbar[data-nav-menu] .navbar__panel {
+      transition: none;
     }
   }
 
-  /* Dropdown-un son sətri: CTA - sətir-daxili (.navbar__end) nüsxəsi
-     ≤600px-də gizlənəndə (bax aşağı) mobil istifadəçinin pilot-müraciət
-     düyməsinə çatması üçün yeganə yol budur. */
-  .navbar[data-nav-menu].is-menu-open .navbar__cta--menu {
-    display: block;
-    text-align: center;
-    margin: 0.5rem 0.75rem 0.2rem;
-    opacity: 1;
-    visibility: visible;
+  .navbar[data-nav-menu] .navbar__item--dropdown.is-open .navbar__panel {
+    grid-template-rows: 1fr;
   }
-}
 
-/* ≤600px: CTA da gizlənir (hero-nun öz alt düymələri əvəz edir, bax
-   hero.css), toggle sağ sütuna keçir - yuxarıdakı ≤1279px blokundan SONRA
-   gəldiyi üçün (eyni spesifiklik, source-order) bu dəyərlər üstələyir. */
-@media (max-width: 600px) {
-  .navbar[data-nav-menu] .navbar__cta {
+  /* Alt linklər - sol xətt, girintili sətirlər. */
+  .navbar[data-nav-menu] .navbar__panel-inner {
+    min-height: 0;
+    overflow: hidden;
+    margin: 0 24px 8px;
+    padding-left: 18px;
+    border-left: 2px solid var(--line-2, #cfe0fb);
+  }
+
+  .navbar[data-nav-menu] .navbar__panel-item {
+    display: flex;
+    align-items: center;
+    min-height: 48px;
+    padding: 0;
+    color: var(--ink-2, #3b4a6b);
+    font-size: 16px;
+    font-weight: 400;
+    border-radius: 0;
+  }
+
+  .navbar[data-nav-menu] .navbar__panel-item:hover,
+  .navbar[data-nav-menu] .navbar__panel-item:focus-visible {
+    background: none;
+    color: var(--t-accent, #0021bf);
+  }
+
+  .navbar[data-nav-menu] .navbar__panel-item-title {
+    font-size: inherit;
+    font-weight: inherit;
+    color: inherit;
+  }
+
+  .navbar[data-nav-menu] .navbar__panel-item-desc {
     display: none;
   }
 
-  /* Yalnız home-da: hero-nun öz "sına" düyməsi onsuz da var, kompakt mobil
-     topbar-da təkrarlanmasın (digər səhifələrdə - tercume/nsosyal/haqqımızda/
-     komanda - əvəzedici yoxdur, görünən qalır). */
-  .navbar[data-nav-menu][data-page='home'] .navbar__try {
+  /* Alt blok - scroll olmur, panelin dibində sabit. Üstündə siyahının
+     solması üçün 24px gradient (şəffaf -> panel fonu). */
+  .navbar[data-nav-menu] .navbar__drawer-bottom {
+    position: relative;
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 16px 24px calc(28px + env(safe-area-inset-bottom));
+    background: var(--panel, #ffffff);
+  }
+
+  .navbar[data-nav-menu] .navbar__drawer-bottom::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: -24px;
+    height: 24px;
+    background: linear-gradient(to bottom, transparent, var(--panel, #ffffff));
+    pointer-events: none;
+  }
+
+  .navbar[data-nav-menu] .navbar__lang--menu {
+    display: inline-flex;
+    align-self: center;
+    gap: 18px;
+    opacity: 1;
+    visibility: visible;
+  }
+
+  .navbar[data-nav-menu] .navbar__lang--menu .navbar__lang-link {
+    color: var(--ink-2, #5d6e90);
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  .navbar[data-nav-menu] .navbar__lang--menu .navbar__lang-link.is-active {
+    color: var(--t-accent, #0021bf);
+  }
+
+  .navbar[data-nav-menu] .navbar__try--menu,
+  .navbar[data-nav-menu] .navbar__cta--menu {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 52px;
+    border-radius: 999px;
+    font-size: 16px;
+    font-weight: 600;
+    opacity: 1;
+    visibility: visible;
+  }
+
+  .navbar[data-nav-menu] .navbar__try--menu {
+    border: 1px solid var(--line-2, #9db2d6);
+    background: var(--panel, #ffffff);
+    color: var(--ink, #091638);
+  }
+
+  .navbar[data-nav-menu] .navbar__cta--menu {
+    background: var(--brand-gradient);
+    color: #ffffff;
+  }
+}
+
+/* ---------- Mobil (<768px): yalnız loqo + burger topbar-da ---------- */
+/* Alət səhifələrində tema düyməsi (.navbar__end-dəki) HAZIRKI YERİNDƏ qalır -
+   bu blok ona toxunmur, yalnız try/CTA/lang-i gizlədir (hamısı drawer-in alt
+   blokunda var) və burger-i son sütuna keçirir. */
+@media (max-width: 767px) {
+  .navbar[data-nav-menu] .navbar__try,
+  .navbar[data-nav-menu] .navbar__cta {
     display: none;
   }
 
@@ -873,45 +1015,37 @@ html[data-theme='light'] body.tercume [data-navbar] .navbar__lang-soon {
     justify-self: end;
   }
 
-  .navbar[data-nav-menu].is-menu-open .navbar__links {
-    left: auto;
-    right: var(--page-pad-x);
-    transform: none;
+  /* Tema düyməsi (.navbar__end-in bu enlərdə yeganə görünən uşağı) sütun
+     3-də burger-lə üst-üstə düşməsin - əvvəllər bu yalnız tercume.css-də
+     `body.tercume` üçün ≤600px-də həll olunurdu; mobil hədd 768-ə qalxdıqdan
+     sonra 601-767px aralığı o qaydanın əhatəsindən kənarda qalırdı, ona görə
+     eyni yerdəyişmə BURADA, bütün [data-nav-menu] səhifələr üçün
+     ümumiləşdirilib (tercume.css-ə TOXUNULMADI - onun köhnə ≤600px qaydası
+     ilə ziddiyyət yoxdur, eyni nəticəni verir, sadəcə indi daha geniş
+     aralığı əhatə edir). */
+  .navbar[data-nav-menu] .navbar__end {
+    grid-column: 2;
+    justify-self: center;
   }
 }
 
-/* Mobil (≤767px) yalnız /tercume və /nsosyal: toggle 3 xətt + şəffaf/ağ
-   kontur restyle. body.tercume/body.ns scope-u ilə home toxunulmaz qalır -
-   planşetdə (768-1023px) hamburger artıq mövcuddur, bu blok ona TOXUNMUR,
-   yalnız ≤767px-də əlavə vizual üstəlik qoyur. */
-@media (max-width: 767px) {
-  body.tercume .navbar[data-nav-menu] .navbar__toggle,
-  body.ns .navbar[data-nav-menu] .navbar__toggle {
-    position: relative;
-    border: 1.5px solid #ffffff;
-    background: transparent;
+/* ---------- Planşet (768px - B): panel 380px, baş hissə 76px ---------- */
+@media (min-width: 768px) and (max-width: 1279px) {
+  .navbar[data-nav-menu] .navbar__links {
+    width: 380px;
   }
 
-  /* 3-cü (orta) xətt ::before ilə - mövcud 2 real .navbar__toggle-bar
-     toxunulmur, onlar açılanda öz :first-child/:last-child X-transformunu
-     saxlayır, orta xətt sadəcə fade-out olur. */
-  body.tercume .navbar[data-nav-menu] .navbar__toggle::before,
-  body.ns .navbar[data-nav-menu] .navbar__toggle::before {
-    content: '';
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    width: 18px;
-    height: 2px;
-    border-radius: 2px;
-    background: var(--ink-on-dark);
-    transform: translate(-50%, -50%);
-    transition: opacity 0.2s ease;
+  .navbar[data-nav-menu] .navbar__drawer-head {
+    height: 76px;
+    padding-right: 24px;
   }
 
-  body.tercume .navbar[data-nav-menu].is-menu-open .navbar__toggle::before,
-  body.ns .navbar[data-nav-menu].is-menu-open .navbar__toggle::before {
-    opacity: 0;
+  .navbar[data-nav-menu] .navbar__link {
+    padding: 0 28px;
+  }
+
+  .navbar[data-nav-menu] .navbar__panel-inner {
+    margin: 0 28px 8px;
   }
 }
 

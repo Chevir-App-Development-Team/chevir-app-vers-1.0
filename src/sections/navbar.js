@@ -1,5 +1,6 @@
 import { BRAND_LOGO_MARKUP_WHITE, buildBrandLogoMarkupBlue, BRAND_LOGO_VIEWBOX } from '../lib/brandLogo.js'
 import { t, currentLang } from '../lib/i18n.js'
+import { lockScroll, unlockScroll } from '../lib/scrollLock.js'
 // `[data-start-modal]`/`?start=` ilə İSTƏNİLƏN səhifədən açılan /qeyd/ və /rey/ başlanğıc
 // pop-up-ı - navbar.js hər səhifədə yükləndiyi üçün dinləyici bura qoşulur (bax faylın özü:
 // markup/CSS/mətn yalnız həqiqətən açılanda dinamik yüklənir, burda əlavə çəki yoxdur).
@@ -20,7 +21,7 @@ const INVESTORS_URL = 'https://bakuid.seeder.so/r/bakuid-2026/s/chevir'
 // Bütün səhifələrdə eyni mobil/planşet hamburger davranışı (bax navbar.css
 // breakpoint bloku - selektorlar `[data-nav-menu]`-a bağlıdır, səhifə adına
 // yox, ona görə bura səhifə əlavə etmək CSS-ə TOXUNMADAN kifayətdir).
-const MENU_ENABLED_PAGES = ['home', 'tercume', 'nsosyal', 'haqqimizda', 'komanda', 'ugurlar', 'merheleler']
+const MENU_ENABLED_PAGES = ['home', 'tercume', 'nsosyal', 'haqqimizda', 'komanda', 'ugurlar', 'merheleler', 'icma']
 
 // Səhifənin EN/RU qarşılığı. Qarşılığı olmayan səhifədə həmin dil düyməsi
 // "tezliklə" bildirişinə düşür (bax langSwitchMarkup). RU-nu bir yerdə
@@ -70,6 +71,7 @@ const TERCUME_THEME_TOGGLE_MARKUP = `
 
 const CHEVRON_MARKUP = `<svg class="navbar__chevron" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`
 const EXT_ICON_MARKUP = `<svg class="navbar__ext-icon" viewBox="0 0 11 11" aria-hidden="true"><path d="M3 8 8 3M4 3h4v4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+const DRAWER_CLOSE_ICON_MARKUP = `<svg class="navbar__drawer-close-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2l12 12M14 2 2 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`
 
 // Naviqasiyanın məzmun ağacı - həm masaüstü dropdown-lar, həm mobil
 // qruplanmış menyu (bax navbar.css breakpoint bloku), həm də footer keçid
@@ -157,7 +159,9 @@ function menuEntryMarkup(entry) {
         ${CHEVRON_MARKUP}
       </button>
       <div class="navbar__panel" id="${panelId}">
-        ${entry.items.map(panelItemMarkup).join('\n        ')}
+        <div class="navbar__panel-inner">
+          ${entry.items.map(panelItemMarkup).join('\n          ')}
+        </div>
       </div>
     </div>`
 }
@@ -252,23 +256,23 @@ export function navbarMarkup({ page = 'home', light = false } = {}) {
   const hasMenu = MENU_ENABLED_PAGES.includes(page)
   const menu = buildMenu()
   const links = menuMarkup(menu)
-  // Hamburger-dropdown-u olan səhifələrdə AZ|EN|RU ayrıca sətirdə dropdown-un
-  // sonunda da təkrarlanır (bax navbar.css breakpoint bloku) - digər
-  // səhifələrdə .navbar__links həmişə sətir-daxili göründüyü üçün bura
-  // ƏLAVƏ OLUNMUR (əks halda masaüstü sətrində iki dəfə görünərdi).
-  const menuLangBlock = hasMenu
-    ? `\n    <span class="navbar__lang-divider" aria-hidden="true"></span>${langSwitchMarkup(page, ' navbar__lang--menu')}`
+  const ctaHref = `${home ? '' : pageHref('home')}#pilot`
+  // Drawer-in alt bloku (scroll olmayan hissə) - dil, "Sistemi sına",
+  // "Pilot tərəfdaş olun". Masaüstündə bu HEÇ render olunmur (yalnız
+  // `hasMenu` səhifələrdə, drawer-list-in bir hissəsi kimi) - masaüstü
+  // nüsxələr (.navbar__end-dəki) ayrıca, aşağıda qalır, TƏKRARLANMIR
+  // (CSS breakpoint-ə görə hansı nüsxənin göründüyünü seçir).
+  const drawerBottomMarkup = hasMenu
+    ? `
+    <div class="navbar__drawer-bottom">
+      ${langSwitchMarkup(page, ' navbar__lang--menu')}
+      <a class="navbar__try navbar__try--menu" href="${pageHref('tercume')}">${t('common.nav.tercume')}</a>
+      <a class="navbar__cta navbar__cta--menu" href="${ctaHref}">${t('common.nav.cta')}</a>
+    </div>`
     : ''
-  // CTA ≤600px-də sətir-daxili nüsxə (.navbar__end-dəki) gizlənir - home-da
-  // hero-nun öz düymələri əvəz edir, lakin digər səhifələrdə əvəzedici
-  // yoxdur. Ona görə hamburger-dropdown-u olan HƏR səhifədə CTA dropdown-un
-  // son sətri kimi də təkrarlanır (bütün səhifələrdə eyni mobil davranış).
-  const menuCtaBlock = hasMenu
-    ? `\n    <a class="navbar__cta navbar__cta--menu" href="${home ? '' : pageHref('home')}#pilot">${t('common.nav.cta')}</a>`
-    : ''
-  // "Sistemi sına" outline düyməsi - masaüstündə bütün səhifələrdə görünür,
-  // kompakt mobil topbar-da isə YALNIZ home-da gizlənir (hero-nun öz
-  // düyməsi onsuz da var, bax navbar.css `[data-page="home"] .navbar__try`).
+  // "Sistemi sına" outline düyməsi - masaüstündə və planşet topbar-da bütün
+  // səhifələrdə görünür, mobil (<768px) topbar-da gizlənir (bax navbar.css) -
+  // drawer-in alt blokundaki nüsxə həmin enlərdə onu əvəz edir.
   const tryButtonMarkup = `<a class="navbar__try" href="${pageHref('tercume')}">${t('common.nav.tercume')}</a>`
   const cls = `${home ? '' : ' is-revealed'}${light ? ' is-light' : ''}`
   const navMenuAttr = hasMenu ? ' data-nav-menu' : ''
@@ -281,17 +285,25 @@ export function navbarMarkup({ page = 'home', light = false } = {}) {
     </span>
     <span class="navbar__name">${t('common.brand.name')}</span>
   </a>
-  <nav class="navbar__links" id="navbar-links" aria-label="${t('common.nav.ariaLabel')}">
-    ${links}${menuLangBlock}${menuCtaBlock}
-  </nav>
   <div class="navbar__end">
     ${langSwitchMarkup(page)}${page === 'tercume' ? TERCUME_THEME_TOGGLE_MARKUP : ''}${tryButtonMarkup}
-    <a class="navbar__cta" href="${home ? '' : pageHref('home')}#pilot">${t('common.nav.cta')}</a>
+    <a class="navbar__cta" href="${ctaHref}">${t('common.nav.cta')}</a>
   </div>
   <button class="navbar__toggle" type="button" aria-expanded="false" aria-controls="navbar-links" aria-label="${t('common.nav.toggleAriaLabel')}">
     <span class="navbar__toggle-bar"></span>
     <span class="navbar__toggle-bar"></span>
   </button>
+  <div class="navbar__scrim" data-nav-scrim></div>
+  <nav class="navbar__links" id="navbar-links" role="dialog" aria-modal="true" aria-label="${t('common.nav.toggleAriaLabel')}">
+    <div class="navbar__drawer-head">
+      <button type="button" class="navbar__drawer-close" data-nav-close aria-label="${t('common.nav.toggleAriaLabel')}">
+        ${DRAWER_CLOSE_ICON_MARKUP}
+      </button>
+    </div>
+    <div class="navbar__drawer-list">
+      ${links}
+    </div>${drawerBottomMarkup}
+  </nav>
 </header>
 `
 }
@@ -341,15 +353,62 @@ export function initNavbarSectionMode(navbarEl, { lightSelector, heroSelector } 
   update()
 }
 
-// Mobil/planşet hamburger menyusu (yalnız `[data-nav-menu]` olan
+// Mobil/planşet sağdan açılan drawer (yalnız `[data-nav-menu]` olan
 // səhifələrdə, bax MENU_ENABLED_PAGES + navbar.css) - tək, modul-səviyyəli
 // delegated listener (navbar.js hər səhifənin main.js-i tərəfindən import
 // olunur, ona görə buraya yazılan kod hər yerdə bir dəfə qoşulur;
 // `data-nav-menu` olmayan səhifələrdə düymə display:none qaldığı üçün bu kod
-// orda effektsizdir).
-function closeNavbarMenu(navbarEl) {
+// orda effektsizdir). Desktop/burger ayrılığı (B) navbar.css-dəki `max-width:
+// 1279px` qaydası ilə EYNİ ədəddir (ölçülüb, Playwright: desktop sırasının
+// (loqo+menyu+dil+Sistemi sına+Pilot+[tema]) ən pis halı - EN info səhifələr -
+// 1264px, +16=1280 -> B=1280, B-1=1279).
+const DESKTOP_BREAKPOINT_MQ = window.matchMedia('(max-width: 1279px)')
+
+const FOCUSABLE_SELECTOR = 'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+
+function focusableIn(el) {
+  return [...el.querySelectorAll(FOCUSABLE_SELECTOR)].filter((node) => !node.disabled && node.offsetParent !== null)
+}
+
+// Drawer açıq ikən arxa fonu (naviqasiyanın özü xaric, bax BASE-dəki hər
+// səhifənin main.js-i) klaviatura/ekran oxuyucudan gizlədir - səhifə adından
+// asılı olmayan ÜMUMI üsul. `navbarEl` body-nin BİRBAŞA uşağı DEYİL (hər
+// səhifədə `#app` kimi bir sarğının daxilindədir) - ona görə body-nin
+// uşaqlarını yox, navbarEl-dən body-yə qədər HƏR səviyyədə bacı elementləri
+// inert edir (yol üzərindəki ata elementlər toxunulmaz qalır, navbarEl-in
+// özü də həmişə yolun üzərindədir).
+function setBackgroundInert(navbarEl, inert) {
+  let node = navbarEl
+  while (node && node !== document.body) {
+    const parent = node.parentElement
+    if (!parent) break
+    Array.from(parent.children).forEach((sibling) => {
+      if (sibling === node) return
+      if (inert) sibling.setAttribute('inert', '')
+      else sibling.removeAttribute('inert')
+    })
+    node = parent
+  }
+}
+
+function closeNavbarMenu(navbarEl, { restoreFocus = true } = {}) {
+  if (!navbarEl.classList.contains('is-menu-open')) return
   navbarEl.classList.remove('is-menu-open')
-  navbarEl.querySelector('.navbar__toggle')?.setAttribute('aria-expanded', 'false')
+  const toggle = navbarEl.querySelector('.navbar__toggle')
+  toggle?.setAttribute('aria-expanded', 'false')
+  setBackgroundInert(navbarEl, false)
+  unlockScroll()
+  if (restoreFocus) toggle?.focus({ preventScroll: true })
+}
+
+function openNavbarMenu(navbarEl) {
+  if (navbarEl.classList.contains('is-menu-open')) return
+  navbarEl.classList.add('is-menu-open')
+  navbarEl.querySelector('.navbar__toggle')?.setAttribute('aria-expanded', 'true')
+  setBackgroundInert(navbarEl, true)
+  lockScroll()
+  const drawer = navbarEl.querySelector('.navbar__links')
+  drawer?.querySelector('.navbar__drawer-close')?.focus({ preventScroll: true })
 }
 
 document.addEventListener('click', (event) => {
@@ -357,14 +416,50 @@ document.addEventListener('click', (event) => {
   if (toggle) {
     const navbarEl = toggle.closest('[data-navbar]')
     if (!navbarEl) return
-    const isOpen = navbarEl.classList.toggle('is-menu-open')
-    toggle.setAttribute('aria-expanded', String(isOpen))
+    if (navbarEl.classList.contains('is-menu-open')) closeNavbarMenu(navbarEl, { restoreFocus: false })
+    else openNavbarMenu(navbarEl)
     return
   }
 
   const openNavbar = document.querySelector('.navbar.is-menu-open')
-  if (openNavbar && !event.target.closest('.navbar__links')) {
+  if (!openNavbar) return
+  if (event.target.closest('[data-nav-close]') || event.target.closest('[data-nav-scrim]')) {
     closeNavbarMenu(openNavbar)
+    return
+  }
+  // Drawer daxilində keçid seçiləndə bağlanır (lövbər deyil, dropdown
+  // trigger-i YOX - o, qrupu açır/bağlayır, keçid deyil).
+  if (event.target.closest('.navbar__links a[href]')) {
+    closeNavbarMenu(openNavbar, { restoreFocus: false })
+  }
+})
+
+// Pəncərə B-dən böyüyəndə (desktop) açıq drawer avtomatik bağlanır - CSS/JS
+// B-si sinxron olduğu üçün bu hadisə dəqiq CSS-in masaüstü görünüşə keçdiyi
+// anda atəşlənir.
+DESKTOP_BREAKPOINT_MQ.addEventListener('change', (event) => {
+  if (event.matches) return
+  const openNavbar = document.querySelector('.navbar.is-menu-open')
+  if (openNavbar) closeNavbarMenu(openNavbar, { restoreFocus: false })
+})
+
+// Drawer daxilində Tab fokus tələsi.
+document.addEventListener('keydown', (event) => {
+  if (event.key !== 'Tab') return
+  const openNavbar = document.querySelector('.navbar.is-menu-open')
+  if (!openNavbar) return
+  const drawer = openNavbar.querySelector('.navbar__links')
+  if (!drawer || !drawer.contains(document.activeElement)) return
+  const items = focusableIn(drawer)
+  if (!items.length) return
+  const first = items[0]
+  const last = items.at(-1)
+  if (event.shiftKey && document.activeElement === first) {
+    event.preventDefault()
+    last.focus()
+  } else if (!event.shiftKey && document.activeElement === last) {
+    event.preventDefault()
+    first.focus()
   }
 })
 
@@ -393,9 +488,19 @@ function closeAllDropdowns() {
   })
 }
 
+// Drawer (mobil/planşet) içində hover-ə ehtiyac yoxdur - toxunuşda hover
+// konsepti mənasızdır, həm də tullanan/yığılan akkordeon animasiyası
+// zamanı sabit qalan kursor altında brauzerin yenidən hit-test etməsi
+// (layout dəyişəndə stasionar kursor üçün sintetik mouseover) qrupu
+// bağlandıqdan dərhal sonra YENİDƏN açırdı (yoxlanıb, Playwright) - drawer
+// açıq olanda hover tamamilə iqnor olunur, yalnız klik/toxunuş işləyir.
+function isInsideOpenDrawer(dropdownEl) {
+  return !!dropdownEl.closest('.navbar.is-menu-open')
+}
+
 document.addEventListener('mouseover', (event) => {
   const dropdownEl = event.target.closest('[data-dropdown]')
-  if (!dropdownEl) return
+  if (!dropdownEl || isInsideOpenDrawer(dropdownEl)) return
   clearTimeout(dropdownCloseTimer)
   document.querySelectorAll('[data-dropdown].is-open').forEach((el) => {
     if (el !== dropdownEl) {
@@ -408,7 +513,7 @@ document.addEventListener('mouseover', (event) => {
 
 document.addEventListener('mouseout', (event) => {
   const dropdownEl = event.target.closest('[data-dropdown]')
-  if (!dropdownEl || dropdownEl.contains(event.relatedTarget)) return
+  if (!dropdownEl || dropdownEl.contains(event.relatedTarget) || isInsideOpenDrawer(dropdownEl)) return
   if (dropdownEl.dataset.pinned === 'true') return
   dropdownCloseTimer = setTimeout(() => setDropdownOpen(dropdownEl, false), 150)
 })

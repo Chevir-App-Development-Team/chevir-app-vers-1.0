@@ -3,9 +3,10 @@
 // açılanda başqa səhifəyə aparır (naviqasiya), başqa səhifədən açılanda (bax
 // startModalLauncher.js) sadəcə pop-up-ı DOM-dan silir və fokusu geri qaytarır. Modalın
 // özünün açıq/bağlı vəziyyəti valideyn `hidden` atributu ilə idarə olunur.
+import { lockScroll, unlockScroll } from './scrollLock.js'
+
 const FOCUSABLE = 'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
 const FIELD_FOCUSABLE = 'input, select, textarea'
-const SCROLLBAR_VAR = '--start-modal-scrollbar-w'
 
 function focusableIn(panel) {
   return [...panel.querySelectorAll(FOCUSABLE)].filter((el) => !el.disabled && el.offsetParent !== null)
@@ -21,20 +22,6 @@ function firstFieldIn(panel) {
 
 function prefersReducedMotion() {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches
-}
-
-// Pop-up açıq ikən səhifə scroll-u kilidlənir. Scrollbar-ın yoxa çıxması səhifəni sağa
-// sürüşdürüb "sıçrayış" yaratmasın deyə scrollbar eni qədər padding-right kompensasiyası
-// (bax tool.css/start-modal.css-dəki `body...start-modal-open` qaydası) CSS dəyişəninə yazılır.
-function lockScroll() {
-  const scrollbarWidth = Math.max(0, window.innerWidth - document.documentElement.clientWidth)
-  document.documentElement.style.setProperty(SCROLLBAR_VAR, `${scrollbarWidth}px`)
-  document.body.classList.add('start-modal-open')
-}
-
-function unlockScroll() {
-  document.body.classList.remove('start-modal-open')
-  document.documentElement.style.removeProperty(SCROLLBAR_VAR)
 }
 
 export function initStartModal({ modal, panel, closeBtn, onClose }) {
