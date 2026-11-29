@@ -3855,3 +3855,1291 @@ ends at rest, no console errors; 14 `verify_*` scripts and `ci_gates.mjs` pass (
     node tools/measure_hands.mjs --set '{"wordDepth":1,"wordKnuckles":false}'          # also measure_elbows, avatar_sheet
 
 Local only: D:/chevir/eval/v3hands (reports, sheets), scripts D:/chevir/scripts/e37.
+
+## E38 — New people: where the new person loses, and models that hold up on them (R1, V4)
+
+The weakest number in `docs/ROADMAP.md` §1: on JestDili.az's 246 held-out sentences (a new person and camera) the
+sentence model scores F1 0.703 against ~0.90 on AzSLD's test people, and the word model's top-1 on JestDili.az's clips
+of AzSLD words is 0.426 against 0.85. Diagnosis first, then one change at a time on E29's fair protocols.
+
+### Diagnosis
+
+**Landmark statistics per recording** (`D:/chevir/scripts/e38/diag_stats.py`, outside git; every measure in shoulder
+widths of square space, speeds per second): AzSLD's 10,104 frontal sentence recordings (39 signer IDs), its 8,538
+Words_200 clips, JestDili.az's 500 sentences and 2,764 word clips, 3,997 Slovo clips. Per AzSLD signer the median over
+their recordings; the new person's median and its rank among the 39 AzSLD signers:
+
+| sentences | AzSLD signers min / median / max | AzSLD test people | JestDili.az | rank |
+|---|---|---|---|---|
+| frame rate (fps) | 30 / 30 / 30 | 30 | **50** | above all |
+| wrist speed, median (sw/s) | 0.15 / 0.61 / 1.14 | 0.53 | **1.01** | 36 / 39 |
+| wrist speed, 90th percentile (sw/s) | 1.56 / 2.18 / 2.86 | 2.08 | **3.68** | above all |
+| signing time per sentence (s, hands up) | 2.0 / 4.8 / 10.3 | 5.1 | 2.7 | 1 / 39 |
+| a hand detected (share of frames) | 0.40 / 0.75 / 1.00 | 0.99 | 0.80 | 20 / 39 |
+| both hands detected | 0.17 / 0.42 / 0.97 | 0.65 | 0.36 | 17 / 39 |
+| face detected | 0.96 / 1.00 / 1.00 | 1.00 | 0.98 | 1 / 39 |
+| shoulder width (of frame height) | 0.27 / 0.31 / 0.36 | 0.31 | 0.33 | 32 / 39 |
+| shoulder centre x / y (of frame) | 0.43–0.56 / 0.49–0.61 | 0.50 / 0.54 | 0.52 / 0.57 | 25, 28 / 39 |
+| nose above the shoulder line | 0.37 / 0.52 / 0.69 | 0.53 | 0.57 | 33 / 39 |
+| shoulder tilt (°) / body yaw (°) | −1.7…3.6 / −4.8…1.9 | 0.6 / −2.8 | −0.9 / −1.2 | 5, 33 / 39 |
+| hips inside the frame | 0.00 / 0.98 / 1.00 | 1.00 | **0.04** | 2 / 39 |
+| hand size (wrist to middle knuckle, image) | 0.18 / 0.23 / 0.27 | 0.21 | 0.23 | 20 / 39 |
+| wrist depth before the shoulders (m, pose world) | −0.30 / −0.27 / −0.14 | −0.25 | −0.29 | 3 / 39 |
+| signing space width (\|x\| of the hands, 90th pct.) | 0.31 / 0.42 / 0.62 | 0.41 | 0.52 | 33 / 39 |
+| right hand's share of hand movement | 0.41 / 0.63 / 0.87 | 0.61 | 0.68 | 29 / 39 |
+
+The person is inside AzSLD's range of signers in everything about the body and the camera (size and place in the
+frame, tilt, yaw, hand size, depth, handedness, detection rates) except three: **the frame rate** (50 fps, every
+sentence), **speed** (the fastest signer: 90th-percentile wrist speed 1.3 times AzSLD's fastest, 1.7 times its median;
+a sentence's signing lasts 2.7 s against a median 4.8 s, with shorter sentences too) and **the framing** (standing, hips and hands at rest
+outside the frame). The word clips (JestDili.az's dictionary) differ from AzSLD's Words_200 clips in their cut: 2.9 s
+per clip against 0.67 s, hands detected in 62 % of frames against 100 %, the hands rise from outside the frame and
+drop back (activity span 1.8 s against 0.67 s).
+
+**The frame rate was a measuring error.** JestDili.az's sentences (and 603 of the 2,765 word clips) are 50 fps;
+`ml/eval_jestdili.py` and the CTC training (`continuous.load_weak`, E27) gave them to the model frame by frame as if
+they were 30 fps, so the person was seen in slow motion (1.7 times). The browser never does that: its `Resampler`
+(continuous.js) fills every camera onto the 30 fps grid by frame time. `continuous.refill` is that Resampler in Python;
+`eval_jestdili.py` now refills by default (`--native-fps` gives the numbers of E26 to E37), `load_weak(fps=)` and notebook
+06 `JESTDILI_FPS` do it for training. The 246 held-out sentences, same models, same decoding:
+
+| | as stored (50 fps as 30) | as the browser gives it (30 fps) |
+|---|---|---|
+| `seq_splice_local` (E27, v5 protocol, no JestDili.az): P / R / F1, WER | 0.562 / 0.677 / 0.614, 68.7 % | 0.636 / 0.670 / **0.652**, **60.6 %** |
+| `e29_v5_slovo` (E29, CTC on the other 254 sentences at 50 fps) | 0.640 / 0.730 / 0.682, 59.8 % | 0.695 / 0.670 / 0.682, 59.0 % |
+
+At 50 fps the decoder's minimum lengths (in frames) let short transitions through as signs: at 30 fps precision rises
+and the model that never saw the person gains 0.038 F1. The CTC model learned the person in slow motion: level.
+The word clips barely change (the whole clip is resampled to 64 frames anyway): top-1 0.412 → 0.409 (`w_r4_v10`).
+
+**The sentence gap is mostly new sentences and the scoring, not the person.** The ~0.90 is AzSLD's test recordings
+scored against their glosses, and 89 % of them are sentences whose text the model trained on (by other signers).
+JestDili.az is scored against the text by morph.js stem, every sentence new to the model. AzSLD's test recordings
+scored exactly like JestDili.az (`tools/score_jestdili.mjs` on their Azerbaijani text, the run's own test detections,
+`D:/chevir/scripts/e38/azsld_textscore.py`):
+
+| sign F1 (text stems, order ignored) | AzSLD test people, seen sentences (1,319) | AzSLD test people, unseen sentences (165) | JestDili.az held out (246), 30 fps |
+|---|---|---|---|
+| `seq_splice_local` (no JestDili.az) | 0.791 (WER 32.5 %) | **0.606** (WER 58.4 %) | **0.652** (WER 60.6 %) |
+| `e29_v5_slovo` (CTC on 254 JestDili.az sentences) | 0.789 (33.4 %) | 0.623 (57.1 %) | 0.682 (59.0 %) |
+
+On new sentences, measured the same way, the new person is level with AzSLD's own test people (a little above: the
+person's sentences are shorter, 3.7 signs against 4.5). The 0.90 → 0.70 "new person" gap is the unseen-sentence
+problem of R1 (0.79 → 0.61 for AzSLD's own people) plus the scoring. Within the person's sentences, speed costs
+recall: the slowest third of sentences (median wrist speed 0.66 sw/s) 0.74, the fastest third (1.48) 0.63
+(`e29_v5_slovo`; the base model 0.72 → 0.64). Per sign (`persign_sent.py`), signs AzSLD's test people find in ≥ 95 % of
+their occurrences are found in 71 % of the person's (315 occurrences); misses that repeat: GÜN 0/10, ETMƏLİDİR 2/14,
+SƏN 19/45 (AzSLD 0.59 too), GETMƏK 5/12, the digits 1 and 2 (7/19), İNDİ 3/8, İL 1/4.
+
+**Words: the clip and the signs.** On the 340 clips of AzSLD words (`w_r4_v10`, E28: run 10a's recipe, train
+signers, 858 labels) top-1 is 0.412. Per sign, against the same model's recall on AzSLD's test signers
+(`perclass_words.py`): signs AzSLD's test people get right ≥ 95 % of the time (176 clips) are right for the person in
+45 %; signs at 0.8–0.95 in 55 %; below 0.5 in 29 %. Test-time changes to the person's clips (`eval_words.py`), top-1 / top-5:
+
+| JestDili.az, 340 clips of AzSLD words | `w_r4_v10` | installed `final_all_words_r4` |
+|---|---|---|
+| whole clip (eval_jestdili.py) | 0.412 / 0.588 | 0.426 / 0.603 |
+| 50 fps clips at 30 fps | 0.409 / 0.588 | |
+| only the word-mode segmenter's activity span | 0.432 / 0.624 | 0.450 / 0.626 |
+| the segmenter's most confident window (the app's word mode) | 0.450 / 0.603 | 0.471 / 0.644 |
+| span, mirrored / mirrored + plain averaged | 0.418 / 0.621, 0.421 / 0.624 | |
+| span, hips moved to where AzSLD's seated signers have them | 0.432 / 0.621 | |
+| span, hands 15 % smaller / bigger about the wrist | 0.438 / 0.629, 0.421 / 0.621 | |
+| span, 1.3 / 1.6 times slower, 1.3 times faster | 0.421 / 0.618, 0.406 / 0.624, 0.424 / 0.629 | |
+
+Body geometry, handedness, hand size and speed move top-1 by at most 1.5 points: the word model is not sensitive to
+them. Same-sign merges (sign_merge.json: MASA/STOL-like pairs, forms of one verb) would add ~2 points to each line. Per
+clip, nothing about the body or camera separates right from wrong clips (thirds by speed, hand size, position, tilt,
+yaw, framing: within ±0.05), but longer clips do: activity span 1.37 s → top-1 0.50, 2.04 s → 0.35.
+
+The same signs in the person's sentences: of 124 vocabulary words with a dictionary clip and occurrences in the held-out
+sentences, those whose clip the word model gets wrong are still found in the sentences in 70 % of 184 occurrences
+(`seq_splice_local`; 77 % for those it gets right): VAR 23/24, BACI 5/5, RUSİYA 4/4, DOST 6/7, DİL 6/7 have wrong
+clips. The person's signs are recognizable in their sentences, so part of the problem is the dictionary clip. Its
+sign is signed on its own: the
+activity core (hands above the rest line) lasts a median 40 frames at 30 fps, while the same signs in the person's
+sentences are detected over 18 frames and AzSLD's annotated signs last 21 (Words_200 clips: 20). Hands rising from rest
+and dropping back fill the rest. The model never saw that: AzSLD's training signs are cut from sentences with 8 frames
+of the neighbouring signs, and Words_200 clips are cut to the sign. A check on AzSLD's own test people
+(`test_entry.py`): their 1,290 Words_200 test clips with hands rising from rest before the sign and dropping after it
+(`features.entry_exit`, below): top-1 0.847 → **0.770**; with longer rest and slower rise (15–30 still frames, 10–20
+moving) → **0.664**. So part of the word gap (0.85 → 0.41) may be the way a single word is signed and cut, which is
+also how a user signs in the app's word mode (tested below: 2–3 points of it).
+
+**Not the cause**: the face (neither model reads it: `NO_FACE` groups, face_drop 1.0), detection rates, hand size,
+depth, handedness, camera height and angle. A signer-adversarial loss or per-person normalization addresses differences
+between people's bodies and styles; the numbers above give it little to work on (the person is level with AzSLD's test
+people on new sentences, and the word model ignores body geometry), so it was not tried.
+
+### Runs (one change at a time; JestDili.az held out; scored at the browser's 30 fps)
+
+Code (defaults unchanged for every earlier recipe): `features.augment(speed=)` and train/continuous cfg `speed` (the
+speed range, default (0.8, 1.25)); `features.entry_exit()` and word cfg `entry` (the share of training signs that get
+hands rising from rest before them and dropping after them: 5–14 moving frames after 0–10 still ones, straight down to
+1.4–2.0 shoulder widths under the shoulders, the pose wrist with it and the elbow half as far, undetected below
+1.1–1.5); `continuous.refill`, `load_weak(fps=)`, notebook 06 `JESTDILI_FPS`.
+
+**Words, run 10a's protocol** (`w_r4_v10` of E28: train signers, Slovo map v2 and the 101 checked new classes, 858
+labels, seed 1). `e38_w1_entry`: the same with `entry=0.5` (75 minutes, best epoch 55).
+
+| | AzSLD test words top-1 / macro-F1 | signs top-1 / macro-F1 | side macro-F1 | open acc | JestDili.az old words (340): whole clip | span | app's window | new words (103): whole |
+|---|---|---|---|---|---|---|---|---|
+| `w_r4_v10` | **0.847** / 0.851 | 0.848 / 0.815 | **0.758** | 0.845 | 0.412 / 0.588 | 0.432 / 0.624 | 0.450 / 0.603 | 0.583 / 0.845 |
+| + rise and drop (`entry=0.5`) | 0.843 / **0.867** | 0.848 / 0.816 | 0.748 | 0.846 | **0.438 / 0.629** | 0.435 / 0.624 | 0.462 / 0.606 | 0.592 / 0.854 |
+
+On the person's whole clips top-1 +0.026 (95 % interval [−0.012, +0.065]; right only with it on 26 clips, only without
+on 17, p = 0.22), top-5 +0.041 ([+0.003, +0.079]; 28 / 14, p = 0.044). On the activity span and the app's window it is
+level: the gain is what cropping the clip already gave. AzSLD's test people: level (words macro-F1 +0.015, top-1
+−0.004, side −0.010). The rise and drop no longer cost AzSLD's test clips anything: 0.843 → 0.832, longer 0.829 (the
+baseline 0.847 → 0.770 / 0.664). So the clip's rise and drop explain about 2–3 points of the person's word gap; the rest
+is in the signs themselves. The sentence model (`seq_splice_local`, never saw JestDili.az) on the same 111 signs: found
+in the person's sentences in 71 % of 347 occurrences, in the person's dictionary clips in 58 % (weighted the same way):
+the isolated dictionary form is harder than the person's signing in sentences for both models, by about 13 points.
+
+**Sentences, E29's v5 protocol** (`e29_v5_slovo` = `seq_splice_ctc` + Slovo: train signers, held-out sentences out,
+epoch and decoding chosen on val unseen learnable, CTC on the other 254 JestDili.az sentences, seed 1):
+
+| | val unseen learnable | test F1 | test unseen | test unseen learnable | test letters | test side | decoding chosen on val | JestDili.az held out F1 / WER |
+|---|---|---|---|---|---|---|---|---|
+| `e29_v5_slovo` (CTC on 50 fps as 30) | 0.836 | 0.895 | 0.656 | 0.806 | 0.854 | 0.838 | smooth 5, min_len 10 | 0.682 / 59.0 % |
+| S1: CTC on the sentences at 30 fps (`JESTDILI_FPS = 30`) | 0.841 | 0.894 | 0.653 | 0.807 | 0.837 | 0.852 | smooth 1, min_len 10, gap 4 | **0.438** / 82.3 % |
+| S2: S1 + speed 0.8–1.8 | **0.846** | **0.902** | **0.669** | **0.822** | **0.858** | **0.862** | smooth 5, min_p 0.4, min_len 4 | 0.692 / 60.8 % |
+| S3: speed 0.8–1.8 alone (CTC as stored) | 0.830 | 0.885 | 0.649 | 0.789 | 0.846 | 0.829 | smooth 1, min_p 0.4, min_len 10 | 0.666 / 63.2 % |
+
+S1 breaks on the person: recall 0.317, 1.4 signs per sentence. The CTC loss lets the model answer the person's
+sentences with short peaks (median run of the same label 4 frames, 73 % of frames blank, against 12 frames and 44 % for
+`e29_v5_slovo`), which the decoder's minimum length (10 frames) throws away; under every other run's decoding it stays
+below 0.64. At 50 fps the same CTC had 1.7 times as many frames per sign and the peaks were wide enough. So the CTC
+sentences stay as stored; only the measuring changes. S2 (the same CTC with the wider speed range) is level on the
+person (+0.010, 95 % interval [−0.010, +0.029], 77 sentences better, 68 worse; runs median 8 frames) and better on
+every AzSLD number (scored as text like the person, AzSLD's unseen test sentences 0.623 → 0.628). S3, the speed range
+alone with the CTC as stored, is behind on AzSLD (test −0.010, unseen learnable −0.017, side −0.009; best epoch 32) and
+on the person (−0.016, [−0.040, +0.007], 77 / 80; with S2's decoding 0.704). The wider speed range helps only together
+with the 30 fps CTC (they fit: both show the model faster signing); each alone loses. One seed each: S2 is the
+candidate, to be checked on the installed recipe.
+
+The decoder's minimum length is in frames chosen on AzSLD's people; the fast person would gain from a shorter one
+(the installed recipe with half of JestDili.az held out, `final_all_ctc_slovo`, at 30 fps: min_len 10 / 8 / 6 / 4 →
+F1 0.707 / 0.715 / 0.718 / 0.716, WER 55.2 / 54.2 / 54.1 / 55.2 %). Chosen on the test person, so information only.
+
+### Install decisions
+
+**Word model: installed** (`final_all_words_entry`: the installed recipe `final_all_words_r4` of E28, all AzSLD signers,
+Slovo map v2 and the 101 new classes, saved at epoch 59, plus `entry=0.5`; 62 minutes). JestDili.az against the installed
+model (clip by clip, sign test; 95 % bootstrap interval of the difference):
+
+| JestDili.az, top-1 / top-5 | installed `final_all_words_r4` | `final_all_words_entry` | top-1: only old / only new, p | top-5: p |
+|---|---|---|---|---|
+| old words (340), whole clip | 0.426 / 0.603 | **0.453 / 0.641** | 17 / 26, 0.22 | 12 / 25, **0.047** |
+| old words, activity span | 0.450 / 0.626 | 0.441 / 0.656 | 23 / 20, 0.76 | 10 / 20, 0.10 |
+| old words, the app's word-mode window | 0.471 / 0.644 | 0.468 / 0.638 | 19 / 18, 1.0 | 21 / 19, 0.88 |
+| new words (103), whole clip | 0.553 / 0.796 | **0.660** / 0.845 | 4 / 15, **0.019** | 7 / 12, 0.36 |
+
+Level or better on every JestDili.az number; AzSLD level on the fair protocol (W1 above). The seen AzSLD test clips
+(a check only) 0.903 → 0.886 top-1, macro-F1 0.954 → 0.951. Word-mode settings (`segment`), `sources` and a new `note`
+kept in the manifest; `ml/make_manifest.py --install`; the previous model and its reference in
+`D:/chevir/backup/word_model_before_e38`. All 14 `verify_*` scripts pass (`verify_recognizer`: the browser reproduces
+the PyTorch logits), `ci_gates` and `ci_gates --tagger D:/chevir/e33/r2` pass.
+
+**Sentence model: the installed recipe with S2's two changes, checked with half of JestDili.az held out first**
+(`final_all_ctc_slovo_e38`: E29's `final_all_ctc_slovo`, all AzSLD signers, Slovo, CTC on the 254 other JestDili.az
+sentences, saved at epoch 59, plus `JESTDILI_FPS = 30` and speed 0.8–1.8, with S2's decoding chosen on val: smooth 5,
+min_p 0.4, min_len 4, gap 2; 68 minutes). The 246 held-out sentences at 30 fps, against the installed recipe's same
+twin (`final_all_ctc_slovo`, its decoding smooth 3, min_p 0.3, min_len 10):
+
+| JestDili.az held out (246) | precision | recall | F1 | sign → text WER | paired bootstrap of F1 |
+|---|---|---|---|---|---|
+| installed recipe, `decode()` | 0.692 | 0.723 | 0.707 | 55.2 % | |
+| E38 recipe, `decode()` | 0.715 | 0.746 | **0.730** | **54.2 %** | [+0.004, +0.043], 72 better / 46 worse |
+| installed recipe + sign LM (the browser, E32) | 0.725 | 0.714 | 0.720 | 55.3 % | |
+| E38 recipe + sign LM | 0.751 | 0.722 | **0.736** | 54.8 % | [−0.002, +0.035], P(better) 0.965, 67 / 45 |
+| E38 recipe with the installed decoding | 0.689 | 0.752 | 0.719 | 53.8 % | |
+
+AzSLD's test recordings (seen by both, a check only): F1 0.969 against 0.971, side 0.966 against 0.965. Better on the
+person with plain decoding, at least level with the browser's LM decoding, level on AzSLD: the recipe holds.
+
+**Installed: `final_all_ctc500_slovo_e38`** (the same with all 500 JestDili.az sentences in the CTC loss,
+`jestdili_sentence_glosses_r4_all.json`; 64 minutes). JestDili.az is training data now, so its held-out evidence is the
+twin above. AzSLD test (seen by both, a check only): F1 0.969 against 0.969, side 0.966 against 0.968. Same 804 labels,
+so `gloss_text.json`, `sign_lm.json` and the form model's folds stay as they are; `sentences.json` comes out identical.
+The manifest carries the new decoding (smooth 5, min_p 0.4, min_len 4, gap 2; the sign LM's settings in `sign_lm.json`
+are unchanged), a `note` and Slovo's licence in `sources`. `ml/install_continuous.py --install`; the previous model and
+its reference in `D:/chevir/backup/cont_model_before_e38`. All 14 `verify_*` scripts (`verify_cont_model`: the browser
+reproduces PyTorch; `verify_continuous`), `ci_gates` and `ci_gates --tagger D:/chevir/e33/r2` pass.
+
+The live page with the new decoding (`tools/sim_danis.mjs --lm`, new `--model <dir>` to replay another model; the 500
+JestDili.az sentences, now exported at 30 fps: `ml/export_stream_clips.py` refills like the browser, `--native-fps` as
+before; both models trained on these sentences, so this checks the live behaviour, not accuracy). The browser's rule,
+old → new model: wrong grey words 3.3 → 4.0 a minute, final words shown grey first 1,642 → 1,579 (of 1,664 → 1,597 final
+words), grey from the sign's start median 19 → 18 frames, white after its end 30 → 31, sentences split by the 60-frame
+pause 0.2 % both. Level, a few more short grey guesses. (E28's and E35's replays read these sentences at 50 fps as
+30: their frame counts for JestDili.az are 1.7 times real time; at 30 fps the 24-frame pause splits 10 % of the
+sentences, not 21 %.)
+
+### What changed for the new person, and what is left
+
+| JestDili.az (new person and camera) | before E38 (as measured) | before E38, at the browser's 30 fps | after E38 |
+|---|---|---|---|
+| word model, old words top-1 / top-5 (340 clips, whole clip) | 0.426 / 0.603 | 0.426 / 0.603 | **0.453 / 0.641** |
+| word model, new words (103) | 0.553 / 0.796 | 0.553 / 0.796 | **0.660 / 0.845** |
+| sentence model, held-out twin of the installed recipe, sign LM: F1 / WER | 0.703 / 57.5 % | 0.720 / 55.3 % | **0.736 / 54.8 %** |
+| AzSLD unseen test sentences, v5 protocol: F1 all / known words (R1) | 0.656 / 0.806 | | **0.669 / 0.822** (S2) |
+
+- The sentence "gap" was mostly not the person: a frame-rate error in the measuring (fixed), and new sentences scored
+  against their text, where AzSLD's own test people score lower than the person (0.61 against 0.65). R1 (unseen
+  sentences) is the real limit for both, and session 11's pretraining is the next attempt at it.
+- Speed is the person's one real difference; the wider speed range helps only with the 30 fps CTC. The decoder's
+  minimum length (frames) is tuned to AzSLD's speed; a speed-aware decoder is a lead.
+- Words: the rise and drop of a word signed on its own explain 2–3 points, now trained in; the rest of the gap sits in
+  the signs themselves (the person's dictionary forms; signs AzSLD's test people get ≥ 95 % of the time are right for
+  the person in 45 %). More people signing the same AzSL signs (recordings, set C, roadmap decision 1) is what would close it;
+  the person's own clips as training data (E27) and Slovo's mapped signs (E27, E28) are already tried or in.
+- Not tried, on these numbers: a signer-adversarial loss, per-person normalization (the body and camera measures are
+  inside AzSLD's range, and the word model ignores them), more Slovo classes (they need the native review first).
+
+Scripts and per-run outputs outside git: `D:/chevir/scripts/e38` (diag_stats, eval_words, eval_sent, redecode,
+persent.mjs, cmp_words, azsld_textscore, test_entry, the queue), `D:/chevir/eval/e38`, runs `D:/chevir/runs/e38_*`.
+Commands:
+
+    # words, run 10a's protocol; the installed final adds TRAIN_ON_VAL = TRAIN_ON_ALL = True and save_epoch=59
+    python ml/run_local.py 04 --input D:/chevir/kaggle --out D:/chevir/runs/e38_w1_entry --workers 4 \
+      --set "EXCLUDE_HELDOUT = False" --set "SLOVO = 'slovo_azsld.csv'" --set "SLOVO_NEW = 'slovo_new.csv'" \
+      --set "SLOVO_NEW_MAX_RANK = 10" --set "RUNS = {'w1_entry': dict(BASE, seed=1, side=True, face_drop=1.0, entry=0.5)}"
+    # sentences, v5 protocol (S2); the installed final: TRAIN_ON_VAL = TRAIN_ON_ALL = True, EXCLUDE_HELDOUT = False,
+    # jestdili_sentence_glosses_r4_all.json, save_epoch=59, decode=dict(smooth=5, min_p=0.4, min_len=4, gap=2, min_len_short=6)
+    python ml/run_local.py 06 --input D:/chevir/kaggle --out D:/chevir/runs/e38_s2_speed --workers 4 \
+      --set "EXCLUDE_HELDOUT = True" --set "TRAIN_ON_VAL = False" --set "JESTDILI_CTC = 'jestdili_sentence_glosses_r4.json'" \
+      --set "JESTDILI_FPS = 30.0" --set "SLOVO = 'slovo_azsld.csv'" --set "SLOVO_NEW = 'slovo_new.csv'" --set "SLOVO_NEW_MAX_RANK = 10" \
+      --set "RUNS = {'s2_speed': dict(BASE, splice=0.5, weak=0.3, weak_batch=4, weak_every=4, select='f1_unseen_learnable', speed=(0.8, 1.8))}"
+    python ml/eval_jestdili.py --landmarks D:/chevir/landmarks --out D:/chevir/eval/<name> --word "" --cont <best.pt> \
+      --sentences D:/chevir/kaggle/jestdili_ctc_r4/jestdili_sentence_glosses_r4.json     # 30 fps by default now
+
+## E39 — Self-supervised pretraining of the landmark encoder on all our landmarks (R2)
+
+Roadmap R2: the encoder learns from every landmark sequence without labels, then the word and sentence models start
+from it. E27's supervised start (the word model's network trained on Slovo's 1,000 signs) was ahead early and level at
+the end; this is the unlabelled version, on more data, compared with session 10's recipes (E38, both installed) on the
+same protocols and seed. Logos (D1) was refused, so it is not in the corpus.
+
+### Setup
+
+Code (new, defaults of every earlier recipe unchanged): `ml/azsl/pretrain.py` (corpus, windows, the two tasks, the
+training loop) and `ml/pretrain_ssl.py` (`corpus` / `train`). The encoder is `train.Net` without its head (stem, 3 conv
++ 1 transformer block twice, final norm; 1.61 M parameters), on the models' own input (`NO_FACE`: hands, hand shape,
+hand velocity, flags, pose; 400 features). Its checkpoint (`best.pt`, `vocab` empty) loads through the existing
+`cfg['init']` of `train.fit` and `continuous.fit` (every layer of the same shape, 114 of 116 tensors; no head rows);
+notebook 06 finds it through `INIT_RUN` = the run folder's full path.
+
+**Corpus `fair`** (`pretrain_ssl.py corpus --set fair`, 52 s, memory-mapped float16, 2.3 GB): nothing any evaluation
+uses. AzSLD's train and val signers without the 49 held-out sentences' recordings: 7,737 frontal and 7,185 side-camera
+sentence recordings, 6,422 Words_200 clips; Slovo's 20,354 clips (194 people; 46 shorter than 8 frames dropped). 41,698
+sequences, 4.33 M frames (sentences 73 %, Slovo 23 %). No JestDili.az and no AzSLD test signer, so the new-person and
+unseen-sentence numbers stay clean. (Corpus `all` adds them, for a shipped model; not built, see the decision.)
+
+**Windows**: 24–128 frames of a sequence drawn with weight ∝ its length clipped to 32–256 frames, augmented exactly like
+the supervised windows (`features.augment`: crop jitter, speed 0.7–1.8, frame drop, mirror, rotation / scale / shear,
+hand dropout), face dropped. 2 % of the sequences (by an id hash) give a fixed loss curve.
+
+**P1, masked frames**: spans of 4–16 frames until 60 % of a window is covered enter the encoder as one learned vector
+after its input layer; a 2-layer head predicts their 400 features (standardized), a hand's columns only where that hand
+is detected, flags and pose always. The velocity of the first visible frame after a span (which would give the span's
+last position away) is zeroed in the input. 40 epochs × 48,000 windows of 128 (375 steps), AdamW 1e-3, cosine, dropout
+0.1, the last epoch kept: 42 minutes (38 s an epoch alone; other sessions' CPU jobs ran alongside for a while). Val
+masked loss (1.0 = predicting the mean) 0.600 after epoch 1, 0.458 after epoch 40.
+
+**P2, masked + contrastive**: P1 plus a second view of each window (shifted by up to a quarter of its length, augmented
+apart), the masked mean of the encoder output through a projector, NT-Xent (temperature 0.1) among the batch's 256
+views, weight 0.5. 63 minutes. Val masked loss 0.468; the contrastive task is easy (val retrieval of the other view 0.99
+after one epoch, 1.00 at the end).
+
+**A linear probe** (`D:/chevir/scripts/e39/probe.py`: the frozen encoder's mean-pooled output → logistic regression,
+AzSLD's Words_200 clips of train signers (6,009) → val signers (1,254), 200 words):
+
+| encoder | val top-1 | val macro-F1 |
+|---|---|---|
+| random initialization | 0.714 | 0.607 |
+| P1 after 3 epochs | 0.705 | 0.607 |
+| P1 (masked frames) | 0.726 | 0.647 |
+| P2 (masked + contrastive) | **0.762** | **0.684** |
+
+Both tasks learn something a linear classifier can use (P2 +0.08 macro-F1 over random), far below what the supervised
+model reaches on the same clips (val Words_200 macro-F1 ~0.85).
+
+### Fine-tuning (one change: the start; recipe, data, seed and epochs as E38)
+
+**Words, run 10a's protocol + entry** (E38's `e38_w1_entry`: train signers, Slovo map v2 and the 101 new classes, 858
+labels, `entry=0.5`, seed 1), plus `init=` the encoder:
+
+| | best epoch | AzSLD test words top-1 / macro-F1 | signs top-1 / macro-F1 | side macro-F1 | open acc | JestDili.az old words (340): whole clip top-1 / top-5 | span | app's window | new words (103), whole |
+|---|---|---|---|---|---|---|---|---|---|
+| E38 W1 (random start) | 55 | 0.843 / **0.867** | 0.848 / 0.816 | 0.748 | 0.846 | 0.438 / 0.629 | 0.435 / 0.624 | **0.462** / 0.606 | 0.592 / 0.854 |
+| from P1 (`e39_w1_p1`) | 60 | 0.847 / 0.841 | **0.852** / 0.816 | 0.754 | 0.849 | 0.441 / 0.609 | 0.426 / 0.612 | **0.462** / 0.606 | **0.650** / 0.845 |
+| from P2 (`e39_w2_p2`) | 59 | 0.853 / 0.856 | 0.851 / 0.816 | **0.757** | **0.849** | 0.441 / **0.650** | **0.450 / 0.641** | 0.447 / 0.612 | 0.592 / 0.845 |
+| from P2, pretrained layers at 0.3 × lr (`e39_w3_p2lr`) | 36 | **0.867** / 0.852 | 0.843 / 0.800 | 0.745 | 0.840 | 0.403 / 0.615 | 0.421 / 0.609 | 0.453 / **0.629** | 0.553 / **0.864** |
+
+JestDili.az against E38 W1, clip by clip (sign test; 95 % bootstrap interval of the difference): P1 whole top-1 18 / 19
+clips (p = 1.0), top-5 22 / 15 (p = 0.32), new words top-1 6 / 12 (p = 0.24, [−0.019, +0.136]); P2 whole top-1 19 / 20
+(p = 1.0), top-5 14 / 21 (p = 0.31, [−0.012, +0.056]), span top-1 18 / 23 (p = 0.53), new words 10 / 10. Nothing is
+outside chance. The val curves (`history.csv`) show E27's pattern again: from P1, val signs macro-F1 +0.02 to +0.05 and
+open accuracy +0.01 to +0.03 in epochs 2–13, the gap gone by epoch 20 (0.754 against 0.755), at epoch 60 0.831 against
+0.818. With the pretrained layers at 0.3 times the learning rate (new `train` / `continuous` cfg `body_lr`, default 1.0;
+the head at the full rate) the model learns faster (val signs macro-F1 0.757 at epoch 10 against 0.718), peaks at epoch 36
+level with E38 on val (open accuracy 0.851 against 0.853) and is behind on the test signs (macro-F1 0.800) and on the
+person (whole-clip top-1 −0.035, 24 / 12 clips, p = 0.065): the slower start keeps too much of the unlabelled encoder.
+Rare words do not gain either (`rare.py`, test signs by the word's train-sign count): 1–30 signs (527 words)
+macro-F1 0.837 / 0.838 / 0.836, 31–100 0.897 / 0.902 / 0.901, more than 100 0.841 / 0.836 / 0.837 (E38 / P1 / P2).
+
+**Sentences, E29's v5 protocol, E38's S2 recipe** (`e38_s2_speed`: train signers, held-out sentences out, Slovo, CTC on
+JestDili.az's other 254 sentences at 30 fps, speed 0.8–1.8 for the CTC recordings, epoch and decoding chosen on val
+unseen learnable), plus `INIT_RUN` = the encoder:
+
+| | best epoch | val unseen learnable | test F1 | test unseen | test unseen learnable | letters | side | decoding chosen on val | JestDili.az held out (246) F1 / WER |
+|---|---|---|---|---|---|---|---|---|---|
+| E38 S2 (random start) | 48 | 0.846 | **0.902** | **0.669** | **0.822** | **0.858** | 0.862 | smooth 5, min_p 0.4, min_len 4, gap 2 | **0.692** / 60.8 % |
+| from P1 (`e39_s1_p1`) | 48 | **0.847** | 0.898 | 0.648 | 0.802 | 0.847 | **0.863** | smooth 5, min_p 0.3, min_len 10, gap 4 | 0.579 / 71.7 % |
+| from P2 (`e39_s2_p2`) | 58 | 0.846 | **0.902** | 0.664 | 0.816 | 0.852 | 0.861 | smooth 3, min_p 0.4, min_len 8, gap 4 | 0.669 / 65.3 % |
+
+From P1 the person loses 0.113 (95 % interval [−0.141, −0.085], 48 sentences better, 139 worse): recall 0.493, 2.2 signs
+per sentence. That is the decoding: on val the top decodings lie within 0.003 F1 of each other, and this run's pick
+(minimum length 10 frames) drops the fast person's short signs, as in E38's S1. With S2's decoding (information only:
+chosen on the other run's val) the same model gives 0.706 / 58.2 % (P 0.724, R 0.688; [−0.007, +0.035], 83 / 71), with
+min_p 0.3, min_len 6, gap 4 0.684. The model's frames are not worse for the person; the val-chosen decoder is fragile.
+From P2 the same happens, smaller: its val pick (min_len 8) gives the person 0.669 ([−0.046, −0.001], 70 / 92).
+
+**The same three sentence models with one decoding** (an evaluation-only notebook 06 run, `ckpt=` each model,
+`fixed_decode` = E38 S2's choice, which the browser ships: smooth 5, min_p 0.4, min_len 4, gap 2). AzSLD's test as in
+the protocol, and AzSLD's test people scored as text like JestDili.az (`D:/chevir/scripts/e38/azsld_textscore.py` on
+each run's test detections, `tools/compare_jestdili.mjs` for the paired bootstrap against E38 S2):
+
+| one decoding (S2's) | test F1 | test unseen | unseen learnable | letters | side | AzSLD unseen as text (165) | AzSLD seen as text (1,319) | JestDili.az held out (246) |
+|---|---|---|---|---|---|---|---|---|
+| E38 S2 | **0.902** | **0.669** | **0.822** | **0.858** | **0.862** | 0.628 | 0.791 | 0.692 / 60.8 % |
+| from P1 | 0.896 | 0.643 | 0.789 | 0.843 | 0.859 | 0.612 [−0.036, +0.003] | 0.790 [−0.006, +0.002] | 0.706 / 58.2 % [−0.007, +0.035] |
+| from P2 | 0.901 | 0.665 | 0.813 | 0.848 | 0.860 | **0.633** [−0.017, +0.025] | **0.794** [−0.002, +0.006] | **0.723 / 56.9 %** [+0.010, +0.053], 88 / 61 |
+
+(E38 S2's own row reproduces its protocol numbers exactly.) With the decoding held fixed, P1's start is behind on AzSLD's
+unseen sentences (−0.026 by gloss) and P2's start is level on AzSLD (−0.004 by gloss, +0.005 as text, both inside
+chance) and better on the new person: +0.031, the only interval of the session that excludes zero. That is the shared
+rules' case for an install test, so the installed recipe was checked with half of JestDili.az held out.
+
+**The installed recipe's twin from P2** (`e39_sf_hold_p2`, `final_all_ctc_slovo_e39`: E38's `final_all_ctc_slovo_e38`,
+all AzSLD signers, Slovo, CTC on the other 254 JestDili.az sentences at 30 fps, speed 0.8–1.8, saved at epoch 59, the
+installed decoding; plus `INIT_RUN` = P2; 62 minutes). The 246 held-out sentences at 30 fps, against E38's twin:
+
+| JestDili.az held out (246) | precision | recall | F1 | sign → text WER | paired bootstrap of F1 |
+|---|---|---|---|---|---|
+| E38 twin, `decode()` | 0.715 | 0.746 | **0.730** | **54.2 %** | |
+| P2 twin, `decode()` | 0.693 | 0.736 | 0.714 | 56.7 % | [−0.034, +0.001], P(better) 0.03, 53 better / 66 worse |
+| E38 twin + sign LM (the browser) | 0.751 | 0.722 | **0.736** | **54.8 %** | |
+| P2 twin + sign LM | 0.746 | 0.710 | 0.728 | 57.0 % | [−0.025, +0.008], P(better) 0.15, 46 / 59 |
+
+AzSLD's test recordings (seen by both, a check only): F1 0.966 against 0.969, side 0.964 against 0.966. With all of
+AzSLD's signers and the person's other sentences in training, the pretrained start no longer helps the person: the v5
+gain does not carry over to the recipe that ships.
+
+### Decision
+
+**Nothing installed.** Against the targets: words macro-F1 on AzSLD's test −0.026 (P1), −0.011 (P2), −0.015 (P2 with the
+slower body), target +0.03; unseen-sentence F1 −0.021 (P1) and −0.005 (P2) under the protocol, −0.004 with one
+decoding, target +0.05; the person's drop is not smaller for words (old words top-1 0.438 → 0.441 / 0.441 / 0.403) and,
+for sentences, smaller only in the v5 model at a fixed decoding (+0.031), not in the installed recipe's twin (−0.016
+plain, −0.008 with the sign LM). The installed word model (`final_all_words_entry`) and sentence model
+(`final_all_ctc500_slovo_e38`) stay; no backup or `verify_*` run was needed. Corpus `all` (with JestDili.az and AzSLD's
+test signers) was not built: it could only be judged on the person it would contain, and the clean version already
+gave nothing to ship.
+
+What the runs say:
+- Unlabelled pretraining on 4.3 M frames (Slovo's 194 people included) teaches the encoder features a linear probe can
+  use (P2 +0.08 macro-F1 over random), and a pretrained start learns faster, but 71,000 labelled signs and 12,000
+  labelled sentence recordings reach the same place from a random start within 20 epochs. Like E27's supervised start,
+  initialization does not carry the extra people into the model; E27's Slovo clips as training data (mapped signs) did.
+  Rare words (1–30 training signs) gain nothing either.
+- The sentence numbers for the fast person move more with the decoding than with the start: the val grid is flat (its
+  top four within 0.003) and a pick of minimum length 8–10 frames instead of 4 costs the person 0.02–0.11. E38's lead (a
+  decoder whose minimum lengths follow the signer's speed, or decoding chosen with fast signing in val) is the bigger
+  lever than any encoder change here.
+- A side finding about E38's recipe: in `continuous.fit` the speed range `cfg['speed']` reaches only the CTC recordings
+  (`WeakDataset`); the AzSLD and spliced training windows (`SeqDataset`) keep the default 0.8–1.25. E38's "speed
+  0.8–1.8" runs (S2, S3, the installed model) widened the speed of the JestDili.az CTC sentences only. The installed
+  model is what was measured, so nothing changes, but a wider speed range for AzSLD's own windows was never tried.
+
+Not tried: JestDili.az in the pretraining corpus (it cannot be scored on the person afterwards), a low-label regime
+(pretraining usually helps most when labels are few: e.g. the word model on a tenth of the signs), longer pretraining
+or a bigger encoder (the browser's 1.7 M-parameter budget was kept), contrastive views from two different signers of
+the same sentence.
+
+Scripts and per-run outputs outside git: `D:/chevir/scripts/e39` (probe.py, rare.py, eval_w.sh, eval_s.sh, the queue
+scripts, patch_body_lr.py), `D:/chevir/eval/e39`, runs `D:/chevir/runs/e39_*` (their `_train_bank` copies deleted),
+corpus `D:/chevir/e39/corpus_fair`. Commands:
+
+    # corpus and pretraining (P2 adds contrast=0.5)
+    python ml/pretrain_ssl.py corpus --kaggle D:/chevir/kaggle --landmarks D:/chevir/landmarks --set fair --out D:/chevir/e39/corpus_fair
+    python ml/pretrain_ssl.py train --corpus D:/chevir/e39/corpus_fair --out D:/chevir/runs/e39_p1 --workers 6 --cfg "dict(epochs=40)"
+    # words: E38's W1 command with the encoder (W3 also body_lr=0.3)
+    python ml/run_local.py 04 ... --set "RUNS = {'w2_p2': dict(BASE, seed=1, side=True, face_drop=1.0, entry=0.5, init='D:/chevir/runs/e39_p2/best.pt')}"
+    # sentences: E38's S2 command plus the encoder (notebook 06 globs INIT_RUN/best.pt; a full path works)
+    python ml/run_local.py 06 ... --set "INIT_RUN = 'D:/chevir/runs/e39_p2'" \
+      --set "RUNS = {'s2_p2': dict(BASE, splice=0.5, weak=0.3, weak_batch=4, weak_every=4, select='f1_unseen_learnable', speed=(0.8, 1.8), init=True)}"
+    # one decoding for saved models: an input folder with junctions to the Kaggle inputs and the run folders, then
+    python ml/run_local.py 06 --input <that folder> ... --set "RUNS = {n + '_fix': dict(ckpt=n, fixed_decode=DEC) for n in (...)}"
+
+## E40 — Questions from the face to the 0.80 target: a threshold that adapts to the person, the face with the signs (R3; small fits on the CPU)
+
+E31 built the face channel and left it off: question detection ("a question sign among the recognized signs, or the
+face's yes/no score ≥ 0.725") reached F1 0.769 on AzSLD's test people (target 0.80) and 0.52 on JestDili.az's held-out
+sentences, where one fixed threshold did not fit the new person although the yes/no ranking transferred (AUC 0.92).
+This tries E31's leads: a threshold that adapts to the person, head-pose dynamics, a sequence model, the question signs
+combined with the face, JestDili.az sentences as weak labels (half held out).
+
+**Protocol.** E31's frame cache, features (427 values per sentence, neutral face from the hands-down frames), labels
+(AzSLD: "?" in the text; JestDili.az: the hand-checked list) and AzSLD's signer split. Signs on AzSLD's test people
+from two recognizers trained without them: E31's `v5_ctc` (to compare with E31) and `e29_v5_slovo` with the shipped
+sign-LM decoding (left to right, α 0.1, β 0.5, decoded here with today's `sign_lm.json`): the installed sentence
+model's fair twin (E29, E32). On JestDili.az's 246 held-out sentences: `final_ctc_hold` (E31) and
+`e29_final_ctc_slovo_hold_dec` (the installed recipe's twin). Tables give both, "E31's recognizer / installed twin".
+E31 chose on the 7 val signers; here every variant scored about the same there (val F1 0.737-0.751), so choices were
+made by 6-fold cross-validation over the 34 train + val signers (signer groups, out-of-fold scores, question signs from
+the annotation) together with JestDili.az's other half (the 254 sentences the sentence model trained on; signs from
+their glosses): the selection score is the mean of the two F1s. AzSLD's test people and JestDili.az's held-out half were
+only measured. AzSLD's test set has 5 signers, but p037 has 1 recording and p038 21: p001 (746) and p002 (471) are 82 %
+of it. A bug from E31: Python's `upper()` maps i to I, not İ, so lowercase annotation glosses (Kim, niyə, siz) missed
+the question and pronoun lists; `ml/nonmanual.py` now uses Azerbaijani case (recognized labels were not affected).
+
+**What was tried** (question F1, "a question sign or the decision below"; AzSLD test with E31's recognizer / the
+installed twin, JestDili.az held-out the same):
+
+| | selection score | AzSLD test | JestDili.az held-out |
+|---|---|---|---|
+| E31 (installed until now): face yes/no ≥ 0.725 | | 0.769 / 0.788 | 0.523 / 0.588 |
+| E31's model, threshold on the logit minus the person's offset (online, k0 10) | | 0.804 / 0.828 | 0.568 / 0.625 |
+| yes/no head trained on the 34 train + val signers, fixed threshold | 0.761 | 0.787 / 0.815 | 0.548 / 0.594 |
+| + the person's offset (online, k0 10) | 0.759 | 0.811 / 0.836 | 0.561 / 0.622 |
+| + a combiner with the signs (question word, SƏN / SİZ), fitted on AzSLD | 0.808 | 0.799 / 0.824 | 0.708 / 0.747 |
+| + JestDili.az's other half in the combiner (**shipped**) | **0.823** | **0.803 / 0.828** | **0.660 / 0.712** |
+
+- *The person's offset.* The yes/no logit minus the median of the person's own earlier sentences (those with the face
+  seen), mixed with the population median m0 as if it were k0 sentences: offset = (k0·m0 + n·median) / (k0 + n). In the
+  app the earlier sentences are the ones signed since the page opened, unlabelled; on AzSLD each signer's recordings in
+  time order, on JestDili.az the held-out half in 10 random orders (one person). k0 3 or 10, with or without a window
+  of the last 30 sentences, gave selection scores 0.813-0.823; k0 10 without a window was the best. Dividing by the
+  person's spread (MAD) was worse. With all of a person's sentences known in advance (not possible live) it was no better.
+- *The signs.* The recognizer gives SƏN / SİZ in 60-65 % of yes/no questions and 6-8 % of statements, on AzSLD's test
+  people and JestDili.az alike (annotation: 68 % / 5 %): in these corpora a sentence addressed to "you" is most often
+  a question. The combiner is a logistic regression on [the face logit minus the offset (0 without a face), face seen,
+  question sign, SƏN / SİZ, face × SƏN / SİZ]: weights 0.86, 0.32, 5.00, 2.49, 0.23, bias -2.12, threshold 0.80. A
+  question sign alone decides (as in E31); with a recognized SƏN / SİZ the face needs ~0.1 above the person's median,
+  without one ~3.0. It mainly helps where the face says less: on JestDili.az (held-out yes/no AUC 0.81-0.85 against
+  0.92 on AzSLD's test people), +0.09-0.15 F1.
+- *JestDili.az as weak labels.* In the combiner (weight 0.3 of AzSLD's) it raised the selection score (0.808 → 0.823)
+  and lowered JestDili.az's held-out F1 (0.708 → 0.660; that half has 43 questions); the variant chosen by the selection
+  score was kept. In the face model itself (weights 0.05-0.5) it did not help: 5-fold AUC on JestDili.az's training half
+  0.943 without, 0.927-0.936 with; held-out AUC 0.85 → 0.84-0.87.
+- *Head-pose dynamics* (out-of-fold yes/no AUC on the 34 signers; the 427 values: 0.811): + 4 time bins of all 70 frame
+  values 0.819, + the last 0.5 s 0.820, + up to 1 s after the hands drop 0.812, + slope and signed speed of the head
+  values in the last third 0.819, all of them 0.830; a neutral face from the frames before the signing only 0.810, with
+  all of them 0.836. Through the shipped recipe all of them give 0.814 / 0.833 and 0.674 / 0.703 (selection 0.824),
+  with the pre-signing neutral 0.798 / 0.818 and 0.674 / 0.719 (best variant, selection 0.827), against 0.823 for the
+  427 values: not adopted (no real gain in the selection, and a new feature port).
+- *Face model at a lower rate* (for the live page): every 2nd or 3rd frame with the last result held in between gives
+  the same F1 (0.801 / 0.825 and JestDili.az 0.670-0.679 / 0.724-0.727, against 0.801 / 0.824 and 0.662 / 0.715 at every
+  frame, with the λ 0.03 head); leaving the skipped frames without a face falls to 0.758 / 0.789 (the face rate drops
+  under 0.5).
+- *Sequence model* (`D:/chevir/scripts/e40/s6_seq.py`: per-frame values minus the neutral face over the signing and
+  0.5 s after it, the last 8 s, a small TCN + BiGRU with attention and last-frame pooling, time-stretch and noise
+  augmentation, yes/no vs statement, the same 6 signer folds, each fold's epoch chosen on another fold; ~11 min on the
+  GPU after session 10's job): out-of-fold yes/no AUC 0.746 (logistic regression 0.811); on the test people the 6 fold
+  models' mean reaches 0.921 (0.918) but JestDili.az held-out 0.789 (0.805). Through the shipped recipe it gives
+  0.764 / 0.791 and 0.668 / 0.696, selection 0.788. Averaged with the logistic regression's logit (weight 0.3 / 0.5):
+  test 0.813 / 0.837 and 0.815 / 0.838, JestDili.az 0.657 / 0.730 and 0.668 / 0.720, but selection 0.815 / 0.799
+  against 0.823 alone. Not adopted: worse on new people in the cross-validation, slightly better only on AzSLD's test
+  people, and a GRU port for the browser. Trained on AzSLD's train signers alone (val for the epoch): val AUC 0.779
+  against 0.863 for the logistic regression.
+
+**The shipped detector** (`ml/nonmanual.py fit2`, yes/no head λ 0.1 by out-of-fold AUC on 34 signers):
+
+| | AzSLD test people (1,476 recordings, 338 questions) | JestDili.az held-out (240, 43 questions) |
+|---|---|---|
+| F1 (P / R), E31's recognizer | **0.803** (0.875 / 0.743); E31 0.769 (0.755 / 0.784) | **0.660** (0.808 / 0.558); E31 0.523 (0.773 / 0.395) |
+| F1 (P / R), installed twin | **0.828** (0.880 / 0.781); E31 0.788 (0.759 / 0.820) | **0.712** (0.823 / 0.628); E31 0.588 |
+| statements marked as questions | 3.2 % (E31 7.6 %) | 2.9 % (E31 2.5 %) |
+| yes/no / wh recall, E31's recognizer | 0.66 / 0.81 (E31 0.73 / 0.83) | |
+| paired bootstrap against E31, ΔF1 95 % | [+0.001, +0.069] / [+0.008, +0.070] | [+0.038, +0.256] / [+0.021, +0.241] |
+| F1 95 % (recordings resampled), P(F1 ≥ 0.80) | [0.769, 0.835], 0.57 / [0.794, 0.858], 0.95 | |
+| per test signer, E31 → shipped (installed twin) | p001 0.847 → 0.862, p002 0.818 → 0.804, p021 0.599 → 0.762, p038 0.73 → 0.83 | |
+
+The target is met on the point estimate with both recognizers; with the installed one by a margin the bootstrap
+supports (P 0.95), with E31's it sits on the line (P 0.57). The gain over E31 is significant on both sets. It comes as
+precision: half as many AzSLD statements get a "?", at some yes/no recall. With E38's sentence models (installed after this
+was fitted; the face model unchanged): AzSLD test with `e38_s2_speed` (v5 protocol, `decode()`) 0.825 (P 0.885 / R
+0.772, 3.0 % of statements marked), JestDili.az held-out with `e38_sf_hold` + sign LM at 30 fps 0.687 (P 0.839 / R
+0.581; E31's rule with the same signs 0.523).
+
+**In the text** (`tools/eval_nonmanual_text.mjs`, annotated glosses through `gloss2text`, the shipped decisions per
+recording, WER without punctuation, 3,019 val and test-signer recordings): "?" P 0.90 R 0.79 (E31 0.82 / 0.76);
+"?" + "-mı" on yes/no questions dev 40.75 → 40.73 %, test 38.90 → 38.56 % (E31's "-mı" cost 0.3 on dev); negation from
+the face still adds errors (dev +0.85, test +1.02) and stays off.
+
+**In the app.** `public/tercume/assets/nonmanual.json`: the yes/no head from the 34 signers, E31's negation head, and
+`question` (m0, k0, weights, threshold) with `p2_labels`. `src/tercume/nonmanual.js`: `predict` also gives the logits;
+`personOffset`, `questionScore`, `cues`; `marks(model, labels, p, offset)` (E31's rule when the model has no
+`question`); `NonManualTracker` keeps the person's logits (`forget()` clears them) and `sentence(end)` takes only the
+frames before an absolute frame number. `src/tercume/s2s.js` `useFace` (default on): loads `nonmanual.json` and
+MediaPipe's face model (the installed sentence model works without the face, so the face model was not loaded before),
+runs the face model on every 3rd camera frame and holds the last result in between (`live.js NONMANUAL.faceEvery`),
+passes each 30 fps frame to the tracker, and when a sentence closes takes its frames up to 30 after the last sign,
+decides (`marks`) and builds the sentence's text and alternatives with `{question, mi: true, neg: false}`. A sentence
+matched to an AzSLD text keeps that text (it has its own "?"). The person's offset lasts for the page session
+("Təmizlə" keeps it, a reload starts again); nothing is stored or sent. `/danis/?noface` turns it off, `?debug=1` logs
+a face line per sentence. `detectFrame(..., { face })` can skip the face model on a frame.
+
+**Checks.** `tools/verify_nonmanual.mjs` with the regenerated `ml/fixtures/nonmanual_v1` (the same 7 synthetic clips,
+new probabilities): clips JS = Python to 1e-7; E31's rule (4 cases); a 30-sentence session from Python's `fixture`
+(offsets and scores to 1e-9, every decision the same); the tracker cutting two clips pushed back to back, with the
+offset moving after the first. All 14 `verify_*` pass; `ci_gates` (s2t dev 41.9 / test 42.8) and
+`ci_gates --tagger D:/chevir/e33/r2` (37.9 / 39.3, new sentence 42.5) pass. Browser: `/danis/?debug=1&video=` on three
+clips glued from JestDili.az word videos (SİZ QƏLƏM VAR; SİZ SU İSTƏMƏK; ANA YEMƏK SEVMƏK; a path check, not
+accuracy): face seen in 95-100 % of the frames, a face line per sentence, the offset m0 = -0.671 for the first sentence
+and -0.783 after one (as `personOffset` gives), no question from the face on word clips (yes/no 0.13-0.20); the first
+two matched AzSLD texts ("Sizdə qələm varmı ?", "Siz su istəyirsiniz ?"), the third gave "Ana yeyir" and "Sevir"; no
+console errors. Speed: MediaPipe per frame here ~49 ms without the face and ~61 ms with the face on every 2nd frame,
+but with the page hidden and a training job on the GPU, so not a clean number; every 3rd frame was chosen to keep the
+added cost at a third of the face model's. A camera measurement on a quiet machine (E35's way) is still to do.
+
+**Decision: on** (`useFace` default, `?noface` off): "?" and "-mı" for yes/no questions, negation from the face off.
+The target is reached on AzSLD's test people with the installed recognizer (0.828; 0.803 with E31's) and JestDili.az
+improves from 0.52-0.59 to 0.66-0.71, with fewer false "?" on AzSLD's statements. Caveats: the labels come from the
+sentence texts, not from signers' judgments; AzSLD's test is mostly two people; the SƏN / SİZ cue is a corpus
+regularity (in these dialogue sentences "you" mostly asks), so a statement such as "Sən gözəlsən" with a slightly
+raised face can get a "?"; whether AzSL marks yes/no questions with the head as found in E31 still needs a native user
+(set C, V1); the live cost of the face model needs the camera measurement above.
+
+Files: `ml/nonmanual.py` (`fit2`, `person_offset`, `question_score`, `marks`, Azerbaijani case in `_wh` / `_p2`,
+`fixture` with the session), `public/tercume/assets/nonmanual.json`, `ml/fixtures/nonmanual_v1.json`,
+`src/tercume/nonmanual.js`, `src/tercume/s2s.js`, `src/tercume/live.js` (`NONMANUAL`), `src/tercume/landmarks.js`
+(`detectFrame` face option), `src/tercume/paths.js`, `src/danis/main.js`, `tools/verify_nonmanual.mjs`,
+`tools/eval_nonmanual_text.mjs` (reads the logit and offset). Local only: `D:/chevir/eval/nonmanual/e40/` (detections,
+feature caches, out-of-fold scores, `final/report.json`, `final/face_azsld.csv`, logs), scripts `D:/chevir/scripts/e40/`,
+E31's model and fixture in `D:/chevir/backup/nonmanual_e31`.
+
+    D:/chevir/venv/Scripts/python ml/nonmanual.py fit2 --lam 0.01,0.03,0.1 --run D:/chevir/eval/nonmanual/e40/final \
+        --det2 D:/chevir/eval/nonmanual/e40/det_v5slovo_test/A.csv \
+        --jd-det2 D:/chevir/eval/e29_final_ctc_slovo_hold_dec/sentences.json
+    cp D:/chevir/eval/nonmanual/e40/final/nonmanual.json public/tercume/assets/
+    D:/chevir/venv/Scripts/python ml/nonmanual.py fixture
+    node tools/verify_nonmanual.mjs
+    node tools/eval_nonmanual_text.mjs --face D:/chevir/eval/nonmanual/e40/final/face_azsld.csv
+
+## E41 — The avatar's later and two-handed signs, a learned transition model (A1, V3 follow-up; small training on the CPU)
+
+**Question.** After E37 the avatar's sentences read back at sign F1 0.624 (V3, `tools/backtranslate.mjs --phases 3`)
+against 0.676 for the signers' own clips through the same camera and timing (0.699 was the clips under the old timing,
+E34). Later signs in a sentence and two-handed signs lose most (recall first / later 0.840 / 0.671, two-handed 0.670 vs
+clips 0.808). Is that the movement between signs (spring lag, the path, hand rotation, the second hand coming and going)?
+And does a transition model learned on AzSLD (A1) beat E34's fitted path? Session 14 had not started, so every run below
+used the same lexicon; each candidate was run against the same baseline in the same code state.
+
+**Later signs are mostly other signs.** Recall of the intended signs by position (baseline, first clock phase):
+
+| position | avatar | clips | same 35 classes at both positions: avatar | clips |
+|---|---|---|---|---|
+| first sign | 0.851 (181) | 0.878 | 0.800 | 0.799 |
+| middle | 0.641 (396) | 0.795 | 0.723 (later) | 0.737 (later) |
+| last | 0.734 (173) | 0.873 | | |
+
+95 of the 181 first signs are MƏN (avatar 0.97). For the classes that occur both first and later, the avatar drops from
+first to later as much as the clips do (−0.077 vs −0.062): the position effect is the decoder's context, shared by both.
+The avatar's extra loss is in the signs that come later in AzSL sentences (verbs, question words). It is concentrated: of
+the 90 signs the clips find and the avatar does not (net, 254 classes), İSTƏMƏK alone is 13 (14 %), the top 10 classes
+54 %, the top 20 83 %: İSTƏMƏK (read as SEVMƏK, EDİR, TƏŞƏKKÜR), ALMAQ (SÜRMƏK), BİZ (MƏN), İL, SİZ (ƏT), BURA, NƏ VAXT
+(TARİX), AĞRIMAQ, GETMƏK, MANAT, NEÇƏ, ƏLİL, SƏNƏD, DANIŞMAQ, NECƏ, İÇMƏK (ATA), BAKI, YAŞAMAQ, HARA, SƏN. Of the later
+signs the avatar misses and the clips find, 94 of 129 are read as another sign, 35 are not detected, 1 is found elsewhere
+in the sentence.
+
+**Transitions and spring lag are not the cause.** `tools/v3_swap.mjs` now also writes, per frame from the sign's start, the
+rotation between the avatar's and the clip's world hand (palm points aligned). For later signs it is 46° (right hand) at
+the sign's first frame, 34° four frames later and ~30° after that (the clip holds the next sign's first frame during the gap, the
+avatar is still on its way): the avatar's hand arrives ~130-200 ms late. Making it arrive on time does not help (one clock
+phase each, against the 3-phase baseline; `tools/compare_v3.mjs` now divides the phase sums, so reports with different
+`--phases` compare sentence by sentence):
+
+| V3 | sign F1 | ΔF1 [95 % CI] | WER | same-class first / later R | palm step median / max |
+|---|---|---|---|---|---|
+| baseline (E37 code) | 0.623 | | 66.3 % | 0.800 / 0.723 | 13.7 / 24.5 cm |
+| springs ×2 (arm, hand, fingers) | 0.580 | −0.043 [−0.062, −0.023] | 77.3 % | 0.644 / 0.647 | 25.3 / 41.2 cm |
+| springs ×0.7 | 0.591 | −0.032 [−0.047, −0.010] | 69.1 % | 0.762 / 0.674 | 9.8 / 17.6 cm |
+| path ends 120 ms before the gap does (hold the next start) | 0.610 | −0.014 [−0.024, −0.003] | 68.5 % | 0.801 / 0.696 | 13.7 / 24.5 cm |
+| springs ×2 during transitions only | 0.606 | −0.017 [−0.028, −0.005] | 69.3 % | 0.800 / 0.641 | 22.7 / 39.4 cm |
+
+Stiffer springs pass the lexicon clips' MediaPipe noise through (precision 0.553 → 0.498, more inserted signs); softer
+ones lag and the later signs drop. The present springs (`OMEGA`) are at the optimum for V3.
+
+**Two-handed signs: not the second hand's coming and going.** The swap test (E37) grouped by the step before each sign
+(199 sentences, one phase): recall with the avatar, the clips, and the avatar with one part taken from the clip.
+
+| this sign after | n | avatar | clips | clip's left hand | clip's right hand | clip's detection | clip's hand shapes |
+|---|---|---|---|---|---|---|---|
+| two-handed after two-handed | 249 | 0.663 | 0.827 | 0.739 | 0.743 | 0.667 | 0.823 |
+| two-handed after one-handed | 144 | 0.674 | 0.813 | 0.750 | 0.750 | 0.674 | 0.785 |
+| two-handed, first | 42 | 0.762 | 0.714 | 0.881 | 0.857 | 0.762 | 0.929 |
+| one-handed after two-handed | 63 | 0.683 | 0.905 | 0.683 | 0.857 | 0.683 | 0.857 |
+| one-handed after one-handed | 84 | 0.738 | 0.798 | 0.714 | 0.798 | 0.679 | 0.798 |
+| one-handed, first | 139 | 0.878 | 0.928 | 0.863 | 0.935 | 0.885 | 0.914 |
+| all | 750 | 0.713 | 0.837 | 0.757 | 0.800 | 0.713 | 0.833 |
+
+After a two-handed sign the avatar's left hand is already down (seen in 1.4 % of the next one-handed sign's frames, clips
+3.7 %), and the clip's right hand alone fixes that group. Two-handed signs are not worse when they come first (0.762,
+clips 0.714); later, the clip's left or right hand each gives half of the gap, both hands' shapes all of it. As in E37 the
+loss is each hand's shape and orientation, here in the signs that come later. In AzSLD (data below) a hand that only the
+next sign uses appears in the middle of the gap, as the avatar's does.
+
+**What in the hand.** World hands of 60 sentences (16,431 hand frames in the intended signs). The avatar's bone
+proportions differ from MediaPipe's (knuckle width 6.0 vs 4.7 cm at the same palm length, proximal phalanges 14-37 %
+longer, the last phalanx of the index, middle and ring finger 11-20 % shorter), but giving the avatar's world hand MediaPipe's median proportions (new mix `wprop`)
+gives 0.712 vs 0.713; the clip's world hand gives 0.831. Finger flexion in each finger's flexion plane matches the clips
+within 3° (median per joint; left index and little finger tips 9-10° more bent; the 3D angle between bones looked 8-12°
+short, but that was MediaPipe's sideways noise).
+The palm's frame is what differs: finger direction 16° and palm normal 22° from the clip's (median, sign frames only),
+14 % of frames more than 45° off (MƏN 42 %, İSTƏMƏK 51 %), while the word solution is 11° / 14° from the signer's world
+landmarks for İSTƏMƏK (`tools/hand_orient.mjs`). Three variants of the orientation and fingers, all level or worse:
+
+| V3, one phase | sign F1 | ΔF1 [95 % CI] | AzSLD test / set C F1 |
+|---|---|---|---|
+| finger flexion in the knuckle line's frame (`rig.nk0`, as the target) | 0.610 | −0.013 [−0.025, −0.001] | |
+| hand orientation from the world landmarks instead of the stretched image ones | 0.615 | −0.008 [−0.026, +0.011] | 0.734 / 0.573 |
+| halfway between the two | 0.620 | −0.004 [−0.013, +0.010] | 0.717 / 0.585 |
+
+**A1, a learned transition model.** Data: 38,894 pairs of consecutive annotated signs (gap at most 45 frames) in 10,104
+AzSLD front-camera sentence recordings, split by signer as `ml/splits` (train 27,503, val 5,304, test 6,054 pairs). Per
+pair and hand: palm path, pose wrist, and the blend of the hand shape (projection of the world hand between the first
+sign's end and the second's start) and of the palm rotation. Medians at 0, 0.1, … 1 of the gap: palm progress 0, .04,
+.08, .15, .24, .35, .47, .60, .74, .87, 1 (E34's profile), sideways deviation ≈ 0, shape blend 0, .03, .08, .15, .25,
+.37, .50, .65, .78, .90, 1 (with the palm), rotation 0, .09, .17, .25, .34, .43, .53, .63, .73, .86, 1 (ahead of the palm
+in the first half). A hand that only the second sign uses is first detected 3 frames before it starts (median); gaps
+where a hand comes in are a frame longer (7 vs 6). Model: MLP 25 → 64 → 64 → 72 (GELU). Inputs per hand: present at
+either end, palm displacement, palm velocity at both ends, the palm frame's rotation and the shape change; the gap.
+Outputs per hand at 0.1 … 0.9 of the gap: the palm's offset from E34's path (x, y), the shape blend, the rotation blend.
+The absolute palm positions are left out: the lexicon's (built from MediaPipe's world pose) sit ~0.2 shoulder widths
+lower than AzSLD's image positions; displacement only was as good on the held-out signers. Mean absolute error on the
+test signers:
+
+| | E34's path | AzSLD medians | A1 |
+|---|---|---|---|
+| palm offset x (shoulder widths) | 0.0168 | 0.0167 | **0.0138** |
+| palm offset y | 0.0220 | 0.0216 | **0.0163** |
+| shape blend | 0.148 | 0.146 | **0.142** |
+| rotation blend | 0.132 | 0.123 | **0.118** |
+
+In the avatar (`VrmAvatar.setTransition` with a time-parameterized path; the browser forward matched torch to 1.4e-7):
+V3 0.619, −0.004 [−0.011, 0.000] (9 sentences better, 14 worse); the medians alone 0.622, −0.001 [−0.004, +0.002].
+Sentence-frame checks unchanged (hands in each other 0.1 %, hand in body 2.0 % of raised frames, right elbow raised
+0.5 %). The contact sheet (`avatar_sheet.mjs --text "Mən çay içmək istəyirəm. Siz haradan gəlirsiniz?"`, E34 path vs
+A1) shows the two paths nearly the same. **Not kept:** the learned path is closer to AzSLD (by ~7 mm, rotation a little
+earlier) but V3 does not rise, so `measure_hands.mjs` / `measure_elbows.mjs` were not needed (the word solutions are
+untouched either way). The model, its browser port and the experimental switches above stay outside git.
+
+**Result.** V3 before / after: 0.623 / 0.624 (both `--phases 3`; F1 0.000 [−0.002, +0.003], WER 66.3 / 66.5 %): no
+avatar change is kept. What changes is the explanation. Later signs lose because they are other signs, not because of
+their place or the movement into them. Two-handed signs lose each hand's metric pose, not detection, placement or the
+second hand's timing. The remaining gap to the clips sits in about 20 signs whose palm frame in playback differs from
+the signer's by more than the word solution does. Next: per-sign work on those signs. For example, choose among the 8
+candidate clips each AzSLD sign was built from (`tools/build_sentence_words.py`) the one the avatar renders most
+readably (V3 of the single sign). A V3 run with real MediaPipe on rendered frames would check whether the perfect
+tracker is too strict about the anime hand. Both are lexicon work, after session 14. 14 `verify_*` scripts and both
+gate runs (`ci_gates.mjs`, `--tagger D:/chevir/e33/r2`) pass.
+
+Tools: `v3_swap.mjs` groups by the previous step (`R after LR`, …), writes per-frame `profiles` from each sign's start
+and has the `wprop` mix; `compare_v3.mjs` divides phase sums; `avatar_sheet.mjs --text` takes per-row avatar fields
+(`{"avatar":{...}}` in a variant).
+
+    node tools/backtranslate.mjs --phases 3 --mode both --out base.json
+    node tools/v3_swap.mjs --mixes avatar,source,left,right,detect,shape,wprop --out swap.json   # groups, profiles
+    node tools/compare_v3.mjs base.json candidate.json
+    node tools/avatar_sheet.mjs --text "…" --variants '[{},{"avatar":{"wordDepth":1}}]' --every 2
+
+Local only: D:/chevir/eval/e41 (reports, sheets, `pairs2.npz`, the A1 model), scripts D:/chevir/scripts/e41
+(extraction, training, analyses, the browser port `transition.js` and `experiments_src.diff` with the tested switches).
+
+## E42 — Avatar lexicon to 3,500 signs: the JestDili.az words that were not signs (D2, A2, D3; no training)
+
+**Why 379 of JestDili.az's 2,766 words were not signs.** Nothing was lost to a filter. Every word was classified
+against the build (`data/jestdili/avatar`) and the lexicon:
+
+| | words |
+|---|---|
+| installed in E24 (first variant of each word with no AzSLD spelling) | 2,387 |
+| **skipped by design**: the AzSLD lexicon has the same spelling (text or alt), so `build_jestdili_words.py` never extracted them | **362** |
+| built in E24 but not installed: second variants ("Almanya (variant 2)", "Əsas (variant 2)") | 17 |
+| dropped by the quality gate (`--min-score 0.45`) | 0 |
+| extraction failures | 0 |
+
+E24's false-match guard drops no sign (it only limits which text forms reach a `jd-` sign), and the multi-word
+entries ("xəstə, xəstəlik") were split into text + alt in E27. So the missing ~380 are a second signer's version of
+words the avatar already signs from AzSLD, plus 17 second variants: recovering them adds signs, not words.
+
+**Built:** `build_jestdili_words.py --all` (the 2,404 cached results reused; the 2,404 built files came out
+byte-identical, same ids) extracted the 362: quality min 0.46, median 0.93; 226 two-handed, 136 right. 54 of them carry a
+sense the AzSLD sign may not have: ay (peyk) / ay (zaman ölçü vahidi), çay (axar) / çay (içməli), qaz (heyvan) /
+qaz (maddə), saat (cihaz) / saat (müddət), göy (rəng) / göy (səma), yaş (nəm) / yaş (təvəllüd), kurs (məzənnə) /
+kurs (sinif), bazar (alış-veriş yeri) / bazar (həftənin günü). Contact sheet (ÇAY, QAZ, SAAT, AY: AzSLD next to both
+JestDili.az senses, `D:/chevir/eval/e42/sheet_second.jpg`): different signs where the sense differs, as expected.
+
+**Installed: all 379, the lexicon has 3,552 signs** (786 AzSLD, 2,766 JestDili.az; +19 MB, 190 MB in all). `--install`
+now copies every built sign; for one spelling the text still goes to variant 1's best-quality sign. The 362 get
+`"lookup": false` in the index: a second sign, shown and played on the lexicon sheet ("ay 1" AzSLD, "ay (peyk)",
+"ay (zaman ölçü vahidi)"), never chosen by text, which stays with the AzSLD sign.
+
+The flag was needed: the first install put the 362 into the JestDili.az inner lexicon, and its roots (etmək, bilmək,
+həkim) let the inner lexicon's own phrases match more verb forms. "təbrik edirəm" became JestDili.az's TƏBRİK ETMƏK
+instead of AzSLD's TƏBRİK EDİRƏM, "zəng edə bilər" lost AzSLD's ZƏNG EDƏ BİLMƏK (ZƏNG ETMƏK + BİLƏR), "qəbul edir"
+became QƏBUL ETMƏK; 4 AzSLD sentences, 4 JestDili.az sentences and 2 set C sentences changed, and the text → sign gates failed (same-gloss F1 0.882 / 0.846 against 0.888 / 0.851; seen by session 15 on that install). `WordLexicon` now leaves
+`lookup: false` entries out of the inner lexicon. Some of these matches were right ("diş həkiminə" → DİŞ HƏKİMİ, not DİŞ +
+HƏKİM): giving the inner lexicon the AzSLD roots would be a separate text → sign change, judged by the gates.
+
+**Text → sign unchanged** (`WordLexicon.segment` with the old and the new index, both styles): 0 sentences differ in
+AzSLD (492), JestDili.az (500), set C (150) and 50,000 web sentences. Words as signs on set C's draft stay at **92.4 %**
+(559 / 605). The only new spelling text reaches is "almanya" (JestDili.az's "Almanya (variant 2)"; AzSLD writes Almaniya). Of set C's 46 spelled words, none
+has a JestDili.az sign: yorğun, kommunal, bankomat, maaş, şikayət, əmanət, nağd, məzənnə, çöldə, yavaş, gicəllənir …
+(D4); "ASAN xidmətdə" keeps A-S-A-N spelled (AzSLD's signers spelled it in "Məni ASAN Xidmətdən bura göndəriblər").
+The one source that adds words is Slovo (below).
+
+**Hand checks** (`node tools/measure_hands.mjs` over all 3,552 signs in one run, default avatar, 57 min; per word,
+`D:/chevir/eval/e42/hands_all.json`):
+
+| | signs | hand in hand > 5 mm | deeper than the signer | in playback | hand in arm | placement median / p90 | palm in body | arm in body | out of frame | wrist > 5° | over the ceiling |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| AzSLD | 786 | 3.9 % | 0.8 % | 5.1 % | 1.7 % | 1.1 / 3.9 cm | 34.7 % | 64.6 % | 4.6 % | 46.6 % | 1.7 % |
+| JestDili.az, E24 | 2,387 | 5.1 % | 0.8 % | 6.2 % | 3.2 % | 1.1 / 4.1 cm | 44.3 % | 69.2 % | 20.7 % | 77.8 % | 12.4 % |
+| **JestDili.az, new** | 379 | 5.0 % | 0.5 % | 4.7 % | 2.6 % | 1.1 / 4.1 cm | 38.3 % | 62.8 % | 20.1 % | 74.9 % | 10.6 % |
+| AzSLD signs of the same 362 spellings | 325 | 5.8 % | 1.2 % | 6.2 % | 2.5 % | 1.1 / 4.0 cm | 34.8 % | 60.3 % | 4.0 % | 42.5 % | 0.9 % |
+| whole lexicon before / after | 3,173 / 3,552 | 4.8 / 4.8 % | 0.8 / 0.8 % | 5.9 / 5.8 % | 2.8 / 2.8 % | 1.1 / 4.1 cm | 41.9 / 41.5 % | 68.0 / 67.5 % | 16.7 / 17.0 % | 70.1 / 70.6 % | 9.8 / 9.9 % |
+
+The new signs are level with or better than the shipped JestDili.az signs on every check (their worst: arm −2.5 cm, hands
+0.9 cm deeper than the signer's own, against −5.0 and −2.6 cm in E24's), so all are kept. The whole lexicon's out of
+frame and wrist rates rise by 0.1–0.5 points only because the standing JestDili.az signer's share grows (75 → 78 %).
+For A2 (clip choice): on the same spellings the JestDili.az version has fewer overlaps in playback (4.7 against 6.2 %)
+but the standing signer's low hands and wrists (out of frame 20 against 4 %); the AzSLD sign stays the default, the
+JestDili.az one is now a candidate for session 13's per-sign readability choice.
+
+**Checks:** all `node tools/verify_*.mjs` pass (`verify_words` has the second-sign cases: təbrik edirəm stays TƏBRİK
+EDİRƏM with JestDili.az's ETMƏK flagged, and leaks without the flag; every `lookup: false` spelling is an AzSLD spelling;
+"ay" → AzSLD AY). `node tools/ci_gates.mjs` and `--tagger D:/chevir/e33/r2` pass with unchanged numbers: text → sign
+F1 0.890 / 0.853, words as signs 96.4 %; sign → text WER dev 41.9, test 42.8; with the form tagger 37.9 / 39.3, recognized
+new sentence 42.5.
+
+**Slovo signs (D3): not built, asked the user.** E28's 101 checked classes (rank ≤ 10) are all JestDili.az words, so
+all 101 already have an AzSL avatar sign: there is nothing to add from them. Of the 407 Slovo glosses translated in E28
+(`D:/chevir/slovo/r4/ru_az.txt`), 82 have no sign in our lexicon (ürək, yavaş, gənc, inək, tülkü, sevgi, qorxu,
+təmiz, səs, sıfır, iyirmi …). None can be checked against an AzSL clip, and in E28 only about half of the Slovo signs
+that could be checked against JestDili.az looked like the AzSL sign (the rest scored 0.09 top-1 on the AzSL person). On set
+C they would add 3 words (ürəyim, ürək, yavaş: 92.4 → 92.9 %). The files would be adapted Slovo material in the public
+repository (attribution, share-alike under CC BY-SA 4.0 for those files). **Decision (the user, 2026-11-28): held.** No
+Slovo-derived avatar sign is built or enters the repository until a native user reviews them; the 82 words and their
+Slovo glosses are in `D:/chevir/slovo/r4/ru_az.txt` (outside git).
+
+## E43 — Signing in space: a directional-verb prototype (N10; no training)
+
+**Question.** The avatar plays each word from its clip, so VERMƏK, KÖMƏK ETMƏK and ZƏNG ETMƏK always move the same way,
+whoever gives what to whom. In AzSL, as in Russian Sign Language, these verbs move between the people involved: "mənə
+verin" ends at the signer, "sənə verirəm" moves toward the viewer, "ona verirəm" toward a third person's place beside the
+signer; a plural object repeats the movement at several places. Can text to sign find the subject and the object in the
+text and bend the verb's path between their places, as a research prototype behind a switch, with nothing changing while
+the switch is off? Nobody has confirmed the AzSL forms: the prototype stays off until native users rate it (the roadmap's
+target for N10), and its examples go into the review package.
+
+**Switch.** `TextToSign.opts.space` (default `false`); in the app `/tercume/?space=1`. With it off, `plan()` returns the
+same steps and every word is the lexicon's own object, so the avatar's solve is untouched (`tools/verify_space.mjs`
+checks both; V3 below).
+
+**Persons from the text** (`src/tercume/space.js`, from morph/inflect/words.js data; no lexicon change). Directional
+signs by lexicon spelling: vermək, verin (root ver), kömək, zəng, zəng etmək (auxiliary et). In the verb's clause (split
+at punctuation and və, amma, ki, …):
+- subject: the person ending of the verb, or of the auxiliary after kömək / zəng (edirəm, edin, edə bilərəm → bil-),
+  matched against inflect.js's paradigm: 1st person (sg or pl) → the signer, 2nd person, the -sIz form and the
+  imperative → the viewer, 3rd → a third person; 3rd plural is taken as 3rd;
+- object: a dative in the same clause, before or after the verb: mənə, sənə, ona, bizə, sizə (polite singular, not a
+  plural), onlara; a person noun from words.js `PERSON` in the dative (anama, dostlarıma; "müəllimə" is also the
+  nominative "female teacher", so it is not taken); a spelled capitalised name ending in -ya / -yə (Leylaya, Əliyə). A
+  consonant-final name's dative (Elnura) looks like a vowel-final name (Leyla), so it is not taken.
+- places (yaw in degrees, + = the signing hand's side): signer `null`, viewer 0, third person +45; when the subject is a
+  third person too, the object goes to −45 (o ona verdi). A plural object (onlara, dostlarıma) repeats the verb step 3
+  times at 20°, 45°, 70°; only the last keeps the sentence-final hold. No object found (kömək edirəm) or subject = object
+  (mənə verdim): the lexicon form.
+
+**Path in the avatar** (`vrm.js #spaceSolve`). A spatial step plays a copy of the word (same frames, `base`, `space`,
+cached per word and places). Its solve starts from the word's own solve: progress s along the signing hand's palm path
+(path length; steps under 4 mm are MediaPipe jitter), and for every frame both hands are kept relative to the point s
+on the sign's own straight start→end line (the sign's local shape and the two hands' relation stay), while that point
+moves to the point s on the line between the places. Places lie at the sign's own height, around a centre 5 cm to the
+signing side of the chest's middle on the chest surface: the signer 8 cm in front, others at 0.55 × arm length (30 cm
+for this avatar). The hands and the relative offsets turn by the yaw of the places' axis (from the signer toward the
+other person when the signer is one of them, otherwise toward the goal), at most 50°. The arms are re-solved with the
+word IK (body avoidance; the signer's elbow moved by half the path's shift; E28's elbow limit); if the wrist cannot take
+the turn it is halved, then dropped. Then #wordSolve's last passes: body, spikes, two-hand gap. E28's elbow fix and
+E37's orientation are untouched (they shape the base solve).
+
+Measured (`D:/chevir/scripts/e43/measure_space.mjs`; signing hand's palm at the verb's first and last frame, x across
+(− = avatar's right) and z in front of the chest surface, cm; max distance palm – target, mm; wrist limit `hard`; E28
+elbow-up frames):
+
+| sentence | sign, persons | lexicon form: start → end | spatial: start → end | palm error, mm (lexicon / spatial) | hard | elbow up |
+|---|---|---|---|---|---|---|
+| Sənə verirəm. | VERMƏK 1→2 | -8, 17 → -7, 16 | -7, 8 → -5, 30 | 10 / 16 | 0.000 / 0.001 | 0 / 0 |
+| Mənə verin. | VERİN 2→1 | -6, 16 → 1, 14 | -5, 30 → -5, 9 | 12 / 11 | 0.034 / 0.011 | 0 / 0 |
+| Ona verirəm. | VERMƏK 1→3 | -8, 17 → -7, 16 | -8, 12 → -26, 22 | 10 / 51 | 0.000 / 0.003 | 0 / 0 |
+| O mənə verdi. | VERMƏK 3→1 | -8, 17 → -7, 16 | -26, 21 → -10, 12 | 10 / 65 | 0.000 / 0.001 | 0 / 0 |
+| O ona verdi. | VERMƏK 3→3 | -8, 17 → -7, 16 | -27, 22 → 16, 22 | 10 / 31 | 0.000 / 0.007 | 0 / 0 |
+| Sən ona zəng etdin? | ZƏNG ETMƏK 2→3 | -15, 6 → -13, 10 | -9, 32 → -27, 21 | 65 / 57 | 0.032 / 0.009 | 0 / 0 |
+| Mən sənə kömək edirəm. | KÖMƏK 1→2 | -14, 22 → -3, 19 | -6, 12 → -5, 30 | 62 / 63 | 0.028 / 0.029 | 0 / 0 |
+| Mənə kömək edin. | KÖMƏK 2→1 | -14, 22 → -3, 19 | -4, 30 → -7, 8 | 62 / 30 | 0.028 / 0.025 | 0 / 0 |
+| Onlara kömək edirik. | KÖMƏK 1→3+ ×3 | -14, 22 → -3, 19 | -5, 12 → -15, 28; -26, 22; -33, 11 | 62 / 52/80/80 | 0.028 / 0.026 | 0 / 0 |
+| Dostlarıma kitab verdim. | VERMƏK 1→3+ ×3 | -8, 17 → -7, 16 | -5, 12 → -15, 28; -26, 22; -33, 11 | 10 / 38/51/51 | 0.000 / 0.003 | 0 / 0 |
+| Sənə zəng edəcəm. | ZƏNG ETMƏK 1→2 | -15, 6 → -13, 10 | -7, 10 → -5, 30 | 65 / 49 | 0.032 / 0.008 | 0 / 0 |
+| Anama zəng etdim. | ZƏNG ETMƏK 1→3 | -15, 6 → -13, 10 | -5, 9 → -27, 21 | 65 / 16 | 0.032 / 0.026 | 0 / 0 |
+| Mənə zəng edin. | ZƏNG 2→1 | 0, 13 → -7, 18 | -5, 30 → -5, 8 | 40 / 40 | 0.007 / 0.006 | 0 / 0 |
+
+All paths go where the persons are: 1→2 ends 30 cm out, 2→1 starts there and ends 8-9 cm from the chest, third persons
+end 26-27 cm to the signing side, o ona verdi crosses to the other side, the plural fans out (ends at x −15, −26, −33).
+No frame lifts the elbow, the wrist stays inside its limits; third-person VERMƏK is reached less exactly (51-65 mm,
+the IK keeps the turned wrist comfortable by shifting the palm in) than the lexicon form (10 mm).
+
+Contact sheets (`tools/avatar_sheet.mjs --text`, D:/chevir/eval/e43/sheet_*.jpg): from the front, 1→2 and 2→1 look
+almost like the lexicon form (the movement is in depth); `view: [yaw, pitch]` per variant (new, also in
+`tools/backtranslate.js` run()) turns the sheet's camera around the avatar: from above the hand goes out to the third
+person's place (sheet_ona_top, sheet_ona_right: from the signing hand's side, raised, the view the review uses), from
+the side KÖMƏK 2→1 starts forward and ends at the chest (sheet_komek_side). Positive yaw turns the camera to the
+avatar's left; the signing hand is on the right.
+
+**V3** (`tools/backtranslate.mjs --phases 3`). Session 14 was rebuilding the lexicon at the time (3,173 → 3,552 signs,
+uncommitted), and E38 installed new sentence models after E41, so E41's 0.624 is not a baseline. All three runs used a
+scratch worktree at HEAD a3ae7b4 (committed lexicon, own `npm ci`, no junction) back to back: HEAD's code, this code
+with the switch off, this code with it on.
+
+| V3, 199 sentences, 3 phases | sign F1 | AzSLD test | set C | WER | Δ F1 [95 % CI] | sentences changed |
+|---|---|---|---|---|---|---|
+| HEAD a3ae7b4 code | 0.595 | 0.722 | 0.549 | 64.8 % | | |
+| E43 code, switch off | 0.595 | 0.722 | 0.549 | 64.8 % | 0.000 [0.000, 0.000] vs HEAD | 0 |
+| E43 code, switch on | 0.594 | 0.722 | 0.546 | 64.8 % | −0.002 [−0.006, 0.000] vs off | 2 (1 fewer errors, 1 more) |
+
+With the switch off V3 is identical sentence by sentence (the off path is the old code path). Hand checks (overlap,
+in body, E28 elbow raised, palm step) are the same in all three.
+
+4 of the 199 sentences get a direction, all "to me" (2→1): azsld-382 "Mənə … məlumat verin", c006 "… mənə kömək edə
+bilərsiniz?", c026 "Mənə … kömək edin.", c085 "Qəbzi mənə verin." On these 4 (3 phases pooled) F1 is 0.681 → 0.622
+(found 48 → 42 of 66, detections 75 → 69): VERİN is found in neither form (azsld-382, c085 unchanged); KÖMƏK 2→1 is
+found in its lexicon form in c026 and read as SUMQAYIT when it moves toward the signer; in c006 KÖMƏK is found in
+neither form and the spatial one has fewer insertions. V3 cannot judge the direction itself: its camera is frontal and
+the sentence model learned only the lexicon forms, so a correct directional form can read worse. That is for the native
+review.
+
+**Review** (`tools/build_native_review.py`, section n10 "Fellər məkanda: kimdən kimə"): 12 sentences (VERMƏK 1→2, 2→1,
+1→3, 3→1, 3→3, plural; KÖMƏK ETMƏK 1→2, 2→1, plural; ZƏNG ETMƏK 1→2, 1→3, 2→1), each as two forms A / B (lexicon /
+spatial, the order alternating) and each form from the front and from the signing hand's side (yaw −40°, pitch 25°;
+`render_avatar_clips.mjs` jobs now take `opts` and `view`, and it now starts Vite with hmr off). Answers: A / B right (stored as yes = spatial, no = lexicon), both,
+neither (how), don't know; `tools/apply_native_review.py` journals n10 (code `both` added), turning the switch on stays
+a decision by hand. Built in the scratch worktree (HEAD's committed lexicon, this code; AzSLD and JestDili.az clips
+from the main folder): D:/chevir/native_review, release 2026-11-27 a3ae7b4, 563 items, 68 MB, zip next to it (the
+2026-11-18 zip and data.js kept beside it). The other sections' videos were kept (only n8-10, whose text changed, was
+re-rendered), so they show the avatar of 2026-11-18. The builder re-renders a clip when its text, options or view
+change, not when the lexicon does: after session 14's lexicon lands, delete clips/avatar/n10-* before the next build.
+
+**Checks.** `tools/verify_space.mjs` (new; toy lexicon): persons and places for 17 sentences, the plural, the switch
+off (no step changes) and the played word (the spatial copy only for the verb). All 15 `verify_*`, `node
+tools/ci_gates.mjs` and `--tagger D:/chevir/e33/r2` pass at the commit. Midway, with session 14's lexicon rebuild
+half done (uncommitted), two t2s gates failed (AzSLD test same-gloss F1 0.882, native 0.846); with this code and HEAD's
+lexicon they passed (0.890 / 0.853), so that was the lexicon (session 14 was told). The app: `/tercume/?space=1` plays
+"Ona verirəm." with the spatial VERMƏK, no console or server errors; without the parameter the switch is off.
+
+**Not done, limits.**
+- Bare imperatives of short stems are still fingerspelled: "Mənə ver", "Mənə kömək et" (morph.js does not take a
+  2-3 letter bare stem as a verb: at, it, et "meat"); the examples use verin / edin. A separate fix.
+- Only these three verbs; göndərmək, göstərmək, demək, soruşmaq, cavab vermək, öyrətmək, yardım etmək may be directional
+  too (worth asking at the review; not in n10 yet). The places (±45°, 30 cm, 8 cm), the 3 repetitions and the hand turn are guesses.
+- Plural subjects (onlar mənə verdi) take a single third-person place; a plural object is 3 separate steps (V3 counts
+  each as an intended sign).
+- The cyber skeleton still shows the lexicon form; the transition gap is timed from the clip's own positions.
+
+Files: src/tercume/space.js (new), t2s.js (switch, #stepWord), vrm.js (#spaceSolve, SPACE), app.js (?space=1),
+tools/verify_space.mjs (new), tools/backtranslate.js and avatar_sheet.mjs (view), tools/render_avatar_clips.mjs
+(opts, view, hmr off), tools/build_native_review.py, tools/native_review/review.js and sections.json,
+tools/apply_native_review.py. Local: D:/chevir/scripts/e43, D:/chevir/eval/e43 (sheets, measure.json, V3 reports).
+
+## E44 — Fingerspelled letters: what each letter was learned from, all 32 letters in live signing, a recording list (no training)
+
+**Question** (the team: "g, ç, ö, ü, z, y are not recognized; the other letters are fine"). Training samples per letter
+of the installed letter model `final_hand_all` (`D:/chevir/scripts/count_letters.py`, all signers as trained): 8,287 in
+all, 3,411 letter signs in AzSLD's sentences, 3,188 side-camera views of them, 893 phone photos of the 24 static
+letters (33–40 each), 795 clips of the 8 moving letters (AzSLD ships them as sparse frames, a median of 6 per clip:
+the movement itself is lost). The letters the team names are moving letters with few or no real examples: g 0
+sentence signs + 69 clips, ö 0 + 87, ç 7 + 90, ü 24 + 52, z 34 + 149, y 142 + 115. The moving letter d, with 318 sentence
+signs, is not on their list. Static letters without sentence signs are thin too (x 33 photos, ğ 34, p 10 + 35, ı 12 + 39).
+
+The live page (`/danis/`) does not use the letter model at all: its letters are the sentence model's own labels, and
+that model knows 25 letters. Ç, G, Ğ, X, I, Ö, P have under 10 train-signer signs in AzSLD's sentences (Ç 5, I 6, P 6,
+the rest 0), so they never entered its vocabulary (`VOCAB_MIN_TRAIN = 10`) and live signing could not show them.
+
+**All 32 letters in live signing: the letter model rereads each letter** (`src/tercume/letterfix.js`, `s2s.js
+#fixLetters`, `useLetters`, on by default in `/danis/` and the translator's sentence mode). When the sentence model
+finalizes a letter, its frames [a − 6, b + 6) (the letter model's training margin) go to the letter model (32 letters,
+hand shape and movement only); if its most likely letter (`<none>` not counted) differs and has p ≥ `minP`, the letter is
+replaced. The alternatives of the sentence use the same replacement by frame span; the live buffer is 128 frames longer
+so the letter's frames are still there when it becomes final. No retraining, and the recordings below only need the
+small letter model retrained (notebook 07, ~6 minutes) to improve both the letter mode and live signing.
+
+Measured on AzSLD's test recordings, both models blind to the test people (`ml/eval_letter_refine.py`: the sentence
+model `s2_speed`, E38's v5-protocol run, its `detections_test.csv`; the letter model `final_hand`, trained without the
+test signers; a detection is right when it overlaps an annotated letter of the same letter). 594 letter detections,
+588 annotated letters:
+
+| | precision | recall | F1 | changed | to a letter the sentence model lacks |
+|---|---|---|---|---|---|
+| sentence model alone | 0.786 | 0.794 | 0.790 | | |
+| + letter model, p ≥ 0.5 | 0.783 | 0.791 | 0.787 | 37 | 2 |
+| + letter model, p ≥ 0.6 | 0.786 | 0.794 | 0.790 | 29 | 1 |
+| **+ letter model, p ≥ 0.7** | **0.791** | **0.799** | **0.795** | 20 | 1 |
+| + letter model, p ≥ 0.8 | 0.790 | 0.798 | 0.794 | 14 | 1 |
+
+On the letters the sentence model knows, the letter model is no better (level, +3 right at 0.7); a known letter turned
+into one of the 7 new letters wrongly: 1 of 594. 0.7 is kept (chosen on this test set, no val detections exist; the
+differences are within noise). The 7 new letters cannot be measured: AzSLD's test sentences hold 3 of them (I 2, P 1)
+and JestDili.az's sentences none. Their quality is the letter model's, which the team finds weak for moving letters.
+Browser check (`/danis/?video=…&debug=1`, new debug line per letter): "Mənim babamın adı Heydərdir" gives
+H E Y Ə R, the letter model agrees on all five (p 0.36–0.92), the D was never detected (a missed letter cannot be
+added this way). Checks: `tools/verify_letters.mjs` gains 6 cases for the rule and the spelling (i → İ, ı → I); all 14
+`verify_*`, both `ci_gates` runs and the build pass.
+
+**A recording list for letters** (`/qeyd/`, `tools/build_record_prompts.mjs`): group "Barmaq əlifbası" with all 32
+letters (kind `letter`, 8 s), the weakest first (g, ç, ö, ü, z, y, d, k, ğ, x, p, ı, c, j: "at least 3 takes"), and
+"Hərf-hərf adlar" with 12 names full of them (Gülçöhrə, Özgür, Yağız, Çingiz, …; kind `spell`, 20 s). The page shows
+how to sign each kind. Prompt ids are the key of recorded clips, so the builder now keeps every earlier prompt's id
+(same group and text), gives new prompts a free id and never reuses an id that left the list (`retired` in
+`prompts.json`). A plain rebuild would have moved 27 ids to other texts: 13 prompts left the list since E25 because the
+lexicon now has their sign (7, 9, 50, 60, 70, 80, 90, 100, 1000, xəstə, düşünmək, gülmək, xoşbəxt).
+
+**What fixes the moving letters:** real videos. 5–10 people, each letter 3–5 times (about 10 minutes a person), then
+retrain notebook 07 with the recordings and install with `ml/install_letters.py` as in E30; JestDili.az's alphabet
+photos stay the new-person check for static letters.
+
+## E45 — Text to sign: a bare imperative of a short verb is the verb's sign, not letters (no training)
+
+**Question.** "Mənə ver." gave MƏNƏ V-E-R, "Mənə kömək et." MƏNƏ KÖMƏK E-T, "Gəl!" G-Ə-L: the suffixless imperative of a
+short verb was fingerspelled although VERMƏK, ETMƏK, GƏLMƏK are signs. `Lemmatizer.key()` skips a suffixless verb stem
+under 4 letters on purpose, because many are also nouns (at "horse", it "dog", al "scarlet"), and `lookup()` sees no
+context. Where the stem is itself a lexicon word, the noun won even after an object: "Kitabı al." → AL (JestDili.az
+"scarlet"), "Topu at." → AT (horse), "Məktubu yaz." → YAZ (summer), "Əlimi tut." → TUT (mulberry). Can the sentence
+pick the verb without moving the nouns? (In Azerbaijani "ət" is meat, lexicon id `et`; "et" is the verb "do".)
+
+**Rule** (`WordLexicon.segment`; `Lemmatizer.bareVerb` names the stems the key() guard skips; the guard itself, phrase
+matching and every other lookup are unchanged). A token that `bareVerb` calls a short verb stem (under 4 letters, a
+known verb root) whose infinitive is a sign (AzSLD first, then JestDili.az) is signed as that infinitive (`via: 'lemma'`;
+the imperative is not finite, so native rules add no tense sign and no subject) when it ends its clause (punctuation,
+end of text, or before ki / idi / mi …: the existing clauseEnd), and:
+- it is not a lexicon word itself; or it is one of **al, yaz, at, tut** and the word right before it is its object: for
+  al and yaz in the dative or accusative, for at and tut (horse, mulberry: frequent nouns, often in lists) in the
+  accusative only ("Sənə at, dəvə vermədimmi?" keeps AT). Objects: a pronoun (dative mənə, ona, bura …; accusative məni,
+  onu, bunu …) or a noun reached through its form with a dative ending (-A, -yA, after a possessive: anama; not -dA, -lA,
+  -cA) or an accusative ending (-nI, -yI, after a possessive: anamı). A single -I after a consonant (kitabı, fəsli) can be
+  the 3rd person possessive: it counts only when the clause has no genitive before it ("Onun sevimli fəsli yaz." keeps
+  YAZ, summer). Other homonyms never change: it, ət, az, qaz, qar, bit, dam, don, çat, ac, bar.
+- not when the token is capitalised mid-sentence (a name), an acronym in mixed-case text, part of a hyphenated word
+  (gəl-get, Rabin-ov-iç), "bil" after "elə" ("as if"), "qoy" opening its clause before a comma (the particle "let":
+  "Qoy, onlar gəlsin"), or on a stop list of stems whose other word is not in the lexicon and is common at a clause end
+  in web text: gül (flower), ax (interjection), sıx (dense), en ("(en." English tags), ud (the instrument), bas (bass
+  voice), üz (face); and da, qay, kö, whose "infinitives" damaq, qaymaq, kömək are nouns.
+
+Conservative by design: the verb is taken only at a clause end, so inverted orders stay spelled ("Gəl bura", "Get evə",
+"Ver mənə"), and al / yaz / at / tut need a marked object ("Kitab al", "Ət al" and "Al." alone keep AL; "Evə at" keeps AT).
+
+**Effect on the labelled sets.** AzSLD (492 sentences), JestDili.az (500) and set C (150): 0 sentences change, AzSLD
+style and native (`D:/chevir/scripts/e45/codediff.mjs`, old and new code on the same index). None of them has a bare
+imperative (the only bare short stem is "it" in "Mən evdə it saxlayıram", which stays İT). `node tools/eval_text_gloss.mjs`
+output is byte-identical: same-gloss F1 test 0.890 (AzSLD style) / 0.853 (native), words as signs 96.4 %; dev 0.893 /
+0.866, 97.8 %. Both gate runs pass with identical output (`ci_gates.mjs`, `--tagger D:/chevir/e33/r2`: s2t WER 41.9 /
+42.8, with the form tagger 37.9 / 39.3, new sentence 42.5).
+
+**Web text** (`data/corpus/hplt_sentences.txt`, first 300,000 sentences, `D:/chevir/scripts/e45/stems_web.mjs`, AzSLD
+style): 1,345 words change, 4.5 per 1,000 sentences. 1,328 go from letters to the verb (57 stems: bax 236, et 217, ol
+135, ver 100, de 99, oxu 71, get 62, gəl 55, bil 47, gör 33, dur 29, qoy 22, iç 19, …), 17 from a homonym to the verb
+(al 7, tut 5, yaz 4, at 1). Read per stem, the homonym switches are all imperatives ("Anasına bax qızını al", "Adımı
+tut", "Qardaşının adını yaz", "Sözü at"), and so are nearly all others ("Zəhmət olmasa bir bax", "rəhm et", "Gəl, bu
+barədə söhbətləşək", "Bunun doğru olduğunu bil"). The stop list and the two special cases come from this pass: without
+them 1,432 words changed, among them gül 23 (about half the noun "flower"), en 13 (all "(en."), sıx 11 (all "dense"),
+ud 5 and bas 4 (mostly the instrument and the voice), üz 4 (all "face"), ax 5 (all the interjection), "Qoy," opening 20
+clauses as "let", "elə bil" as "as if"; with a dative allowed before at, 2 of 3 at switches were the horse in a list.
+Doubtful ones left: idioms read word by word (qulaq as → QULAQ ASMAQ, 12) and a few noisy lines ("Sür - … ruh", "Nə
+qədər sil?"). Per stem with examples: `D:/chevir/eval/e45/stems_web_final_300k_short.txt`.
+
+**Checks.** All 15 `node tools/verify_*.mjs` pass. `verify_words` has 39 new cases on a toy lexicon (ver, et, gəl, bax,
+"Bil ki", "VER"; al / yaz / at / tut after an object; it, İt!, ət, At!, Al., "Bu at gözəldir", "Kitab al", "Evə at",
+"Sənə at, dəvə verdim", "Ona tut", "Pulu az", "Onun sevimli fəsli yaz" stay nouns; mid-clause, name, acronym, hyphen, "elə bil", "Qoy,", stop list; native: no tense or
+subject) and 6 on the real lexicon (Mənə ver. → mene vermek, Mənə kömək et. → mene komek etmek, Gəl! → gelmek, Kitabı
+al. → kitab almaq, İt! → it, ət → et). The 16 positive toy cases fail on the old code; the 23 noun and context guards pass on both. `verify_space` (E43's switch):
+"Mənə ver." → VERMƏK viewer → signer (2→1), "Ona ver." and "Kitabı anama ver." 2→3, "Mənə kömək et." KÖMƏK 2→1, "Ver."
+no direction; before, VERMƏK was not in the plan at all. In the app (`/tercume/?space=1`, dev server) "Mənə ver." shows
+[mənə] [vermək] and the avatar plays VERMƏK, no console errors.
+
+**Not done.**
+- The negative imperative flips the meaning: "Gəlmə!" gives GƏLMƏK with no YOX, because -mA after a stem is read as
+  gəl + m + ə (possessive + dative). -mA is also a verbal noun and many nouns end in -ma / -mə (alma), so it needs its own
+  rule and cases.
+- Inverted imperatives ("Gəl bura", "Ver mənə") and nominative objects before a homonym ("Ət al") stay as before.
+- Idioms are signed word by word, as everywhere: "qulaq as" (listen) → QULAQ ASMAQ, "əl çək" → ƏL ÇƏKMƏK; "Di gəl ki"
+  (but) → GƏLMƏK.
+
+## E45 follow-up — Text to sign: the negative imperative keeps its negation (no training)
+
+**Question.** Every negative imperative came out positive, a meaning flip: "Gəlmə!" ("don't come") → GƏLMƏK,
+"Getməyin." → GETMƏK, "Danışma!" → DANIŞMAQ, "Narahat olma." → NARAHAT OLMAQ, "Unutma!" → UNUTMUŞAM, "Atma!" → the
+JestDili.az sign ATM. The negative imperative suffixes are not in morph.js's table, so gəl-mə was read as gəl + m + ə
+(possessive + dative) or reached the verb through E18's derivation (-mA as a verbal noun), both positive. -mA is also
+the verbal noun ("gəlmə vaxtı", "oxuma və yazma bacarığı"), and nouns end in it (alma "apple", dolma), so the
+suffix cannot simply become negative everywhere.
+
+**Rule** (`WordLexicon.segment`, `#negImperative`). A word that is a known verb root + -mA (2sg), -mAyIn, -mAyInIz
+(2pl, polite) or -mAsIn, -mAsInlAr (3rd person "let … not"), with vowel harmony, at a clause end (the same context
+as E45: clause end, not a mid-sentence name, acronym or hyphen part) gets the sign of its negative infinitive, looked up
+the usual way (gəl → "gəlməmək"): the negative verb's own sign where the lexicon has one (OLMAMAQ, BİLMİR / JestDili.az
+BİLMƏMƏK, VERMƏMƏK, ALMAMIŞAM, YEMİRƏM, as "almadım" already gets), otherwise the verb's sign + YOX, which the face
+grammar (E40) marks with a head shake. No tense sign and no subject (an imperative is not finite). Only the plain -mA
+is also a noun, so it has three more guards:
+- a list: the next word across a comma or və / yaxud / ya / həm / nə also ends in -ma / -mə ("Oxuma, yazma, hesablama",
+  "döymə, ştamplama, pressləmə"), or the word stands alone right after a comma or və ("Yarımdairə, çatma, nalvarı",
+  "təfəkkür, anlama, nitq"). A chain of real negative imperatives ("Getmə, gəlmə", "Ağlama, gülmə") and "Otur və
+  danışma" therefore stay as before;
+- "Demə," or "Sən demə," opening a clause is the particle "it turned out" ("Demə, o artıq getmişdi");
+- a lexicon word of this shape (alma, vurma, çəkmə "boot", köçürmə, eşitmə "hearing"), or a word on a stop list of -mA
+  nouns and adjectives from the web pass below (doğma "native", qızdırma "fever", qazma, seçmə, araşdırma, uydurma,
+  toxuma, qızartma, qovurma, basma, yazışma, toqquşma, çoxalma, tutulma, alınma, yığma, qoruma, yükləmə, gücləndirmə,
+  qidalandırma, sürmə, dolma, çalma, asma, aldatma), stays as before unless an accusative object comes right before it
+  ("Kitabı alma." → ALMAMIŞAM, "Məni aldatma." → ALDATMAQ YOX; "Bir alma." stays ALMA, "Qızdırma, öskürək" stays spelled).
+
+**Effect on the labelled sets** (`D:/chevir/scripts/e45/spandiff.mjs`, E45's commit against this one, same index). AzSLD
+(492) and set C (150): 0 sentences change in either style. AzSLD's one negative imperative, "…, narahat olmayın", is a
+lexicon phrase (NARAHAT OLMAYIN, signers' gloss NARAHAT OLMAMAQ) and stays. JestDili.az (500): 1 sentence changes,
+rightly: "Zəhmət olmasa mənə mane olma" ("please don't disturb me") OLMAQ → OLMAMAQ. `eval_text_gloss.mjs` output and
+both gate runs are byte-identical to E45's (F1 test 0.890 / 0.853, words as signs 96.4 %; s2t WER 41.9 / 42.8, with
+the form tagger 37.9 / 39.3, new sentence 42.5).
+
+**Web text** (first 300,000 sentences of `data/corpus/hplt_sentences.txt`, AzSLD style): 1,445 words change in 1,406 sentences. 315 get a negative verb's own sign, 1,130
+the verb + YOX; 307 of them were fingerspelled before, the rest were the positive verb. 1,008 are -mAyIn / -mAyInIz /
+-mAsIn(lAr) forms (212 forms: unutmayın 129, etməyin 113, olmasın 93, verməyin 49, olmayın 26, çalışmayın 22, …), and
+every sample read is an imperative or a "let … not". 437 are the plain -mA (89 forms: etmə 57, unutma 43, olma 28,
+vermə 25, demə 17, qoyma 17, danışma 13, baxma 12, qorxma 11, …): the frequent ones read as imperatives ("Tələsik hərəkət
+etmə!", "Bu günün işini sabaha qoyma", "Kimsədən bir şey gözləmə"), with a few verbal nouns left in lists, definitions
+and headings (gəlmə "newcomer", bağlama "bundle", düşünmə, dinləmə, "Yadda saxlama" in page text); of the 61 words of
+forms seen once or twice, 44 are imperatives. The guards were set on this pass: before them the plain -mA changed 583
+words, and "Sən demə," alone accounted for 23. Per form with examples: `D:/chevir/eval/e45/neg_web_300k_final.txt`.
+
+**Checks.** All 15 `node tools/verify_*.mjs` pass. `verify_words` has 21 new cases on a toy lexicon (Gəlmə!, Getməyin.,
+Gəlməyiniz., Danışma!, Mənə vermə., Narahat olma. → OLMAMAQ, Qoy getməsin., Getmə, qal., Kitabı alma., Ona demə.,
+Kitabı doğma.; kept without YOX: Alma!, Bir alma., Gəlmə vaxtı, Oxuma və yazma., Oxuma, yazma, hesablama., Döymə,
+ştamplama., Kitab, oxuma., Demə, o getdi., Sən demə, o getdi., Mənə doğma.), 1 in native mode, the head shake on "Gəlmə!" (gəlmək[~] yox[~]) and 2 on the real lexicon (Gəlmə! →
+gelmek yox; "Zəhmət olmasa mənə mane olma" → zehmet-olmasa mene olmamaq). The 12 negation cases (11 toy, 1 native) fail on E45's code. In
+the app (dev server) "Gəlmə!" plays GƏLMƏK, YOX; "Mənə vermə." shows VERMƏMƏK; no console errors.
+
+**Not done.** A chain of negative imperatives ("Getmə, gəlmə", "Ağlama, gülmə") and one after "və" read as a list and
+stay positive.
+With `?space=1`, "Mənə vermə." is not directional (inflect.js's paradigm has no negative imperative, which space.js
+uses for the subject). Two older lexicon mappings show through: "qalma" → QALİB (+ YOX) and "doğma" (adjective) → DOĞMAQ.
+
+## E46 — The sentence model and fast signing: speed for AzSLD's training windows, decoding chosen for speed (R1, V4)
+
+Two leads from E38 and E39 for the new person (JestDili.az's 246 held-out sentences), who signs faster than AzSLD's
+people: (1) in `continuous.fit` the speed range `cfg['speed']` reached only the JestDili.az CTC recordings
+(`WeakDataset`), never AzSLD's own and the spliced windows (`SeqDataset`, always 0.8–1.25); (2) the decoding chosen on
+val is fragile for the person (E39: a flat val grid, and a pick of minimum length 8–10 frames instead of 4 cost the
+person 0.02–0.11 F1). Speed here is the median wrist speed of a recording in shoulder widths a second at the browser's
+30 fps (E38's measure, per recording): AzSLD's 1,545 val recordings 0.84 (10th–90th percentile 0.27–1.28), the person's
+held-out sentences 1.09 (0.74–1.60).
+
+### What decoding can give the person at all (information only: chosen on the test person)
+
+Every saved run's frame probabilities on the 246 held-out sentences (`eval_sent.py --fps30 --probs`) decoded ~1,200
+ways (`D:/chevir/scripts/e46/jd_grid.py`: notebook 06's grid, plus minimum lengths 2 and 3, plus the speed-scaled
+decoders below; F1 counted as `tools/score_jestdili.mjs`, which each run's own pick reproduces exactly):
+
+| JestDili.az held out, F1 | the run's val pick | with it | best of the protocol's grid | + min_len 2, 3 | best speed-scaled |
+|---|---|---|---|---|---|
+| E38 S2 `e38_s2_speed` (v5) | smooth 5, min_p 0.4, min_len 4, gap 2 | 0.692 | 0.700 | 0.711 | 0.708 |
+| E38 S1 `e38_s1_fps` (v5) | smooth 1, min_p 0.4, min_len 10, gap 4 | **0.438** | 0.636 | 0.699 | 0.689 |
+| E38 S3 `e38_s3_speed50` (v5) | smooth 1, min_p 0.4, min_len 10, gap 2 | 0.666 | 0.709 | 0.712 | 0.714 |
+| E29 `e29_v5_slovo` (v5) | smooth 5, min_p 0.3, min_len 10, gap 2 | 0.682 | 0.701 | 0.701 | 0.700 |
+| E39 from P1 `e39_s1_p1` (v5) | smooth 5, min_p 0.3, min_len 10, gap 4 | **0.579** | 0.711 | 0.717 | 0.716 |
+| E39 from P2 `e39_s2_p2` (v5) | smooth 3, min_p 0.4, min_len 8, gap 4 | 0.669 | 0.724 | 0.728 | 0.729 |
+| E38 installed recipe's twin `final_all_ctc_slovo_e38` | S2's pick | **0.730** | 0.732 | 0.732 | 0.733 |
+| E29 recipe's twin `final_all_ctc_slovo` | smooth 3, min_p 0.3, min_len 10, gap 2 | 0.707 | 0.728 | 0.728 | 0.729 |
+
+The installed recipe has no decoding headroom on the person (0.730 against the best of ~1,200 decodings, 0.733); with
+its other settings kept, every minimum length from 2 to 8 gives 0.730–0.732. The v5 runs that
+picked a minimum length of 8–10 frames lose 0.02–0.26 to their best decoding. So the lever is the val choice itself.
+
+### Lead 1: speed for AzSLD's windows
+
+New cfg `seq_speed` in `continuous.fit` (the speed range of `SeqDataset`; default None = `features.SPEED`, 0.8–1.25, so
+every earlier recipe is unchanged). S1 (`e46_s1_seqspeed`) = E38's S2 command plus `seq_speed=(0.8, 1.8)`: the AzSLD and
+spliced windows get the same range as the CTC recordings (v5 protocol, seed 1; 79 minutes, best epoch 56, val chose the
+same decoding as S2: smooth 5, min_p 0.4, min_len 4, gap 2).
+
+| | val unseen learnable | test F1 | test unseen | unseen learnable | letters | side | test signed 1.5 × faster | AzSLD unseen / seen as text | JestDili.az held out P / R / F1, WER |
+|---|---|---|---|---|---|---|---|---|---|
+| E38 S2 | **0.846** | 0.902 | 0.669 | **0.822** | 0.858 | **0.862** | 0.898 | **0.628** / 0.791 | 0.730 / 0.657 / 0.692, 60.8 % |
+| S1: + AzSLD windows 0.8–1.8 | 0.833 | **0.903** | 0.669 | 0.812 | **0.860** | 0.857 | **0.905** | 0.626 / **0.795** | 0.729 / 0.673 / **0.700**, **59.3 %** |
+
+JestDili.az +0.008 (95 % interval [−0.013, +0.029], 69 sentences better, 67 worse); AzSLD as text unseen −0.002
+([−0.020, +0.015]), seen +0.004 ([−0.000, +0.007]); unseen learnable −0.010 and val −0.013. Where it differs is
+AzSLD's own test people signing faster (each recording refilled as 1.5 times faster, below): +0.007, the robustness the
+augmentation is for (not tested for chance). On the person and on AzSLD at its real speed it is level, on one seed, and behind on the selection
+score: not a candidate, so no installed-recipe twin was trained.
+
+### Lead 2: decoding chosen without looking at JestDili.az
+
+Two ways to make the choice hold for fast signing, both chosen on AzSLD's val only:
+- **Sped-up val**: each val recording also as its signer signing 1.25, 1.5, 1.75 and 2 times faster (the 30 fps
+  landmarks read as 30·f fps and refilled onto the 30 fps grid like the browser's Resampler, `continuous.refill`; the
+  annotations scaled the same way). At 1.25 AzSLD val's median recording is as fast as the person's.
+- **Speed-scaled minimum lengths**: a detection needs max(2, round(min_len · clip(0.6 / v, 0.4, 2))) frames (letters and
+  digits: min_len_short the same way), v = the recording's wrist speed (`rec`) or the speed over the detection's frames
+  ± 8 (`seg`, causal enough for the browser); min_len 4–14 in the grid.
+
+Every v5 model's streaming probabilities on val (1, 1.25, 1.5, 1.75, 2 ×) and test (1, 1.5 ×) were saved once
+(`valprobs.py`, top-12 per frame; the scorer reproduces notebook 06's val numbers exactly, e.g. S2's 0.8459 / 0.8852),
+then each rule chose a decoding (`select_dec.py`). The rules:
+
+| rule | grid | chosen on |
+|---|---|---|
+| M0 (the protocol) | notebook 06's (min_len 4–10) | val unseen learnable (166 recordings), F1 |
+| M0x | + min_len 2, 3 | the same |
+| M1 | + min_len 2, 3 | val unseen learnable, F1 averaged over the five speeds |
+| **M1a** | + min_len 2, 3 | all val (1,545 recordings), F1 averaged over the five speeds |
+| M2 / M4 | `rec` / `seg` speed-scaled | val unseen learnable |
+| M3 / M5 | `rec` / `seg` speed-scaled | val unseen learnable, averaged over the five speeds |
+
+Mean over the seven v5 models (S2, S1 above, E38 S1 and S3, E29 v5 + Slovo, E39 from P1 and from P2; AzSLD's test at
+its own speed and 1.5 times faster):
+
+| rule | JestDili.az held out: mean F1 (worst model) | test F1 | test unseen | unseen learnable | letters | test 1.5 × faster |
+|---|---|---|---|---|---|---|
+| M0, the protocol | 0.632 (0.438) | **0.897** | 0.658 | 0.808 | **0.850** | 0.876 |
+| M0x | 0.635 (0.438) | 0.896 | 0.658 | 0.806 | 0.849 | 0.875 |
+| M1 | 0.686 (0.598) | 0.894 | **0.659** | **0.811** | 0.847 | **0.892** |
+| **M1a** | **0.701 (0.654)** | 0.894 | **0.659** | 0.809 | 0.844 | **0.892** |
+| M2 `rec` | 0.692 (0.624) | 0.889 | 0.649 | 0.796 | 0.814 | 0.865 |
+| M3 `rec`, sped-up val | 0.697 (0.656) | 0.893 | 0.656 | 0.807 | 0.813 | 0.883 |
+| M4 `seg` | 0.694 (0.630) | 0.891 | 0.651 | 0.799 | 0.791 | 0.876 |
+| M5 `seg`, sped-up val | 0.696 (0.652) | 0.889 | 0.652 | 0.803 | 0.790 | 0.881 |
+
+Per model, M1a against the protocol (JestDili.az F1, paired bootstrap as `compare_jestdili.mjs`; AzSLD test F1 / unseen):
+
+| v5 model | protocol pick → M1a pick | JestDili.az | 95 % interval, better / worse | AzSLD test | test unseen |
+|---|---|---|---|---|---|
+| E38 S2 | s5 p0.4 l4 g2 → s3 p0.4 l2 g4 | 0.692 → 0.704 | [+0.003, +0.023], 28 / 25 | 0.902 → 0.902 | 0.668 → 0.676 |
+| S1 (E46) | s5 p0.4 l4 g2 → s3 p0.4 l2 g4 | 0.700 → 0.710 | [+0.001, +0.021], 27 / 26 | 0.903 → 0.901 | 0.669 → 0.671 |
+| E38 S1 | s1 p0.4 l10 g4 → s5 p0.3 l3 g4 | 0.438 → 0.654 | [+0.185, +0.251], 154 / 17 | 0.894 → 0.892 | 0.653 → 0.654 |
+| E38 S3 | s1 p0.4 l10 g2 → s5 p0.3 l4 g4 | 0.666 → 0.702 | [+0.017, +0.055], 72 / 57 | 0.885 → 0.879 | 0.649 → 0.647 |
+| E29 v5 + Slovo | s5 p0.3 l10 g2 → s9 p0.3 l2 g4 | 0.682 → 0.696 | [+0.000, +0.025], 38 / 37 | 0.895 → 0.894 | 0.656 → 0.657 |
+| E39 from P1 | s5 p0.3 l10 g4 → s3 p0.4 l2 g4 | 0.579 → 0.716 | [+0.110, +0.165], 140 / 32 | 0.898 → 0.894 | 0.648 → 0.642 |
+| E39 from P2 | s3 p0.4 l8 g4 → s3 p0.4 l3 g4 | 0.669 → 0.725 | [+0.041, +0.073], 83 / 22 | 0.902 → 0.900 | 0.664 → 0.666 |
+
+(s = smooth, p = min_p, l = min_len, g = gap; min_len_short 6 throughout.) Choosing on all of val at five speeds
+never cost the person anything and removed every collapse: all seven picks have a minimum length of 2–4 frames and gap 4. AzSLD's test at its own speed is level (−0.003 on average, at most −0.006, S3), its unseen sentences level
+(+0.001), letters −0.006; AzSLD's test signed faster gains +0.016. M1 (the same speeds on the 166 unseen-learnable
+recordings only) is less steady (E38 S1 0.598, E39 P1 0.684): the small subset is what makes the protocol's grid flat
+and its pick noisy. The speed-scaled decoders help the person nearly as much as M1a but cost AzSLD (test −0.004 to
+−0.008) and letters most (−0.04 to −0.06: a fingerspelled letter is short whatever the signer's speed, so a minimum length
+scaled up for slower hands drops letters); they would also need a
+port to `continuous.js` (per-frame wrist speed next to the probabilities in `SentenceStream`). Not kept.
+
+**The installed recipe with M1a's decoding.** S2 is the v5 twin whose val chose the shipped decoding; M1a on S2's val
+picks smooth 3, min_p 0.4, min_len 2, gap 4 instead of smooth 5, min_p 0.4, min_len 4, gap 2. On S2 itself it is level
+on AzSLD's test (0.902, unseen 0.668 → 0.676, letters 0.858 both) and better on the person (above). On the installed
+recipe's twin with half of JestDili.az held out (`final_all_ctc_slovo_e38`), against the installed decoding:
+
+| JestDili.az held out (246) | precision | recall | F1 | sign → text WER | paired bootstrap of F1 |
+|---|---|---|---|---|---|
+| twin, installed decoding, `decode()` | 0.715 | 0.746 | 0.730 | **54.2 %** | |
+| twin, M1a's decoding, `decode()` | 0.705 | 0.755 | 0.730 | 55.2 % | [−0.006, +0.005], 8 better / 14 worse |
+| twin, installed decoding + sign LM (the browser) | 0.751 | 0.722 | 0.736 | **54.8 %** | |
+| twin, M1a's decoding + sign LM | 0.745 | 0.730 | 0.737 | 55.2 % | [−0.004, +0.006], 6 / 7 |
+
+Level in F1 both ways, the text WER 0.4–1.0 points worse: nothing for the shipped model to gain.
+
+### Decision
+
+**Nothing installed.** The sentence model `final_all_ctc500_slovo_e38` and its decoding stay; no backup or `verify_*` run
+was needed (the one shared-code change, cfg `seq_speed`, defaults to the old behaviour).
+- Speed for AzSLD's windows (S1) is level on the person (+0.008, inside chance) and on AzSLD (unseen learnable −0.010);
+  it only makes AzSLD's own people signed faster score better. Not a candidate on one seed.
+- The decoder is a lever only for models whose val pick drops short detections; the installed recipe has none to drop
+  (0.730 against a best possible 0.733), and M1a's choice for it is level (plain and with the sign LM).
+- For the next sentence recipe: choose the decoding as M1a does (all val recordings, F1 averaged over the signers
+  sped up 1–2 times, minimum lengths 2 and 3 in the grid). Over seven v5 models it raised the person's mean F1 from
+  0.632 to 0.701 and the worst model from 0.438 to 0.654, with AzSLD level. It runs outside notebook 06 for now
+  (`valprobs.py` + `select_dec.py`); bringing it into `continuous.evaluate` needs a cached grid scorer (the grid
+  over 1,545 recordings at five speeds would take several times notebook 06's current val step).
+
+Scripts and per-run outputs outside git: `D:/chevir/scripts/e46` (e46lib.py, valprobs.py, select_dec.py, summary.py,
+jd_grid.py, jd_decode.py, jd_speed.py, score_grid.mjs, the queue scripts), `D:/chevir/e46/probs` (val and test
+probabilities of the seven v5 models), `D:/chevir/eval/e46` (JestDili.az grids, selections, twins), run
+`D:/chevir/runs/e46_s1_seqspeed`. Commands:
+
+    # S1: E38's S2 command plus seq_speed
+    python ml/run_local.py 06 --input D:/chevir/kaggle --out D:/chevir/runs/e46_s1_seqspeed --workers 4 \
+      --set "EXCLUDE_HELDOUT = True" --set "TRAIN_ON_VAL = False" --set "JESTDILI_CTC = 'jestdili_sentence_glosses_r4.json'" \
+      --set "JESTDILI_FPS = 30.0" --set "SLOVO = 'slovo_azsld.csv'" --set "SLOVO_NEW = 'slovo_new.csv'" --set "SLOVO_NEW_MAX_RANK = 10" \
+      --set "RUNS = {'s1_seqspeed': dict(BASE, splice=0.5, weak=0.3, weak_batch=4, weak_every=4, select='f1_unseen_learnable', speed=(0.8, 1.8), seq_speed=(0.8, 1.8))}"
+    # decoding chosen on sped-up val (v5 models, the same 804 labels): probabilities once, then the rules
+    python D:/chevir/scripts/e46/valprobs.py --models s2_speed=D:/chevir/runs/e38_s2_speed/cont/s2_speed/best.pt ...
+    python D:/chevir/scripts/e46/jd_grid.py s2_speed D:/chevir/eval/e38/p_s2_speed      # the person, for scoring only
+    python D:/chevir/scripts/e46/select_dec.py s2_speed ...; python D:/chevir/scripts/e46/summary.py
+
+## E46 follow-up — The decoding chosen on sped-up val, inside notebook 06 (M1a; evaluation only)
+
+E46's decoding rule M1a (choose on all val recordings, F1 averaged over their signers sped up 1–2 times, minimum lengths
+2 and 3 in the grid) ran only as scripts outside git. It is now part of the training protocol:
+
+- `continuous.evaluate(..., choose_speeds=(1, 1.25, 1.5, 1.75, 2))`: every val recording is also scored as its signer
+  signing f times faster (`continuous.faster`: `refill(raw, 30·f, 30)`, the annotations scaled as E46's scripts did,
+  each frame label from the nearest source frame), and the decoding is chosen by F1 over all val recordings averaged
+  over the speeds (`grid_val.csv` columns `f1_all_x<f>` and `f1_speeds`; `val_x<f>` in metrics.json and summary.csv).
+  `choose` (the run's `select`) is then not used. The default `()` chooses as before.
+- `continuous.GridScorer`: the val grid from cached runs. Each recording is smoothed once per smoothing value, its
+  joined runs are kept per (smooth, gap), and a decoding only filters them; a recording's counts are reused for every
+  decoding that keeps the same runs. `evaluate` now scores the val grid of every run with it, default included.
+- Notebook 06: `DECODE_SPEEDS = None`, with the E46 recipe documented next to it for the next sentence models:
+  `DECODE_SPEEDS = (1, 1.25, 1.5, 1.75, 2)` and `DECODE_GRID['min_len'] = (2, 3, 4, 6, 8, 10)`.
+
+**Exactness, on the CPU** (E46's saved S2 val probabilities, top-12 made dense; `check_grid.py`):
+
+| check | result |
+|---|---|
+| `GridScorer` against `score()`, 240 decodings (the E46 grid) | every metric identical for all 240: all val (1,545), unseen sentences (166), unseen learnable (166), letters (192); at 1.5 times faster 60 of 60 identical |
+| `faster` against E46's `e46lib` | lengths and scaled annotations identical for all 1,545 recordings at 1.25, 1.5, 1.75 and 2 |
+| M1a and M0 picks from those probabilities | identical to `select_dec.py`: s3 p0.4 l2 g4 (0.8783744500712853, the same top 5), s5 p0.4 l4 g2 (0.8458781362007168) |
+| time for 240 decodings over 1,545 recordings | 2.3 s (plus 10 s to build the cache) against 922 s with `score()` |
+
+**Notebook 06, evaluation only** (`ckpt='s2_speed'`, E38's S2, v5 protocol settings as E39's fixed-decoding run):
+
+| run | val pick | chosen on | val F1 | val unseen learnable | test F1 | test unseen | unseen learnable | letters | side | minutes |
+|---|---|---|---|---|---|---|---|---|---|---|
+| no `DECODE_SPEEDS` (the protocol) | s5 p0.4 l4 g2 | unseen learnable 0.8459 | **0.8852** | **0.8459** | **0.9022** | 0.6689 | 0.8223 | **0.8577** | **0.8619** | 4.8 |
+| `DECODE_SPEEDS` + min_len 2, 3 (M1a) | s3 p0.4 l2 g4 | mean of five speeds 0.8784 | 0.8829 | 0.8401 | 0.9015 | **0.6763** | **0.8313** | 0.8575 | 0.8584 | 8.3 |
+
+- Without the option nothing changed: `grid_val.csv` is identical to E38's own S2 run (all 160 rows, values and order),
+  and so are val, offline val, the three val subsets, test, its subsets and the side camera. Its val step took 142 s
+  instead of E38's 933 s (the grid via `GridScorer`).
+- With the option, notebook 06 picks what E46's M1a picked (smooth 3, min_p 0.4, min_len 2, gap 4), with the same top 5 in
+  the same order. Val at the five speeds with it: 0.8829, 0.8882, 0.8831, 0.8749, 0.8627 (mean 0.87836; E46 had 0.87837
+  from its top-12 float16 probabilities); test as E46 scored M1a. The val step took 362 s (val streamed at four more speeds).
+
+**Decision.** No model or decoding changed and nothing installed. Notebook 06 keeps `DECODE_SPEEDS = None` so every
+earlier command reproduces; the next sentence recipe should set the E46 recipe above (E46: over seven v5 models the
+person's mean F1 0.632 → 0.701, the worst model 0.438 → 0.654, AzSLD level).
+
+Scripts and outputs outside git: `D:/chevir/scripts/e46m1a` (check_grid.py, q_eval.sh), `D:/chevir/e46m1a`
+(check_grid.out; `input`: junctions to the Kaggle inputs and the S2 run folder), runs `D:/chevir/runs/e46m1a_m0` and
+`D:/chevir/runs/e46m1a_m1a`. Commands:
+
+    python ml/run_local.py 06 --input D:/chevir/e46m1a/input --out D:/chevir/runs/e46m1a_m1a --workers 0 \
+      --set "EXCLUDE_HELDOUT = True" --set "TRAIN_ON_VAL = False" --set "SLOVO_NEW = 'slovo_new.csv'" --set "SLOVO_NEW_MAX_RANK = 10" \
+      --set "DECODE_SPEEDS = (1, 1.25, 1.5, 1.75, 2)" --set "DECODE_GRID['min_len'] = (2, 3, 4, 6, 8, 10)" \
+      --set "RUNS = {'s2_speed_m1a': dict(ckpt='s2_speed')}"
+    # the protocol: the same without the two DECODE_ settings (--out D:/chevir/runs/e46m1a_m0, run s2_speed_m0)

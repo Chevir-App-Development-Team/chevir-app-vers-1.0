@@ -1,6 +1,8 @@
 """
 Modellər AzSLD-də olmayan bir adamda və kamerada (JestDili.az, roadmap V4): söz modeli lüğətin sözlərində, cümlə
 modeli 500 cümlədə (işarə dili daşıyıcılarının təbii göstərişi, mətni ilə; glos yoxdur).
+Kadr tezliyi: cümlələr (və sözlərin bir hissəsi) 50 fps-dir; brauzer kimi 30 fps şəbəkəsinə gətirilir (E38,
+continuous.refill). --native-fps: E26-E37-dəki kimi olduğu kimi (50 fps 30 fps sayılır).
 
   D:/chevir/venv/Scripts/python ml/eval_jestdili.py --landmarks D:/chevir/landmarks --out D:/chevir/eval/<ad> \
       [--word ml/results/run11_model/final_side_noface/best.pt] [--cont ml/results/cont_v15/final_merged/best.pt]
@@ -58,6 +60,7 @@ def main():
     ap.add_argument('--decode', default='', help='JSON, manifestdəki deşifrə əvəzinə (müqayisə üçün)')
     ap.add_argument('--sentences', default='', help='JSON (tools/jestdili_sentence_glosses.mjs): cümlə modeli yalnız '
                     'onun "holdout" cümlələri ilə ölçülür (yarısı CTC təlimində olanda)')
+    ap.add_argument('--native-fps', action='store_true', help='kadrlar olduğu kimi (E38-dən əvvəlki ölçülər)')
     ap.add_argument('--only', default='', help='JSON siyahı: söz modeli yalnız bu etiketlərin klipləri ilə ölçülür '
                     '(təlimdən kənarda qalan JestDili.az sözləri, jestdili_holdout.json)')
     args = ap.parse_args()
@@ -80,6 +83,8 @@ def main():
             if name not in by_text or (only is not None and vocab[by_text[name]] not in only):
                 continue
             raw = FT.reduce(store.get(item_id))
+            if not args.native_fps:
+                raw = CT.refill(raw, float(r['fps']))
             aspect = float(r['width']) / float(r['height'])
             x = torch.from_numpy(FT.preprocess(raw, aspect, cfg['groups'], face=cfg.get('face_drop', 0) < 1)).float()
             with torch.no_grad():
@@ -110,12 +115,14 @@ def main():
             if keep is not None and item_id not in keep:
                 continue
             raw = FT.reduce(store.get(item_id))
+            if not args.native_fps:
+                raw = CT.refill(raw, float(r['fps']))
             aspect = float(r['width']) / float(r['height'])
             P = CT.stream_probs(net, raw, aspect, cfg['groups'], cfg.get('face_drop', 1.0) < 1, dev, **CT.STREAM)
             dets = CT.decode(P, decode_p, unknown=unk, short=short)
-            out.append({'id': item_id, 'text': r['text'], 'frames': int(r['n_frames']),
+            out.append({'id': item_id, 'text': r['text'], 'frames': int(raw['hand'].shape[0]),
                         'signs': [vocab[c] for _, _, c, _ in dets], 'words': [texts[c] for _, _, c, _ in dets]})
-        report['sentences'] = {'model': args.cont, 'sentences': len(out), 'decode': decode_p,
+        report['sentences'] = {'model': args.cont, 'sentences': len(out), 'decode': decode_p, 'native_fps': args.native_fps,
                                'signs_per_sentence': round(sum(len(o['signs']) for o in out) / max(1, len(out)), 2)}
         with open(args.out / 'sentences.json', 'w', encoding='utf8') as f:
             json.dump(out, f, ensure_ascii=False, indent=0)

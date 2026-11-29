@@ -441,6 +441,9 @@ function initT2S() {
     },
   });
   state.t2s = t2s;
+  // N10 (E43): istiqamətli fellər məkanda — tədqiqat prototipi, yalnız /tercume/?space=1 ilə (işarə dili daşıyıcısı
+  // təsdiqləyənə qədər)
+  if (new URLSearchParams(location.search).get('space') === '1') t2s.opts.space = true;
 
   const input = $('#t2s-input');
   const refresh = () => {

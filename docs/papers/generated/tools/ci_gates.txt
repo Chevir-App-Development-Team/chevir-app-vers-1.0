@@ -1,0 +1,12 @@
+$ node tools/ci_gates.mjs --tagger <data>/e33/r2
+✓ t2s_azsld test same-gloss F1: 0.89 (hədd >= 0.888)
+✓ t2s_azsld test words as signs %: 96.4 (hədd >= 95.5)
+✓ t2s_native test same-gloss F1: 0.853 (hədd >= 0.851)
+✓ t2s_native test words as signs %: 96.4 (hədd >= 95.5)
+✓ s2t dev WER %: 41.9 (hədd <= 42.9)
+✓ s2t test WER %: 42.8 (hədd <= 43.8)
+✓ s2t + form tagger dev WER %: 37.9 (hədd <= 38.8)
+✓ s2t + form tagger test WER %: 39.3 (hədd <= 40.3)
+✓ s2t + form tagger recognized new sentence WER %: 42.5 (hədd <= 43.5)
+
+bütün hədlər keçdi

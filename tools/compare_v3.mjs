@@ -19,7 +19,9 @@ const stats = (r, m) => {
   // --phases ilə: sətir bütün fazaların cəmini daşıyır (ann, det); köhnə hesabatda birinci fazadan sayılır
   const ann = x.ann ?? x.intended.filter((i) => i.kind === 'word' && i.c != null).length;
   const det = x.det ?? x.detected.filter((d) => !([...d.label].length === 1 && /\p{L}/u.test(d.label))).length;
-  return { tp: x.tp, det, ann, e: x.e, T: x.T };
+  // fazaların cəmi bir fazaya bölünür: fərqli --phases ilə hesabatlar da cümlə-cümlə tutuşdurulsun
+  const k = x.phases ?? 1;
+  return { tp: x.tp / k, det: det / k, ann: ann / k, e: x.e / k, T: x.T };
 };
 const S = pairs.map(([a, b]) => [stats(a, mode), stats(b, modeB)]);
 const f1 = (rows, k) => {

@@ -304,8 +304,16 @@ export class Lemmatizer {
   }
 
   /**
+   * Şəkilçisiz qısa fel kökü (ver, gəl, et, at), yoxsa null. key() onu fel saymır: çox vaxt adla üst-üstə düşür
+   * (at, it, al). Əmr forması kimi yalnız cümlənin içində tanınır (WordLexicon.segment, ml/EXPERIMENTS.md E45).
+   */
+  bareVerb(word) {
+    return word.length < 4 && this.verbs.has(word) ? word : null;
+  }
+
+  /**
    * Sözün açarı: məlum köklərdən ən uzunu, yoxsa null. Şəkilçisiz qısa fel kökü fel sayılmır
-   * ("it" heyvandır, "itmək" deyil; "at" — "atmaq" deyil).
+   * ("it" heyvandır, "itmək" deyil; "at" — "atmaq" deyil; bareVerb).
    *
    * İnkarlı fel (kökü məlum feldir) inkarlı açar alır, lüğətdə inkarlı işarəsi olmasa da:
    * "oxumadım" → "oxu-". Yoxsa mənasız bölünmə (oxu + m + a + dı + m) müsbət felə, OXUMAQ-a çıxırdı;
@@ -332,7 +340,7 @@ export class Lemmatizer {
         // enmir (…d + ır → …t adı deyil)
         if (v !== stem && strong && !this.verbs.has(v)) continue;
         const k = keyOf(v, n);
-        if (chain === 0 && v === word && word.length < 4 && this.verbs.has(k)) continue;
+        if (chain === 0 && v === word && this.bareVerb(k)) continue;
         if (this.roots.has(k)) return k;
         if (this.keyOfWord.has(k)) return this.keyOfWord.get(k);
       }

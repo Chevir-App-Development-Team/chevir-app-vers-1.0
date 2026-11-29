@@ -17,6 +17,9 @@
 //   world, image           avatar, amma əlin world landmark-ları / şəkil forması klipdən (hər ikisində əl varsa)
 //   orient, fingers        avatarın barmaqları klipin oriyentasiyasında / klipin barmaqları avatarın oriyentasiyasında
 //   worient, wfingers, wsize   eyni, yalnız world landmark-larında; wsize — avatarın world əli klipin ölçüsündə
+//   wprop                  avatarın world əli MediaPipe-in median sümük uzunluqlarında və ovuc enində (E41)
+// Qruplar: bir / iki əlli, birinci / sonrakı, "bu işarənin əlləri after əvvəlki addım" (E41); --out hesabatında
+// `profiles` — işarənin başlanğıcına nisbətən kadr-kadr dönmə fərqi və aşkarlanma (E41).
 // Üstəlik hər söz üçün həndəsə: əllərin aşkarlanması, ovucun yeri (çiyin eni vahidində), iki əl arası, forma fərqi.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'vite';
@@ -142,6 +145,27 @@ function kabsch(P, Q) {
     [2 * (x * z - w * y), 2 * (y * z + w * x), w * w - x * x - y * y + z * z]];
 }
 const arr = (a) => Float32Array.from(a, (v) => (v == null ? NaN : v));
+// MediaPipe-in world əlinin median sümük uzunluqları (sm, bilək → orta barmağın kökü 9 sm; E41-də 16 431 klip kadrından)
+const MP_LEN = { 1: 3.73, 2: 2.89, 3: 3.12, 4: 2.84, 5: 9.16, 6: 2.36, 7: 2.42, 8: 2.59, 9: 9.0, 10: 2.88, 11: 2.80, 12: 3.01,
+  13: 8.97, 14: 2.37, 15: 2.66, 16: 2.68, 17: 7.98, 18: 1.94, 19: 2.23, 20: 1.93 };
+const PARENT = { 1: 0, 2: 1, 3: 2, 4: 3, 5: 0, 6: 5, 7: 6, 8: 7, 9: 0, 10: 9, 11: 10, 12: 11, 13: 0, 14: 13, 15: 14, 16: 15, 17: 0, 18: 17, 19: 18, 20: 19 };
+function proportions(W) {
+  const size = Math.hypot(...sub(W[9], W[0])) || 1, s = size / 9;     // sm → bu əlin vahidi
+  const axis = sub(W[9], W[0]).map((v) => v / size);
+  const out = [W[0].slice()];
+  for (let j = 1; j < 21; j++) {
+    let d = sub(W[j], W[PARENT[j]]);
+    if ([5, 13, 17].includes(j)) {
+      // yelpik: orta barmağın oxuna perpendikulyar hissə 0.79 dəfə
+      const along = d[0] * axis[0] + d[1] * axis[1] + d[2] * axis[2];
+      d = d.map((v, q) => along * axis[q] + (v - along * axis[q]) * 0.79);
+    }
+    const l = Math.hypot(...d) || 1;
+    out[j] = out[PARENT[j]].map((v, q) => v + d[q] / l * MP_LEN[j] * s);
+  }
+  const m = centroid(out);
+  return out.map((p) => sub(p, m));
+}
 const has = (h, t, s) => Number.isFinite(h[t * 126 + s * 63]);
 function mix(name, A, S, T) {
   if (name === 'avatar') return A;
@@ -181,6 +205,12 @@ function mix(name, A, S, T) {
           o.hand[k + j * 3 + 1] = S.hand[k + j * 3 + 1] + dy;
           o.hand[k + j * 3 + 2] = S.hand[k + j * 3 + 2];
         }
+      } else if (name === 'wprop' && a) {
+        // E41: avatarın world əli MediaPipe-in əl nisbətlərində — sümüklərin istiqaməti saxlanılır, uzunluqları klipin
+        // medianına (ovuc 9 sm), barmaq köklərinin yelpiyi orta barmağın oxuna doğru sıxılır (5-17 eni 6.0 → 4.7 sm)
+        const W = Array.from({ length: 21 }, (_, j) => [0, 1, 2].map((q) => A.hand_world[k + j * 3 + q]));
+        const out = proportions(W);
+        for (let j = 0; j < 21; j++) for (let q = 0; q < 3; q++) o.hand_world[k + j * 3 + q] = out[j][q];
       } else if ((name === 'worient' || name === 'wfingers' || name === 'wsize') && a && b) {
         // yalnız world: worient — avatarın world əli klipin ovuc oriyentasiyasına fırladılır; wfingers — klipin world
         // əli avatarın oriyentasiyasında; wsize — avatarın world əli klipin ölçüsünə (bilək → orta barmaq kökü)
@@ -272,6 +302,32 @@ function geom(A, S, x) {
   return g;
 }
 
+/**
+ * E41: işarənin başlanğıcına nisbətən kadr-kadr (a − 8 … a + 24) avatarla klip arasında əlin dönmə fərqi (world, dərəcə)
+ * və hər əlin aşkarlanması — sonrakı işarələrdə avatarın başlanğıca gec çatıb-çatmadığını görmək üçün.
+ */
+const PROF = [-8, 24];
+function profile(A, S, x, acc) {
+  for (let o = PROF[0]; o <= PROF[1]; o++) {
+    const t = x.a + o;
+    if (t < 0 || t >= x.b || t >= A.T) continue;
+    const e = (acc[o] ??= { n: 0, rot: [0, 0], both: [0, 0], detA: [0, 0], detS: [0, 0] });
+    e.n++;
+    for (let s = 0; s < 2; s++) {
+      const k = t * 126 + s * 63, a = has(A.hand, t, s), b = has(S.hand, t, s);
+      e.detA[s] += a; e.detS[s] += b;
+      if (!(a && b)) continue;
+      const wa = Array.from({ length: 21 }, (_, j) => [0, 1, 2].map((q) => A.hand_world[k + j * 3 + q]));
+      const ws = Array.from({ length: 21 }, (_, j) => [0, 1, 2].map((q) => S.hand_world[k + j * 3 + q]));
+      const ca = centroid(PALM.map((j) => wa[j])), cs = centroid(PALM.map((j) => ws[j]));
+      const Rm = kabsch(PALM.map((j) => sub(wa[j], ca)), PALM.map((j) => sub(ws[j], cs)));
+      e.rot[s] += Math.acos(Math.max(-1, Math.min(1, (Rm[0][0] + Rm[1][1] + Rm[2][2] - 1) / 2))) * 180 / Math.PI;
+      e.both[s]++;
+    }
+  }
+}
+const profiles = {};    // qrup → kadr → cəm
+
 // ---------------------------------------------------------------- oynatma
 const idx = JSON.parse(readFileSync(new URL('public/tercume/words/index.json', root), 'utf8'));
 const handsOf = new Map(idx.words.map((w) => [w.id, w.hands]));
@@ -312,7 +368,7 @@ try {
     const t2s = new TextToSign({ poses, lexicon, targets: [avatar] });
     Object.assign(t2s.opts, t2sOpts);
     window.__bt = await BT.setup({ avatar, t2s, lexicon });
-    Object.assign(avatar, avOpts);
+    BT.applyAvatar(avatar, avOpts);
   }, T2S_OPTS, AV_OPTS);
 
   for (const [n, s] of list.entries()) {
@@ -321,7 +377,10 @@ try {
     const S = { T: r.T, hand: arr(r.src.hand), hand_world: arr(r.src.hand_world), pose: arr(r.src.pose) };
     for (const x of r.intended) x.c = classOf(x);
     const ws = r.intended.filter((x) => x.kind === 'word' && x.c != null);
-    const row = { id: s.id, text: s.text, words: ws.map((x) => ({ id: x.id, c: rec.labels[x.c], a: x.a, b: x.b })), hits: {} };
+    // əvvəlki addım (E41): yoxdur / hərf / əvvəlki sözün əlləri — sonrakı işarələrin itkisi ikinci əlin gəlib-getməsindən
+    // gəlirmi (E41: yox, itki işarənin öz əl formasındadır)
+    const prevOf = (x) => { const p = r.intended[r.intended.indexOf(x) - 1]; return !p ? 'none' : p.kind === 'letter' ? 'letter' : (handsOf.get(p.id) ?? '?'); };
+    const row = { id: s.id, text: s.text, words: ws.map((x) => ({ id: x.id, c: rec.labels[x.c], a: x.a, b: x.b, prev: prevOf(x), g: geom(A, S, x) })), hits: {} };
     for (const m of MIXES) {
       const dets = await recognize(mix(m, A, S, r.T), r.aspect);
       row.hits[m] = ws.map((x) => (hit(x, dets) ? 1 : 0));
@@ -330,10 +389,13 @@ try {
         add(m, 'all', h);
         add(m, `hands ${handsOf.get(x.id) ?? '?'}`, h);
         add(m, i ? 'later' : 'first', h);
+        add(m, `${handsOf.get(x.id) ?? '?'} after ${row.words[i].prev}`, h);
       });
       if (m === 'avatar' || m === 'source') row[`det_${m}`] = dets.filter((d) => !isLetter(rec.labels[d.c])).map((d) => [rec.labels[d.c], d.a, d.b]);
     }
     ws.forEach((x, i) => {
+      const hk = handsOf.get(x.id) ?? '?';
+      for (const key of [i ? 'later' : 'first', `${hk} after ${row.words[i].prev}`]) profile(A, S, x, profiles[key] ??= {});
       const g = geom(A, S, x);
       const w = (words[x.id] ??= { id: x.id, c: rec.labels[x.c], hands: handsOf.get(x.id), n: 0, hits: {}, g: null });
       w.n++;
@@ -373,5 +435,5 @@ for (const [k, o] of Object.entries(G)) {
     + ` | shape R ${per(o.shape, 0, o.both)} L ${per(o.shape, 1, o.both)} cm, turn R ${per(o.rot, 0, o.both)} L ${per(o.rot, 1, o.both)}°, fingers after turn R ${per(o.fing, 0, o.both)} L ${per(o.fing, 1, o.both)} cm | tip z avatar ${per(o.zA, 0, o.both)} clip ${per(o.zS, 0, o.both)}`
     + ` | hands apart avatar ${r3(o.gapA / Math.max(1, o.gapN))} clip ${r3(o.gapS / Math.max(1, o.gapN))}`);
 }
-if (OUT) writeFileSync(OUT, JSON.stringify({ opts: T2S_OPTS, avatar: AV_OPTS, mixes: MIXES, tally: tal, words, rows }, null, 1));
+if (OUT) writeFileSync(OUT, JSON.stringify({ opts: T2S_OPTS, avatar: AV_OPTS, mixes: MIXES, tally: tal, words, rows, profiles }, null, 1));
 console.log(`\n${((Date.now() - t0) / 1000).toFixed(0)} s`);

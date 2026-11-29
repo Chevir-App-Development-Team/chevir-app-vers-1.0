@@ -27,6 +27,9 @@
     alt: () => [['yes', 'Bəli, düzdür'], ['no', 'Xeyr', 'Hansı işarə olmalıdır?'], ['unsure', 'Bilmirəm']],
     poly: () => [['yes', 'Bir işarədir'], ['no', 'Bir neçə işarə var', 'Hansı mənada hansı işarə?'], ['unsure', 'Bilmirəm']],
     rule: () => [['yes', 'Bəli, belə göstərilir'], ['no', 'Xeyr', 'Necə göstərilməlidir?'], ['unsure', 'Bilmirəm']],
+    // n10 (E43): it.b — məkanlı formanın videosu (A və ya B); yes — məkanlı forma düzdür, no — lüğətdəki forma
+    space: (it) => [[it.b === 'A' ? 'yes' : 'no', 'A düzdür'], [it.b === 'B' ? 'yes' : 'no', 'B düzdür'],
+      ['both', 'İkisi də olar'], ['other', 'Heç biri düz deyil', 'Necə göstərilməlidir?'], ['unsure', 'Bilmirəm']],
   }
   const isV2 = (it) => it.kind === 't2s' || it.kind === 's2t'
 
@@ -138,7 +141,7 @@
           <textarea id="v2-correction" rows="2">${esc(a.correction)}</textarea></label>`
     } else {
       p = `<p class="q">${esc(it.question)}</p>`
-      if (it.kind === 'rule') p = `<p class="word" style="font-size:1.4rem">${esc(it.text)}</p>` + p
+      if (it.kind === 'rule' || it.kind === 'space') p = `<p class="word" style="font-size:1.4rem">${esc(it.text)}</p>` + p
       if (it.glosses) p += `<p class="gloss">Avatar: ${esc(it.glosses)}</p>`
       if (it.hint) p += `<p class="hint-box">${esc(it.hint)}</p>`
       if (it.note) p += `<p class="hint">${esc(it.note)}</p>`

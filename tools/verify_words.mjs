@@ -125,6 +125,23 @@ for (const [text, want] of [['onu', 'w:o'], ['ona', 'w:o'], ['qarşı', 't:qarş
   }
 }
 
+// Yazılışı AzSLD-də də olan ikinci işarə ("lookup": false, E42): mətn AzSLD işarəsinə gedir; ikinci işarə daxili lüğətə
+// girmir, onun kökü (etmək) əlavə ifadənin tutuşunu dəyişmir (təbrik edirəm → TƏBRİK EDİRƏM qalır); lüğət vərəqində var
+{
+  const words = [{ id: 'təbrik', text: 'təbrik' }, { id: 'edirəm', text: 'edirəm' }, { id: 'etmək', text: 'etmək' },
+    { id: 'ay', text: 'ay' }, jd('təbrik etmək'), { id: 'jd-ay', text: 'ay', sense: 'peyk' }, { id: 'jd-etmək', text: 'etmək' }];
+  const second = (flag) => new WordLexicon({ sources: [{ prefix: 'jd-' }],
+    words: words.map((w) => (flag && ['jd-ay', 'jd-etmək'].includes(w.id) ? { ...w, lookup: false } : w)) }, { native: false });
+  const ids = (lex, text) => lex.segment(text).filter((s) => s.kind === 'word').map((s) => s.entry.id).join(' ');
+  for (const [text, want] of [['təbrik edirəm', 'təbrik edirəm'], ['ay', 'ay'], ['etmək', 'etmək'], ['təbrik etdim', 'jd-təbrik etmək']]) {
+    const got = ids(second(true), text);
+    check(got === want, `ikinci işarə: ${JSON.stringify(text)} → ${got}${got === want ? '' : `  (gözlənilən: ${want})`}`);
+  }
+  // bayraqsız eyni lüğətdə kök sızır (yoxlamanın özü işləyir): təbrik edirəm → JestDili.az-ın TƏBRİK ETMƏK
+  check(ids(second(false), 'təbrik edirəm') === 'jd-təbrik etmək', 'ikinci işarə: bayraqsız kök əlavə ifadəyə sızır');
+  check(second(true).entries.length === words.length, 'ikinci işarə: lüğət vərəqinin siyahısındadır');
+}
+
 // E36-da tapılanlar: gələcək (isim) ilə gələcək (fel) ayrılır; idiomun feli hər formada; ifadənin ad forması (text_alt.csv)
 {
   const words = [...['sabah', 'gəlmək', 'gələcək', 'il', 'gözəl', 'olacaq', 'olmaq', 'mən', 'sən', 'o', 'biz', 'siz', 'bu', 'iş',
@@ -171,6 +188,64 @@ for (const [text, want] of nativeCases) {
   check(got === want, `doğma: ${JSON.stringify(text)} → ${got}${got === want ? '' : `  (gözlənilən: ${want})`}`);
 }
 
+// Şəkilçisiz əmr forması (E45): qısa fel kökü budağın sonunda felin işarəsidir (ver, et, gəl, bax). Kökün özü lüğət sözüdürsə
+// (al "qırmızı", at, yaz "fəsil") yalnız al / yaz qabağında yönlük və ya təsirlik, at / tut təsirlik halda tamamlıq olanda; it, ət,
+// az həmişə addır. Budağın ortasında, böyük hərfli ad, qısaltma, defisli söz, "elə bil", stop siyahısı (gül, ax, üz, da): fel deyil
+{
+  const imp = new WordLexicon({ sources: [{ prefix: 'jd-' }], words: [
+    ...['mən', 'sən', 'mənə', 'o', 'bu', 'bura', 'əl', 'tutmaq', 'vermək', 'etmək', 'gəlmək', 'baxmaq', 'getmək', 'bilmək', 'almaq', 'yazmaq', 'kömək',
+      'kitab', 'pul', 'ev', 'it', 'ət', 'az', 'gözəl', 'elə', 'fəsil', 'sevimli', 'yox'].map((text) => ({ id: text, text })),
+    ...['al', 'at', 'atmaq', 'yaz', 'top', 'azmaq', 'gülmək', 'axmaq', 'damaq', 'qoymaq', 'üzmək', 'tut'].map(jd)] }, { native: false });
+  for (const [text, want] of [
+    ['Mənə ver.', 'w:mənə _ w:vermək'], ['Mənə kömək et.', 'w:mənə _ w:kömək _ w:etmək'], ['Gəl!', 'w:gəlmək'],
+    ['Bura gəl.', 'w:bura _ w:gəlmək'], ['Bax!', 'w:baxmaq'], ['Gəl, gedək.', 'w:gəlmək _ w:getmək'], ['Bil ki, o gəlir.', 'w:bilmək _ d:ki _ w:o _ w:gəlmək'],
+    ['VER', 'w:vermək'],
+    // omonim: al / yaz yönlük və ya təsirlik haldakı tamamlıqdan sonra fel, at / tut yalnız təsirlikdən sonra
+    ['Kitabı al.', 'w:kitab _ w:almaq'], ['Onun kitabını al.', 'w:o _ w:kitab _ w:almaq'], ['Topu at.', 'w:top _ w:atmaq'],
+    ['Mənə yaz.', 'w:mənə _ w:yazmaq'], ['Əlimi tut.', 'w:əl _ w:tutmaq'],
+    ['Evə at.', 'w:ev _ w:at'], ['Sənə at, dəvə verdim.', 'w:sən _ w:at _ t:dəvə _ w:vermək'], ['Ona tut.', 'w:o _ w:tut'],
+    ['Al.', 'w:al'], ['At!', 'w:at'], ['Bu at gözəldir.', 'w:bu _ w:at _ w:gözəl'], ['Kitab al.', 'w:kitab _ w:al'],
+    ['Onun sevimli fəsli yaz.', 'w:o _ w:sevimli _ w:fəsil _ w:yaz'],   // fəsli: III şəxsin mənsubiyyəti, yiyəlik halla
+    ['it', 'w:it'], ['İt!', 'w:it'], ['Bu it.', 'w:bu _ w:it'], ['et', 'w:etmək'], ['ət', 'w:ət'], ['Pulu az.', 'w:pul _ w:az'],
+    // budağın ortasında, ad, qısaltma, defisli söz, "elə bil", stop siyahısı
+    ['Ver mənə.', 't:ver _ w:mənə'], ['Adı Gəl.', 't:adı _ t:gəl'], ['Bunu VER.', 'w:bu _ t:ver'], ['gəl-get', 't:gəl t:get'],
+    ['Elə bil, gəldi.', 'w:elə _ t:bil _ w:gəlmək'], ['Ona gül.', 'w:o _ t:gül'], ['Ax!', 't:ax'], ['O da.', 'w:o _ d:da'],
+    // budağın başında vergüllə "qoy" ədatdır (qoy, o gəlsin), sonda feldir
+    ['Qoy, o gəlsin.', 't:qoy _ w:o _ w:gəlmək'], ['Kitabı qoy.', 'w:kitab _ w:qoymaq'], ['Üz.', 't:üz'],
+  ]) {
+    const got = show(imp.segment(text));
+    check(got === want, `əmr: ${JSON.stringify(text)} → ${got}${got === want ? '' : `  (gözlənilən: ${want})`}`);
+  }
+  // doğma qaydalarda əmrin zaman işarəsi və mübtədası yoxdur
+  const got = show(new WordLexicon({ words: imp.entries.filter((w) => !w.id.startsWith('jd-')) }).segment('Mənə ver.'));
+  check(got === 'w:mənə _ w:vermək', `əmr (doğma): "Mənə ver." → ${got}`);
+}
+
+// İnkarlı əmr forması (E45): -mA, -mAyIn, -mAyInIz, -mAsIn budağın sonunda inkarlı felin öz işarəsi (OLMAMAQ), yoxsa fel + YOX.
+// -mA feli isimdir də: budağın ortasında (gəlmə vaxtı) və sadalamada (oxuma, yazma) müsbət qalır; lüğətin sözü (alma)
+// yalnız təsirlik haldakı tamamlıqdan sonra
+{
+  const words = [...['mən', 'mənə', 'bir', 'kitab', 'vaxt', 'yox', 'narahat', 'olmaq', 'olmamaq', 'gəlmək', 'getmək', 'vermək',
+    'danışmaq', 'oxumaq', 'yazmaq', 'hesablamaq', 'almaq', 'o', 'sən', 'demək', 'döymək', 'doğmaq'].map((text) => ({ id: text, text })), jd('alma')];
+  const neg = new WordLexicon({ sources: [{ prefix: 'jd-' }], words }, { native: false });
+  for (const [text, want] of [
+    ['Gəlmə!', 'w:gəlmək w:yox'], ['Getməyin.', 'w:getmək w:yox'], ['Gəlməyiniz.', 'w:gəlmək w:yox'], ['Danışma!', 'w:danışmaq w:yox'],
+    ['Mənə vermə.', 'w:mənə _ w:vermək w:yox'], ['Narahat olma.', 'w:narahat _ w:olmamaq'], ['Qoy getməsin.', 't:qoy _ w:getmək w:yox'],
+    ['Getmə, qal.', 'w:getmək w:yox _ t:qal'], ['Kitabı alma.', 'w:kitab _ w:almaq w:yox'],
+    ['Alma!', 'w:alma'], ['Bir alma.', 'w:bir _ w:alma'],
+    ['Gəlmə vaxtı', 'w:gəlmək _ w:vaxt'], ['Oxuma və yazma.', 'w:oxumaq _ t:və _ w:yazmaq'],
+    ['Oxuma, yazma, hesablama.', 'w:oxumaq _ w:yazmaq _ w:hesablamaq'], ['Döymə, ştamplama.', 'w:döymək _ t:ştamplama'],
+    ['Kitab, oxuma.', 'w:kitab _ w:oxumaq'],   // vergüldən sonra tək söz: sadalama
+    // budağın başında vergüllə "demə" ədatdır; stop siyahısı (doğma: sifət): YOX yoxdur
+    ['Demə, o getdi.', 'w:demək _ w:o _ w:getmək'], ['Sən demə, o getdi.', 'w:sən _ w:demək _ w:o _ w:getmək'], ['Ona demə.', 'w:o _ w:demək w:yox'], ['Mənə doğma.', 'w:mənə _ w:doğmaq'], ['Kitabı doğma.', 'w:kitab _ w:doğmaq w:yox'],
+  ]) {
+    const got = show(neg.segment(text));
+    check(got === want, `inkarlı əmr: ${JSON.stringify(text)} → ${got}${got === want ? '' : `  (gözlənilən: ${want})`}`);
+  }
+  const got = show(new WordLexicon({ sources: [{ prefix: 'jd-' }], words }).segment('Gəlmə!'));
+  check(got === 'w:gəlmək w:yox', `inkarlı əmr (doğma): "Gəlmə!" → ${got}`);
+}
+
 // Mövqelər: hər hissə ilkin mətndə öz yerini göstərir (postda vurğulama üçün)
 {
   const text = '«Salam», zəhmət   olmasa İŞIQ!';
@@ -195,7 +270,8 @@ check(pos === '0-5 5-6 6-7 7-8 8-9', `plan mövqeləri → ${pos}`);
   const marks = (text) => gt.plan(text).filter((s) => s.kind === 'word')
     .map((s) => `${s.entry.text}${s.gram ? `[${s.gram.q ?? ''}${s.gram.shake ? '~' : ''}]` : ''}`).join(' ');
   for (const [text, want] of [['Sən haradasan?', 'sən[wh]'], ['Sən evdəsən?', 'sən[yn]'],
-    ['Oxumadım.', 'mən oxumaq[~] yox[~] olmaq'], ['Gəldim. Gəlmədin?', 'mən gəlmək olmaq sən[yn] gəlmək[yn~] yox[yn~] olmaq[yn]']]) {
+    ['Oxumadım.', 'mən oxumaq[~] yox[~] olmaq'], ['Gəldim. Gəlmədin?', 'mən gəlmək olmaq sən[yn] gəlmək[yn~] yox[yn~] olmaq[yn]'],
+    ['Gəlmə!', 'gəlmək[~] yox[~]']]) {
     const got = marks(text);
     check(got === want, `qrammatika: ${JSON.stringify(text)} → ${got}${got === want ? '' : `  (gözlənilən: ${want})`}`);
   }
@@ -215,6 +291,22 @@ if (!existsSync(new URL('index.json', W))) {
   check(esitme === 'w:eşitmə məhdudiyyətli', `real lüğət: "eşitmə məhdudiyyətiniz" → ${esitme}`);
   const jdAlt = index.words.filter((w) => w.id.startsWith('jd-') && w.alt?.length).length;
   check(!index.sources?.length || jdAlt > 0, `real lüğət: ${jdAlt} JestDili.az sözünün öz alt-ı var`);
+  // "lookup": false yalnız AzSLD-də də olan yazılışdadır (ikinci işarə, E42): mətn AzSLD işarəsinə gedir
+  const prefixes = (index.sources ?? []).map((s) => s.prefix);
+  const coreTexts = new Set(index.words.filter((w) => !prefixes.some((p) => w.id.startsWith(p)))
+    .flatMap((w) => [w.text, ...(w.alt ?? [])].map(azLower)));
+  const second = index.words.filter((w) => w.lookup === false);
+  const stray = second.filter((w) => !coreTexts.has(azLower(w.text)) || !prefixes.some((p) => w.id.startsWith(p)));
+  check(!stray.length, `real lüğət: ${second.length} ikinci işarənin yazılışı AzSLD lüğətində var${stray.length ? `; yoxdur: ${stray.slice(0, 5).map((w) => w.id)}` : ''}`);
+  const ay = lex.segment('ay').find((s) => s.kind === 'word')?.entry.id;
+  check(!second.some((w) => w.text === 'ay') || !ay?.startsWith('jd-'), `real lüğət: "ay" → ${ay} (AzSLD işarəsi)`);
+  // şəkilçisiz əmr forması felin işarəsidir, omonim ad qalır, inkarlı əmr YOX və ya inkarlı felin işarəsi ilə (E45)
+  const ids = (text) => lex.segment(text).filter((s) => s.kind === 'word').map((s) => s.entry.id).join(' ');
+  for (const [text, want] of [['Mənə ver.', 'mene vermek'], ['Mənə kömək et.', 'mene komek etmek'], ['Gəl!', 'gelmek'],
+    ['Kitabı al.', 'kitab almaq'], ['İt!', 'it'], ['ət', 'et'], ['Gəlmə!', 'gelmek yox'],
+    ['Zəhmət olmasa mənə mane olma', 'zehmet-olmasa mene olmamaq']]) {
+    check(ids(text) === want, `real lüğət: ${JSON.stringify(text)} → ${ids(text)}${ids(text) === want ? '' : `  (gözlənilən: ${want})`}`);
+  }
 
   const bad = [];
   for (const e of index.words) {
