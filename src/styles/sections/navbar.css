@@ -764,6 +764,16 @@ html[data-theme='light'] body.tercume [data-navbar] .navbar__lang-soon {
     height: 100dvh;
     display: flex;
     flex-direction: column;
+    /* Baza (masaüstü) qaydası `align-items:center` + `gap:1.6rem` qoyur (üfüqi
+       sətir üçün) - burada sütun düzümündə bu, başlıq/siyahı/alt blokun
+       məzmun enində BÜRÜŞÜB mərkəzləşməsinə səbəb olurdu (ölçülüb: siyahı
+       245px, panel 335px - fərq hər tərəfdən 45px "boşluq" kimi görünürdü,
+       sətir mətni/× düyməsi/alt düymələr görünüşcə yanlış yerdə idi).
+       `stretch` + `gap:0` uşaqları panelin tam eninə qədər genişləndirir,
+       qalan daxili boşluq (24/28px) artıq YALNIZ `.navbar__link`/
+       `.navbar__drawer-bottom`-un öz padding-indən gəlir. */
+    align-items: stretch;
+    gap: 0;
     background: var(--panel, #ffffff);
     border-radius: 24px 0 0 24px;
     box-shadow: -12px 0 40px rgba(9, 22, 56, 0.25);
@@ -854,9 +864,8 @@ html[data-theme='light'] body.tercume [data-navbar] .navbar__lang-soon {
   }
 
   .navbar[data-nav-menu] .navbar__chevron {
-    width: 10px;
-    height: 10px;
-    stroke-width: 2px;
+    width: 12px;
+    height: 12px;
     color: var(--ink-2, #5d6e90);
     opacity: 1;
   }
@@ -1047,6 +1056,11 @@ html[data-theme='light'] body.tercume [data-navbar] .navbar__lang-soon {
 
   .navbar[data-nav-menu] .navbar__panel-inner {
     margin: 0 28px 8px;
+  }
+
+  .navbar[data-nav-menu] .navbar__drawer-bottom {
+    padding-left: 28px;
+    padding-right: 28px;
   }
 }
 

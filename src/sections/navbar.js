@@ -69,7 +69,7 @@ const TERCUME_THEME_TOGGLE_MARKUP = `
       </svg>
     </button>`
 
-const CHEVRON_MARKUP = `<svg class="navbar__chevron" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+const CHEVRON_MARKUP = `<svg class="navbar__chevron" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.4 4.2 6 7.8 9.6 4.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`
 const EXT_ICON_MARKUP = `<svg class="navbar__ext-icon" viewBox="0 0 11 11" aria-hidden="true"><path d="M3 8 8 3M4 3h4v4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>`
 const DRAWER_CLOSE_ICON_MARKUP = `<svg class="navbar__drawer-close-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2l12 12M14 2 2 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`
 
