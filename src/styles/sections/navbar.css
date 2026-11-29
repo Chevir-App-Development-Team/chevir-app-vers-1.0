@@ -51,9 +51,14 @@
    burger/qaraltma/panel oldu (keçidlər artıq sonda), auto-placement bu yeni
    sıra ilə sağ qrupu orta sütuna, keçidləri sağ sütuna atırdı (ölçülüb).
    Masaüstüdə (panel/burger gizli) yalnız bu üçü görünür, hər biri öz
-   sütununa sabitlənir, DOM sırasından asılı olmur. */
+   sütununa sabitlənir, DOM sırasından asılı olmur. `grid-row:1` MƏCBURİDİR -
+   DOM sırası (loqo, sağ qrup, keçidlər) sütun nömrələri ilə artan deyil
+   (1, 3, 2), ona görə sıx (sparse) auto-placement kursoru sütun 3-dən sonra
+   keçidləri 2-ci sətrə atırdı (ölçülüb, loqonun ~40px altında) - sətir sabit
+   edilməsə kolon tək başına kifayət etmir. */
 .navbar__brand {
   grid-column: 1;
+  grid-row: 1;
   position: relative;
   justify-self: start;
   display: inline-flex;
@@ -120,6 +125,7 @@
    doldurur. */
 .navbar__links {
   grid-column: 2;
+  grid-row: 1;
   justify-self: center;
   display: flex;
   align-items: center;
@@ -420,6 +426,7 @@
    deyil, ona görə `justify-self` yoxdur - mövqeni sarğı təyin edir. */
 .navbar__end {
   grid-column: 3;
+  grid-row: 1;
   justify-self: end;
   display: flex;
   align-items: center;
@@ -1099,10 +1106,12 @@ html[data-theme='light'] body.tercume [data-navbar] .navbar__lang-soon {
 
   .navbar[data-nav-menu] .navbar__end {
     grid-column: 3;
+    grid-row: 1;
   }
 
   .navbar[data-nav-menu] .navbar__toggle {
     grid-column: 4;
+    grid-row: 1;
     justify-self: end;
     margin-left: 1rem;
   }
