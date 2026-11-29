@@ -19,9 +19,13 @@ import { SignToSentence } from '../tercume/s2s.js'
 import { signName } from '../tercume/signname.js'
 import { HAND_CONNECTIONS } from '../tercume/hands.js'
 import { mountCorrectionsBar, renderSentence, sentenceEntry } from '../tercume/correct.js'
+import { initToolTheme } from '../lib/toolTheme.js'
+import { initNavbarHeightVar } from '../lib/navbarHeight.js'
 
 document.querySelector('#site-nav').outerHTML = navbarMarkup({ page: 'tercume' })
 initScrollShadow(document.querySelector('[data-navbar]'))
+initToolTheme()
+initNavbarHeightVar()
 
 const $ = (s) => document.querySelector(s)
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
@@ -171,20 +175,29 @@ function draw(hands) {
 }
 
 async function start() {
-  $('#btn-start').hidden = true
+  const btn = $('#btn-start')
+  // Dərhal gizlətmək əvəzinə qeyri-aktiv edilir: düymə yerində qalır (görünən qalır),
+  // təkrar basış `disabled`-ə görə heç nə etmir (s2s.start() ikinci dəfə çağırılmır).
+  // Kamera/model açılması həqiqətən gecikəndə istifadəçi düymənin cavab verdiyini görür.
+  btn.disabled = true
   try {
     await s2s.start()
+    btn.hidden = true
+    btn.disabled = false
     $('#btn-stop').disabled = false
   } catch (err) {
     const denied = err?.name === 'NotAllowedError' || err?.name === 'SecurityError'
     status(denied ? 'Kameraya icazə verilmədi' : 'Kamera açılmadı: ' + err.message, 'error')
-    $('#btn-start').hidden = false
+    btn.disabled = false
   }
 }
 
 $('#btn-start').addEventListener('click', start)
 $('#btn-stop').addEventListener('click', () => {
   s2s.stop()
+  // Son kadrın əl skeleti canvas-da qalırdı (yalnız yeni kadr gələndə təmizlənir, axın
+  // dayananda heç kim çağırmır) - burda əl ilə təmizlənir.
+  ctx.clearRect(0, 0, canvas.width, canvas.height)
   $('#btn-stop').disabled = true
   $('#btn-start').hidden = false
   $('#btn-start').textContent = 'Davam et'

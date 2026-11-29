@@ -1,12 +1,29 @@
 <!doctype html>
-<html lang="az">
+<html lang="az" data-page="tercume">
   <head>
     <meta charset="UTF-8" />
+    <!-- Flaş qarşısı: CSS-dən/modul skriptindən ƏVVƏL, data-theme-i localStorage-dən
+         sinxron təyin edir ki, ilk boyada yanlış tema görünməsin (bax tercume/index.html). -->
+    <script>
+      (function () {
+        var theme = 'dark';
+        try {
+          var saved = localStorage.getItem('chevir-tercume-theme');
+          if (saved === 'light' || saved === 'dark') theme = saved;
+        } catch (e) {}
+        document.documentElement.setAttribute('data-theme', theme);
+        document.documentElement.style.colorScheme = theme;
+      })();
+    </script>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=3" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="dark" />
     <meta name="robots" content="noindex" />
-    <title>Chevir - rəy</title>
+    <meta
+      name="description"
+      content="Avatarın göstərdiyini və proqramın yazdığını qiymətləndirin. Cavablar yalnız bu brauzerdə saxlanır."
+    />
+    <title>İşarə dili daşıyıcılarının rəyi - Chevir</title>
   </head>
   <body class="tercume tool">
     <div id="site-nav"></div>
@@ -16,23 +33,12 @@
         <h1>İşarə dili daşıyıcılarının rəyi</h1>
         <p class="muted">Avatarın göstərdiyini və proqramın yazdığını qiymətləndirin. Cavablar yalnız bu brauzerdə saxlanır.</p>
       </div>
-      <span class="badge" id="release">-</span>
+      <span class="badge" id="release" hidden>-</span>
     </header>
 
-    <!-- başlanğıc -->
-    <section class="tool-start card" id="start">
-      <div class="card-head"><h2>Başlamaq</h2></div>
-      <p>Hər bənddə avatar ya bir cümləni göstərir (<b>mətn → işarə</b>), ya da bir iştirakçının göstərdiyi işarələri
-        təkrarlayır və proqramın onlardan yazdığı mətn görünür (<b>işarə → mətn</b>). Doğru və ya səhv cavab yoxdur:
-        bizə sizin gördüyünüz lazımdır.</p>
-      <label class="field">
-        <span>Rəy verənin kodu (adınızı yazmayın; məsələn R1, R2)</span>
-        <input type="text" id="code" maxlength="12" autocomplete="off" placeholder="R1" />
-      </label>
-      <p class="hint">Cavablar bu brauzerdə, bu kodla saxlanır: səhifəni bağlayıb sonra davam edə bilərsiniz.
-        Sonda <b>CSV endir</b> düyməsi ilə faylı komandaya göndərin. Heç nə avtomatik göndərilmir.</p>
-      <div class="row"><button class="btn btn-primary" id="btn-begin" disabled>Başla</button></div>
-    </section>
+    <!-- başlanğıc (modal) - içəriyi src/rey/main.js JS-dən (src/lib/startModalUi.js, i18n
+         az/rey.json) doldurur ki, mətn başqa səhifədən açılan eyni pop-up-la təkrarlanmasın. -->
+    <div class="tool-modal" id="start"></div>
 
     <!-- bəndlər -->
     <main class="tool-main" id="review" hidden>
@@ -54,7 +60,7 @@
 
       <section class="tool-side">
         <div class="card">
-          <div class="card-head"><h2 id="item-title">-</h2><span class="badge" id="progress">-</span></div>
+          <div class="card-head"><h2 id="item-title">-</h2><span class="badge" id="progress" hidden>-</span></div>
 
           <div data-dir="t2s">
             <label class="field">
@@ -102,13 +108,13 @@
             <textarea id="comment" rows="2"></textarea>
           </label>
           <div class="row tool-nav">
-            <button class="btn btn-ghost" id="btn-prev">← Əvvəlki</button>
-            <button class="btn btn-primary" id="btn-next">Saxla və növbəti →</button>
+            <button class="btn btn-ghost" id="btn-prev">Əvvəlki</button>
+            <button class="btn btn-primary" id="btn-next">Saxla və növbəti</button>
           </div>
         </div>
 
         <div class="card">
-          <div class="card-head"><h2>Bəndlər</h2><span class="badge" id="done-count">-</span></div>
+          <div class="card-head"><h2>Bəndlər</h2><span class="badge" id="done-count" hidden>-</span></div>
           <div class="tool-items" id="items"></div>
           <div class="row"><button class="btn" id="btn-export">CSV endir</button></div>
           <p class="hint">Faylda kodunuz, cavablarınız və qiymətləriniz var; adınız yoxdur.</p>

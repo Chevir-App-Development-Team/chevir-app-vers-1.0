@@ -1,0 +1,395 @@
+/*
+ * Başlanğıc pop-up-ı (/qeyd/ "Razılıq", /rey/ "Başlamaq") başqa səhifədən (src/lib/
+ * startModalLauncher.js) açılanda işlədilir. Həmin səhifələrdə body.tool/tercume.css-in
+ * --t-* dəyişənləri YOXDUR, ona görə bu fayl özü-özünə kifayətdir - src/tercume/tool.css-dəki
+ * eyni .tool-modal komponentinin paralel, müstəqil nüsxəsidir (dark/light rəng cədvəli
+ * eynidir). Bütün seçicilər `.start-modal-root` ilə başlayır ki, heç bir mövcud səhifə
+ * stilinə toxunmasın - portal konteyner (`document.body`-ə əlavə olunan div) bu sinfi daşıyır.
+ */
+.start-modal-root {
+  --tool-modal-bg: #0e1f4a;
+  --tool-modal-line: #2a447e;
+  --tool-modal-shadow: none;
+  --tool-modal-dim: rgba(3, 8, 24, 0.66);
+  --tool-modal-text: #eef3fc;
+  --tool-modal-text-2: #eef3fc;
+  --tool-modal-muted: #93a7cc;
+  --tool-field-bg: #091638;
+  --tool-field-line: #2a447e;
+  --tool-modal-accent: #4da0ff;
+}
+
+.start-modal-root[data-modal-theme='light'] {
+  --tool-modal-bg: #ffffff;
+  --tool-modal-line: rgba(150, 180, 225, 0.7);
+  --tool-modal-shadow: 0 40px 100px rgba(9, 22, 56, 0.32);
+  --tool-modal-dim: rgba(9, 22, 56, 0.26);
+  --tool-modal-text: #091638;
+  --tool-modal-text-2: #3b4a6b;
+  --tool-modal-muted: #5d6e90;
+  --tool-field-bg: #f3f7fc;
+  --tool-field-line: #d5e0f1;
+  --tool-modal-accent: #0071ef;
+}
+
+.start-modal-root .tool-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+}
+
+.start-modal-root .tool-modal__backdrop {
+  position: absolute;
+  inset: 0;
+  background: var(--tool-modal-dim);
+  backdrop-filter: blur(6px);
+  opacity: 0;
+  transition: opacity 180ms linear;
+}
+
+.start-modal-root .tool-modal__panel {
+  position: relative;
+  width: 100%;
+  background: var(--tool-modal-bg);
+  border: 1px solid var(--tool-modal-line);
+  border-radius: 28px;
+  box-shadow: var(--tool-modal-shadow);
+  padding: 40px;
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+  font: 400 1rem/1.5 var(--sans);
+  opacity: 0;
+  transform: scale(0.96);
+  transform-origin: center;
+  transition: opacity 220ms cubic-bezier(0.23, 1, 0.32, 1), transform 220ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+/* Giriş/çıxış animasiyası - bax tool.css-dəki eyni qaydanın şərhi (paralel, müstəqil nüsxə). */
+.start-modal-root .tool-modal.is-open .tool-modal__backdrop,
+.start-modal-root .tool-modal.is-open .tool-modal__panel {
+  opacity: 1;
+}
+
+.start-modal-root .tool-modal.is-open .tool-modal__panel {
+  transform: scale(1);
+}
+
+.start-modal-root .tool-modal.is-closing .tool-modal__backdrop,
+.start-modal-root .tool-modal.is-closing .tool-modal__panel {
+  transition-duration: 150ms;
+}
+
+.start-modal-root .tool-modal.is-closing .tool-modal__panel {
+  transform: scale(0.98);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .start-modal-root .tool-modal__backdrop,
+  .start-modal-root .tool-modal__panel {
+    transition-duration: 100ms;
+    transition-property: opacity;
+  }
+
+  .start-modal-root .tool-modal__panel,
+  .start-modal-root .tool-modal.is-open .tool-modal__panel,
+  .start-modal-root .tool-modal.is-closing .tool-modal__panel {
+    transform: none;
+  }
+}
+
+.start-modal-root .tool-modal__panel--wide {
+  max-width: 1040px;
+}
+
+@media (min-width: 721px) {
+  .start-modal-root .tool-modal__panel--wide {
+    padding: 32px;
+  }
+
+  .start-modal-root .tool-modal__panel--wide .tool-modal__close {
+    margin: -16px;
+  }
+}
+
+.start-modal-root .tool-modal__panel--narrow {
+  max-width: 560px;
+}
+
+.start-modal-root .tool-modal__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.start-modal-root .tool-modal__head h2 {
+  margin: 0;
+  font-size: 22px;
+  font-family: var(--sans);
+  color: var(--tool-modal-text);
+}
+
+.start-modal-root .tool-modal__close {
+  appearance: none;
+  background: none;
+  border: 0;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  margin: -12px;
+  line-height: 0;
+  color: var(--tool-modal-muted);
+  cursor: pointer;
+}
+
+.start-modal-root .tool-modal__close:hover {
+  color: var(--tool-modal-text);
+}
+
+/* Siçan/proqram ilə fokuslananda halqa yoxdur, yalnız klaviatura ilə (Tab) fokuslananda
+   görünür - əks halda pop-up açılanda (və ya siçanla klikləndə) × "basılmış" kimi görünürdü. */
+.start-modal-root .tool-modal__close:focus {
+  outline: none;
+}
+
+.start-modal-root .tool-modal__close:focus-visible {
+  outline: 2px solid var(--chevir-blue);
+  outline-offset: 2px;
+}
+
+.start-modal-root .tool-modal__body {
+  padding-top: 20px;
+  color: var(--tool-modal-text-2);
+}
+
+.start-modal-root .tool-modal__body--2col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 32px;
+}
+
+.start-modal-root .tool-modal__col--divider {
+  border-left: 1px solid var(--tool-modal-line);
+  padding-left: 32px;
+}
+
+/* sütunda ilk sahə əvvəlki bacı-qardaş olmadığı üçün standart sahə-sahə məsafəsini (aşağıda,
+   .field) almır - rey-dəki tək sütunda isə sahə məzmun mətnindən sonra gəlir, orda 20px
+   lazımdır (aşağıdakı p + .field qaydası). */
+.start-modal-root .tool-modal__col--divider > .field:first-child {
+  margin-top: 0;
+}
+
+.start-modal-root .tool-modal__body > p + .field {
+  margin-top: 20px;
+}
+
+.start-modal-root .tool-modal__row-2 {
+  display: flex;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+/* "ön kamera (noutbuk, selfi)" əl seçimindən (sağ/sol) uzun olduğu üçün daha enli sütun alır
+   ki, bir sətirdə sığsın. margin-top:0 - .field-in ümumi 16px-i bu sahələrdə TƏKRAR əlavə
+   olunmasın (boşluq artıq .tool-modal__row-2-nin öz margin-top-undan gəlir). */
+.start-modal-root .tool-modal__row-2 .field {
+  flex: 1;
+  margin-top: 0;
+}
+
+.start-modal-root .tool-modal__row-2 .field:last-child {
+  flex: 1.6;
+}
+
+.start-modal-root .tool-modal__full {
+  width: 100%;
+}
+
+.start-modal-root .consent-text,
+.start-modal-root .tool-modal p {
+  color: var(--tool-modal-text-2);
+  margin: 0 0 12px;
+  font-size: 13.5px;
+}
+
+.start-modal-root .consent-text ul {
+  margin: 0 0 12px;
+  padding-left: 20px;
+}
+
+/* /rey/ "Başlamaq" popup-undakı "mətn → işarə" oxunun vizual əvəzi - tool.css-dəki
+   body.tool .flow ilə eynidir, başqa səhifədən açılanda da eyni görünsün. */
+.start-modal-root .flow {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+  margin: 0 0.35em;
+}
+
+.start-modal-root .flow::before {
+  content: '';
+  width: 14px;
+  height: 1.5px;
+  background: currentColor;
+  opacity: 0.55;
+}
+
+.start-modal-root .flow::after {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.8;
+}
+
+.start-modal-root .tool-modal b {
+  font-weight: 600;
+}
+
+.start-modal-root .field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 11.5px;
+  color: var(--tool-modal-muted);
+  margin-top: 16px;
+}
+
+.start-modal-root .tool-modal__body .hint {
+  margin: 8px 0 0;
+  font-size: 12.5px;
+  color: var(--tool-modal-muted);
+  line-height: 1.5;
+}
+
+.start-modal-root .check {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-top: 16px;
+  min-height: 44px;
+  font-size: 13px;
+  color: var(--tool-modal-text-2);
+}
+
+/* sətirlər arası görünən boşluq yalnız min-height-dan gəlsin - əlavə margin yığılmasın. */
+.start-modal-root .check + .check {
+  margin-top: 0;
+}
+
+.start-modal-root input,
+.start-modal-root select {
+  font: inherit;
+  font-size: 14px;
+  background-color: var(--tool-field-bg);
+  border: 1px solid var(--tool-field-line);
+  border-radius: 12px;
+  padding: 8px 10px;
+  color: var(--tool-modal-text);
+}
+
+/* /tercume/-dəki .tercume select (tercume.css) eyni nazik "v" chevron - bu modal /tercume/-ə
+   bağlı olmayan səhifələrdən də açıla bildiyi üçün (bax startModalLauncher.js) öz rəng
+   dəyərlərini özü daşıyır. */
+.start-modal-root select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 32px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5L6 8L9.5 4.5' stroke='%2393a7cc' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+}
+
+.start-modal-root select:hover,
+.start-modal-root select:focus {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5L6 8L9.5 4.5' stroke='%234da0ff' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+.start-modal-root[data-modal-theme='light'] select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5L6 8L9.5 4.5' stroke='%235d6e90' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+.start-modal-root[data-modal-theme='light'] select:hover,
+.start-modal-root[data-modal-theme='light'] select:focus {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5L6 8L9.5 4.5' stroke='%230071ef' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+.start-modal-root ::placeholder {
+  color: var(--tool-modal-muted);
+}
+
+.start-modal-root input[type='checkbox'] {
+  accent-color: var(--tool-modal-accent);
+}
+
+.start-modal-root .row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 9px;
+}
+
+.start-modal-root .row:last-child {
+  margin-bottom: 0;
+  margin-top: 24px;
+}
+
+.start-modal-root .btn {
+  flex: 1;
+  appearance: none;
+  border: 1px solid var(--chevir-blue);
+  background: var(--chevir-blue);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  min-height: 48px;
+  padding: 9px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.start-modal-root .btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+body.start-modal-open {
+  overflow: hidden;
+  padding-right: var(--start-modal-scrollbar-w, 0px);
+}
+
+/* .navbar position:fixed; right:0 olduğu üçün body-nin padding-right-ı ONA təsir etmir -
+   scrollbar yox olanda fixed elementin sağ kənarı pəncərənin yeni (scrollbar yerini də
+   tutan) kənarına uzanır, body-nin kiçilən məzmunu ilə uyğunsuzluq yaradır (sağ kənarda
+   zolaq, navbarın altında xətt sıçrayışı). Eyni kompensasiya .navbar-a da verilir. */
+body.start-modal-open .navbar {
+  right: var(--start-modal-scrollbar-w, 0px);
+}
+
+@media (max-width: 720px) {
+  .start-modal-root .tool-modal {
+    padding: 16px;
+  }
+
+  .start-modal-root .tool-modal__panel {
+    max-width: none;
+    padding: 24px;
+  }
+
+  .start-modal-root .tool-modal__body--2col {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+
+  .start-modal-root .tool-modal__col--divider {
+    border-left: 0;
+    padding-left: 0;
+    border-top: 1px solid var(--tool-modal-line);
+    padding-top: 20px;
+  }
+}

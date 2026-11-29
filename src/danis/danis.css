@@ -83,14 +83,27 @@
   display: none;
 }
 
+/* 90px, 4 dayanacaqlı: alt zolağın öz rəngindən (--t-stage) opaq başlayır, yuxarıya yumşaq
+   sönür - kartın alt zolağının davamı kimi görünür, sərt kənar hiss olunmur. Açıq-tema
+   rəngi tool.css-dədir (eyni struktur, --t-panel-bg-bottom əsaslı). */
 .danis-caption {
   position: absolute;
   left: 0;
   right: 0;
   bottom: 0;
   z-index: 3;
+  height: 90px;
   padding: 18px 22px 16px;
-  background: linear-gradient(to top, rgba(6, 13, 36, 0.92) 55%, rgba(6, 13, 36, 0));
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  background: linear-gradient(
+    to top,
+    var(--t-stage) 0%,
+    color-mix(in srgb, var(--t-stage) 90%, transparent) 30%,
+    color-mix(in srgb, var(--t-stage) 50%, transparent) 62%,
+    transparent 100%
+  );
 }
 
 /* cümlə bağlanmağa nə qədər qalıb (s2s onPause): son sözdən sonra dolur, dolanda cümlə söhbətə keçir */
@@ -99,8 +112,8 @@
   left: 0;
   right: 0;
   bottom: 0;
-  height: 3px;
-  background: var(--accent-b-on-dark, #6fb1ff);
+  height: 4px;
+  background: var(--t-accent);
   opacity: 0.8;
   transform: scaleX(0);
   transform-origin: left center;
@@ -112,13 +125,21 @@
   font-size: clamp(22px, 2.4vw, 34px);
   font-weight: 600;
   line-height: 1.25;
-  color: #fff;
+  color: var(--t-text);
   min-height: 1.25em;
 }
 
 .danis-text .muted {
   font-size: 0.6em;
   font-weight: 400;
+  color: var(--tool-modal-text-2);
+}
+
+/* "İşarə ilə danışın - mətn burada görünəcək" gözləyən mətni açıq temada
+   video üzərində solğun görünürdü - yalnız açıq temada sabit #2f3f63 (bax
+   eyni selektor tool.css-də). Tünd tema və real danışıq mətni dəyişmir. */
+html[data-theme='light'] body.tool .danis-text .muted {
+  color: #2f3f63;
 }
 
 .danis-cursor {
@@ -163,6 +184,14 @@
   z-index: 4;
   font-size: 18px;
   padding: 14px 28px;
+}
+
+/* .btn:active (tercume.css) öz transform:scale(.97)-ni yazır - bu, yuxarıdakı mərkəzləmə
+   translate-ni SİLİB ƏVƏZ edir (eyni xassə iki ayrı qaydada, additiv deyil), düymə basılanda
+   mərkəzdən kənara "sıçrayır" (translate-siz qalıb left/top-a görə düz yuxarı-sol künc
+   mövqeyinə keçir). Hər iki transform-u BİRLİKDƏ yazmaq lazımdır. */
+.danis-start:active:not(:disabled) {
+  transform: translate(-50%, -50%) scale(0.97);
 }
 
 .danis-start[hidden] {
@@ -233,5 +262,64 @@
 
   .danis-view {
     height: 62vh;
+  }
+}
+
+/* ══════════════════════════════════════════════════════════
+   Mobil (≤767px) - yığcam sticky blok: kamera (210px) + canlı mətn (90px)
+   BİR sticky qutuda (300px), kamera yuxarı, mətn ONUN ALTINDA (üst-üstə
+   DEYİL - əvvəlki görünüşdə `.danis-caption` videonun üstünə örtük kimi
+   oturmuşdu). `.danis-stage` (section) öz qutusunu ləğv edir
+   (display:contents, tool.css-dəki `.tool-stage` ilə eyni fikir) - uşaqları
+   (`.danis-view` və `.row.danis-controls`) birbaşa `.danis-main`-in uşaqları
+   olur, düymələr/`.danis-side` bloklu altından scroll olur.
+   `.danis-view`-in özü flex-sütuna çevrilir - DOM-da `video`/`#overlay`/
+   `.danis-status`/`.danis-hint`/`.danis-debug`/`.danis-start` ABSOLUTE
+   qalır (flex axınından kənarda), yalnız `video`+`#overlay` hündürlüyü
+   210px-ə MƏHDUDLAŞDIRILIR (əks halda `.viewport video{height:100%}`
+   bazası onları 300px-ə - kamera+mətn sahəsinin HAMISINA - dartıb mətnin
+   üstünə düşərdi). `.danis-caption` TƏK normal-axın (flex) uşağıdır -
+   `position:relative`-ə keçir (DOM-da video-dan sonra gəldiyi üçün avtomatik
+   onun altında yerləşir, əlavə offset lazım deyil) - `.danis-closing`
+   (tərəqqi zolağı, caption daxilində `position:absolute;bottom:0`) buna görə
+   YENƏ caption-un öz 90px qutusuna, YOX bütöv 300px bloka bağlı qalır.
+   Mətnin öz daxili sətir/kəsmə davranışı DƏYİŞMİR - yalnız mövqe. */
+@media (max-width: 767px) {
+  .danis-stage {
+    display: contents;
+  }
+
+  /* İKİ sinif (`.viewport.danis-view`) spesifikliyi tercume.css-dəki baza
+     `.viewport{position:relative;min-height:280px}` qaydasından ARTIQ
+     saxlamaq üçün hər yerdə lazımdır - build zamanı CSS chunk sırası mənbə
+     import sırası ilə ƏKS ola bilər (ölçülüb: tercume-un çıxış chunk-ı
+     danis-in çıxış chunk-ından sonra yüklənir), ona görə spesifikliklə qalib
+     gəlmək lazımdır, sıra ilə yox - əks halda `position:sticky` səssizcə
+     `position:relative`-ə geri dönür (ölçülüb, computed style). */
+  .viewport.danis-view {
+    display: flex;
+    flex-direction: column;
+    position: sticky;
+    top: var(--navbar-h-real, var(--navbar-h));
+    z-index: 5;
+    height: 300px;
+    min-height: 0;
+  }
+  .viewport.danis-view video,
+  .viewport.danis-view #overlay {
+    flex: none;
+    height: 210px;
+  }
+
+  /* 45% əvvəlki 300px-lik tək-video qutuya görə hesablanmışdı (bax base
+     `.danis-start`) - indi yalnız yuxarı 210px-lik kamera sahəsinin ortası
+     lazımdır. */
+  .danis-start {
+    top: 105px;
+  }
+
+  .danis-caption {
+    position: relative;
+    flex: none;
   }
 }

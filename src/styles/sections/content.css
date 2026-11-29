@@ -30,14 +30,15 @@
 }
 
 /* ---------- Shared quiet-section rhythm ---------- */
-/* Bölmə elementinin ÖZÜNDƏ max-width YOXDUR (əvvəllər var idi - fon bu
-   72rem-lə məhdudlaşırdı, kənarlarda başqa rəngli zolaq qalırdı). Full-bleed
+/* Bölmə elementinin ÖZÜNDƏ max-width YOXDUR (əvvəllər var idi - fon bunun
+   eni ilə məhdudlaşırdı, kənarlarda başqa rəngli zolaq qalırdı). Full-bleed
    fon: bölmə tam eni tutur, məzmun isə üfüqi padding-lə mərkəzləşir.
-   `calc(sabit-padding + max(0px, (100% - 72rem) / 2))` - əvvəlki nəticəni
-   DƏQİQ təkrarlayır: 72rem-dən enli ekranda əlavə mərkəzləşdirmə boşluğu
-   sabit padding-in ÜSTÜNƏ gəlir (məzmun effektiv eni dəyişmir), dar ekranda
-   əlavə hissə mənfi olacağı üçün max(0px,...) onu sıfırlayır, yalnız sabit
-   padding qalır - əvvəlki responsiv davranış eynilə saxlanılır. 100vw YOX:
+   `var(--page-pad-x)` (base.css) - TƏK mənbə, navbar.css və pipeline.css
+   eyni dəyəri işlədir ki, 1440px-dən yuxarı bölmə məzmunu naviqasiyanın
+   loqo/CTA xətti ilə düz xətdə qalsın. 96rem-dən enli ekranda əlavə
+   mərkəzləşdirmə boşluğu sabit padding-in ÜSTÜNƏ gəlir (məzmun effektiv eni
+   dəyişmir), dar ekranda əlavə hissə mənfi olacağı üçün max(0px,...) onu
+   sıfırlayır, yalnız sabit padding qalır. 100vw YOX:
    100vw şaquli scroll zolağının enini daxil edir və üfüqi scroll yaradır
    (bax content.js setupFullBleedBackgrounds şərhi - eyni tələ). `%` isə
    valideynin content-box enindən (scroll zolağı artıq çıxılmış) hesablanır,
@@ -51,43 +52,71 @@
 .problem,
 .results {
   padding: clamp(3rem, 7vw, 5.5rem)
-    calc(clamp(1.25rem, 5vw, 4rem) + max(0px, (100% - 72rem) / 2));
+    var(--page-pad-x);
   padding-top: max(clamp(3rem, 7vw, 5.5rem), var(--navbar-h));
 }
 
-/* Sıx qrid bölmələri - Fərqimiz, Harada işləyir, Komanda: eyni grid
-   strukturunu saxlayır, yalnız boşluq sıxılıb. */
+/* Sıx qrid bölmələri - Fərqimiz, Harada işləyir, Komanda, Chevir-i yaxından
+   tanı: eyni grid strukturunu saxlayır, yalnız boşluq sıxılıb. */
 .difference,
 .usecases,
-.team {
+.team,
+.next {
   padding: clamp(2.25rem, 5.5vw, 4rem)
-    calc(clamp(1.25rem, 5vw, 4rem) + max(0px, (100% - 72rem) / 2));
+    var(--page-pad-x);
   padding-top: max(clamp(2.25rem, 5.5vw, 4rem), var(--navbar-h));
 }
 
 .roadmap {
   padding: clamp(2.75rem, 6vw, 4.5rem)
-    calc(clamp(1.25rem, 5vw, 4rem) + max(0px, (100% - 72rem) / 2));
+    var(--page-pad-x);
   padding-top: max(clamp(2.75rem, 6vw, 4.5rem), var(--navbar-h));
 }
 
 /* Sakit bölmə - Arxamızda nə dayanır: az padding, dar sütun. */
 .trust {
   padding: clamp(2rem, 4.5vw, 3.25rem)
-    calc(clamp(1.25rem, 5vw, 4rem) + max(0px, (100% - 72rem) / 2));
+    var(--page-pad-x);
   padding-top: max(clamp(2rem, 4.5vw, 3.25rem), var(--navbar-h));
 }
 
-.problem__heading,
-.difference__heading,
-.usecases__heading,
-.results__heading,
+/* roadmap (Home-da qalır) və team (hazırda çağırılmayan ölü markup, bax
+   content.js şərhi) köhnə --fs-h2 şkalasında qalır - toxunulmur. */
 .roadmap__heading,
 .team__heading {
   font-size: var(--fs-h2);
   font-weight: 600;
   letter-spacing: -0.01em;
   max-width: 34rem;
+  scroll-margin-top: var(--navbar-h);
+}
+
+/* Bu dörd bölmə indi yalnız /haqqimizda/-dadır - --t-section (bax
+   type-scale.css). margin:0 - h2 UA defolt margin-block-end-i sıfırlayır
+   (bax team.css eyni şərhi), boşluq growndakı margin-top-dan gəlir
+   (.problem__body/.difference__grid/.usecases__grid/.results__grid). */
+.problem__heading,
+.difference__heading,
+.usecases__heading,
+.results__heading {
+  margin: 0;
+  font-size: var(--t-section);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  max-width: 34rem;
+  scroll-margin-top: var(--navbar-h);
+}
+
+/* --t-section - bu bölmə yeni ölçü şkalasına keçib (bax type-scale.css).
+   max-width YOXDUR qəsdən - yuxarıdakı 34rem məhdudiyyəti "Chevir-i
+   yaxından tanı" mətnini 2 sətrə salırdı (bax mockup 01-ana-sehife.png,
+   başlıq tək sətirdədir). */
+.next__heading {
+  margin: 0;
+  font-size: var(--t-section);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
   scroll-margin-top: var(--navbar-h);
 }
 
@@ -336,7 +365,7 @@
 .values {
   background: var(--midnight);
   color: var(--ink-on-dark);
-  padding: clamp(4.5rem, 12vw, 9rem) clamp(1.25rem, 5vw, 4rem);
+  padding: clamp(4.5rem, 12vw, 9rem) var(--page-pad-x);
   padding-top: max(clamp(4.5rem, 12vw, 9rem), var(--navbar-h));
   text-align: center;
 }
@@ -761,6 +790,220 @@
   line-height: 1.55;
 }
 
+/* ---------- 8b. Chevir-i yaxından tanı ---------- */
+/* Sərt açıq (bax "1. Problem" şərhi). Sol sütun - hover-intent/klik ilə
+   açılan 3 bəndlik siyahı (yalnız bir bənd eyni anda açıqdır, bax next.js
+   initNext), sağ sütun - aktiv bəndin şəkli (crossfade). Bütün panel/
+   şəkillər başdan DOM-dadır (yalnız biri görünür) ki, JS olmadan da məzmun
+   yox olmasın - bax base.css əlçatanlıq qaydası. Keçidlər YALNIZ transform/
+   opacity (+ grid-template-rows, bax .next__item-body) - layout-u yenidən
+   hesablayan xassə yoxdur, sıçrayış olmur. prefers-reduced-motion: reduce
+   bütün bunları base.css-dəki qlobal qayda ilə artıq ani edir, əlavəyə
+   ehtiyac yoxdur. */
+
+.next {
+  background: var(--cloud);
+  color: var(--ink-on-light);
+}
+
+/* align-items: start (center DEYİL) - .next__list-in hündürlüyü hover
+   açılıb-bağlananda dəyişir (yalnız bir bənd eyni anda açıqdır); center
+   olsaydı hər dəyişiklikdə .next__media bu yeni hündürlüyə görə yenidən
+   şaquli mərkəzləşərdi - sıçrayışın əsl səbəbi məhz bu idi, şəkil
+   siyahının hündürlüyü ilə bağlı sürüşürdü. start ilə media-nın mövqeyi
+   siyahının hündürlüyündən asılı olmur. */
+.next__grid {
+  margin-top: 3rem;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.5rem;
+  align-items: start;
+}
+
+/* Mobildə şəkil siyahıdan ƏVVƏL görünür (bax design-ref/mockups/01e) -
+   masaüstündə iki sütun olanda sıra sənəd axınına (list, media) qayıdır. */
+.next__media {
+  order: -1;
+}
+
+@media (min-width: 900px) {
+  .next__grid {
+    grid-template-columns: 1fr 1.35fr;
+    gap: 4rem;
+  }
+
+  .next__media {
+    order: 0;
+  }
+}
+
+.next__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+/* border-width/style sabit 1px solid qalır (yalnız border-color keçir) -
+   .is-active-in TƏK "border: 1px solid rgba(...0.1)" shorthand-i width/
+   style-i keçidsiz dərhal dəyişdirirdi, rəng isə əvvəlki (implicit
+   currentColor, tam opak) dəyərdən başlayaraq keçid aparırdı - bu, kartın
+   aktivləşən anında keçid bitənə qədər tünd (ölçülüb: ~0.5-0.9 alpha) 1px
+   çərçivə kimi görünürdü. Başlanğıc rəngi transparent olduğu üçün keçid
+   indi yalnız transparent → rgba(...0.1) arası (çox kiçik fərq, görünməz). */
+.next__item {
+  border-radius: 18px;
+  border: 1px solid transparent;
+  transition: background-color 0.22s ease, border-color 0.22s ease;
+}
+
+.next__item.is-active {
+  background: #ffffff;
+  border-color: rgba(9, 22, 56, 0.1);
+}
+
+/* appearance: none olmadan WebKit/native button chrome-u (fokus/basma
+   zamanı OS-un öz tünd 1px çərçivəsi) border:none/background:none-ə
+   baxmayaraq görünməyə davam edirdi - siçanla hover/klik/animasiya
+   zamanı və sonrasında bu çərçivə idi. outline yalnız :focus-visible-də
+   (klaviatura) açıq qalır, kartın öz radiusuna uyğunlaşdırılıb. */
+.next__trigger {
+  display: block;
+  width: 100%;
+  padding: 1.1rem 1.35rem;
+  border: none;
+  border-radius: 18px;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+  appearance: none;
+  outline: none;
+}
+
+.next__trigger:focus-visible {
+  outline: 2px solid var(--chevir-blue);
+  outline-offset: 2px;
+}
+
+.next__item-title {
+  display: block;
+  font-size: var(--t-item);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--ink-on-light-muted);
+  transition: color 0.22s ease;
+}
+
+.next__item.is-active .next__item-title {
+  color: var(--ink-on-light);
+}
+
+/* Grid-rows 0fr → 1fr: hündürlük keçidini layout-u köçürmədən (height:auto
+   transition OLUNA bilmir) animasiya etmənin yeganə transform/opacity-dən
+   kənar yolu. Açılan/bağlanan iki kart EYNİ anda, eyni müddət/easing-lə
+   gedir (bu qayda, .is-active İLƏ EYNİ seçicidə) - kartın özü öz
+   məzmununun hündürlüyündə qalır (bərabərləşdirmə YOXDUR, qəsdən - boş
+   sahə yaratmamaq üçün). `min-height: 0` grid-item-in defolt
+   `min-height: auto` döşəməsini (content-ə görə) ləğv edir - bu OLMASA
+   0fr heç vaxt HƏQİQƏTƏN sıfıra enmir, keçidin sonunda "sıçrayış" yaranırdı. */
+.next__item-body {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 400ms cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.next__item.is-active .next__item-body {
+  grid-template-rows: 1fr;
+}
+
+.next__item-body-inner {
+  min-height: 0;
+  overflow: hidden;
+  padding: 0 1.35rem 1.35rem;
+}
+
+/* Mətn/düymə HÜNDÜRLÜKLƏ yox, yalnız opacity ilə fade olur (bax yuxarıdakı
+   şərh) - açılışda 140ms gecikmə (grid hələ genişlənərkən mətn görünməsin),
+   260ms fade (140+260=400, grid-rows-un 400ms-i ilə eyni anda bitir - mətn
+   gecikməsi açılışla ziddiyyət yaratmır). Bağlanışda gecikmə yoxdur (kart
+   yığılmağa başlayan kimi mətn dərhal sönür), 200ms fade. Hər iki keçid
+   eyni brend easing-ini işlədir. */
+.next__item-content {
+  opacity: 0;
+  transition: opacity 200ms cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.next__item.is-active .next__item-content {
+  opacity: 1;
+  transition: opacity 260ms cubic-bezier(0.22, 0.61, 0.36, 1) 140ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .next__item-content,
+  .next__item.is-active .next__item-content {
+    transition-delay: 0s;
+  }
+}
+
+.next__item-desc {
+  color: var(--ink-on-light-muted);
+  font-size: var(--t-body);
+  line-height: 1.6;
+}
+
+.next__cta {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 1.1rem;
+  height: 44px;
+  padding: 0 1.4rem;
+  border-radius: 999px;
+  background: var(--brand-gradient);
+  color: #ffffff;
+  font-size: var(--fs-small);
+  font-weight: 600;
+  text-decoration: none;
+  transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.next__cta:hover {
+  transform: translateY(-2px);
+}
+
+.next__media {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  border-radius: 24px;
+  overflow: hidden;
+  background: var(--midnight);
+}
+
+/* Crossfade: hər üç şəkil üst-üstə (absolute), yalnız aktivin opacity-si 1 -
+   konteynerin ölçüsü (aspect-ratio-dan gəlir) heç vaxt dəyişmir. Kiçik
+   scale (1.02 → 1) ağır olmayan əlavə dərinlik hissi verir. */
+.next__img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transform: scale(1.02);
+  transition: opacity 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.next__img.is-active {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.next__img.is-active {
+  display: block;
+}
+
 /* ---------- 9. Əlaqə + footer (hero ilə eyni ailə: gradient işıq ləkələri +
    grain, 3D əl yoxdur - WebGL açmadan, hero.css-dəki .hero__bg reseptinin
    CSS-only təkrarı). Bir bölmə: CTA + kolofon. ---------- */
@@ -770,7 +1013,7 @@
   overflow: hidden;
   background: var(--midnight);
   color: var(--ink-on-dark);
-  padding: clamp(4.5rem, 11vw, 8rem) clamp(1.25rem, 5vw, 4rem) clamp(1.5rem, 4vw, 2.5rem);
+  padding: clamp(4.5rem, 11vw, 8rem) var(--page-pad-x) clamp(1.5rem, 4vw, 2.5rem);
   padding-top: max(clamp(4.5rem, 11vw, 8rem), var(--navbar-h));
   text-align: center;
   scroll-margin-top: var(--navbar-h);
@@ -878,10 +1121,30 @@
   transform: translateY(-2px);
 }
 
+.contact__page-links {
+  margin-top: clamp(3rem, 7vw, 4.5rem);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.6rem 1.75rem;
+  max-width: 44rem;
+  margin-inline: auto;
+}
+
+.contact__page-link {
+  color: var(--ink-on-dark-muted);
+  font-size: var(--fs-small);
+  text-decoration: none;
+}
+
+.contact__page-link:hover {
+  color: var(--ink-on-dark);
+}
+
 .contact__meta {
   width: fit-content;
   margin-inline: auto;
-  margin-top: clamp(3.5rem, 9vw, 6rem);
+  margin-top: clamp(2rem, 5vw, 3rem);
   color: var(--ink-on-dark-faint);
 }
 

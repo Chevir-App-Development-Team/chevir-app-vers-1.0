@@ -15,13 +15,14 @@
 import '../styles/base.css'
 import '../styles/sections/navbar.css'
 import './nsosyal.css'
-import { navbarMarkup } from '../sections/navbar.js'
+import { navbarMarkup, initScrollShadow } from '../sections/navbar.js'
 import { ASSET_BASE, WORDS_BASE } from '../tercume/paths.js'
 import { WordLexicon, azLower, isAdded } from '../tercume/words.js'
 import { TextToSign, loadPoses } from '../tercume/t2s.js'
 import { HAND_CONNECTIONS } from '../tercume/hands.js'
 
 document.querySelector('#site-nav').outerHTML = navbarMarkup({ page: 'nsosyal', light: true })
+initScrollShadow(document.querySelector('[data-navbar]'))
 
 const $ = (s, root = document) => root.querySelector(s)
 const $$ = (s, root = document) => [...root.querySelectorAll(s)]

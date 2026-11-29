@@ -1,0 +1,635 @@
+/* /icma/ - icma qeydiyyat səhifəsi. Yalnız bu səhifənin qaydaları, hamısı body.icma altında
+   scoped (bax CLAUDE.md sərhəd qaydası - mövcud qlobal qaydalara toxunulmur). Tokenlər
+   mövcud qlobal dəyişənlərdir (--chevir-blue, --bridge-blue, --midnight, --cloud, --ink-on-*,
+   --fs-*, --t-page/--t-section, --page-pad-x, --page-head-pt/pb, --brand-gradient). */
+
+/* base.css-dəki body { background: var(--midnight) } (tünd) qlobal defoltdur - bütün
+   icma bölmələri (hero, cards) özləri açıq --cloud fon daşıyır, amma hero/cards sərhədində
+   hər hansı subpiksel/cihaz-piksel yuvarlaqlaşma boşluğu yaransa (b9c125c, fed13e4-dən sonra
+   belə), arxadan tünd body fonu nazik boz/tünd xətt kimi görünür. body-nin öz fonu bu
+   səhifədə onsuz da hər yerdə --cloud-un altındadır, ona görə dəyişiklik görünən heç nəyi
+   pozmur - yalnız istənilən görünməz boşluğun rəngini uyğunlaşdırır. */
+body.icma {
+  background: var(--cloud);
+}
+
+body.icma .icma-hero {
+  background: var(--cloud);
+  color: var(--ink-on-light);
+  padding: var(--page-head-pt) var(--page-pad-x) var(--page-head-pb);
+  text-align: center;
+}
+
+body.icma .icma-hero__title {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  column-gap: 0.32em;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  font-size: var(--t-page);
+}
+
+body.icma .icma-hero__title-light {
+  font-weight: 400;
+  color: var(--ink-on-light-muted);
+}
+
+body.icma .icma-hero__title-bold {
+  font-weight: 700;
+  color: var(--bridge-blue);
+}
+
+body.icma .icma-hero__lead {
+  margin: 1.25rem auto 0;
+  max-width: 34rem;
+  font-size: var(--fs-body);
+  line-height: 1.6;
+  color: var(--ink-on-light-muted);
+}
+
+/* ---------- rol kartları ---------- */
+
+body.icma .icma-cards {
+  background: var(--cloud);
+  padding: 0 var(--page-pad-x) clamp(3rem, 6vw, 5rem);
+  /* .icma-cards-in padding-top 0-dır - kartların box-shadow-u (aşağıda,
+     16px/40px blur) bu sərhədin üstünə, hero-nun boş sahəsinə sızıb tam enli
+     boz xətt kimi görünürdü (b9c125c kartın border-top-unu silib, amma kölgə
+     qalırdı). clip-path yalnız yuxarı kənarı bu bölmənin öz üst sərhədində
+     kəsir - sol/sağ/alt kölgə (bitişik kartlar və son sıra) toxunulmayıb. */
+  clip-path: inset(0 -200px -200px -200px);
+}
+
+body.icma .icma-cards__grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.25rem;
+}
+
+@media (min-width: 900px) {
+  body.icma .icma-cards__grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+body.icma .icma-card {
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  border: 1px solid rgba(9, 22, 56, 0.08);
+  border-radius: 1.25rem;
+  padding: 1.75rem;
+  box-shadow: 0 16px 40px rgba(9, 22, 56, 0.06);
+}
+
+/* Birinci sıradaki kartın üst sərhədi hero-nun altındaki boşlukla toqquşub
+   tam enli nazik boz xətt kimi görünürdü (hero/kartlar sərhədi, kartın öz
+   border-top-u). 900px-ə qədər tək sütun - yalnız ilk kart hero-ya bitişikdir,
+   900px-dən sonra 3 sütun bir sırada - üçü də hero-ya bitişikdir. */
+body.icma .icma-card:first-child {
+  border-top: 0;
+}
+
+@media (min-width: 900px) {
+  body.icma .icma-card {
+    border-top: 0;
+  }
+}
+
+body.icma .icma-card__head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+  min-height: 2.75rem;
+}
+
+body.icma .icma-card__icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 0.85rem;
+  background: rgba(0, 113, 239, 0.1);
+  color: var(--chevir-blue);
+}
+
+body.icma .icma-card__icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+body.icma .icma-card__kicker {
+  margin: 0;
+  min-width: 0;
+  font-size: var(--fs-small);
+  color: var(--ink-on-light-muted);
+}
+
+body.icma .icma-card__title {
+  margin: 0.35rem 0 0;
+  font-size: var(--t-item-lg);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--ink-on-light);
+}
+
+body.icma .icma-card__desc {
+  margin: 0.6rem 0 0;
+  font-size: var(--fs-small);
+  line-height: 1.55;
+  color: var(--ink-on-light-muted);
+}
+
+/* say bloku - yalnız community-stats.js-də value/target doluysa (icma/main.js) render
+   olunur, DOM-da heç yaradılmayanda bu qaydalar sadəcə tətbiq olunmur. */
+body.icma .icma-card__stat {
+  margin-top: 1.25rem;
+}
+
+body.icma .icma-card__stat-numbers {
+  font-size: var(--t-section);
+  font-weight: 700;
+  color: var(--ink-on-light);
+  line-height: 1;
+}
+
+body.icma .icma-card__stat-target {
+  font-size: var(--fs-small);
+  font-weight: 500;
+  color: var(--ink-on-light-muted);
+}
+
+body.icma .icma-card__stat-bar {
+  margin-top: 0.6rem;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(9, 22, 56, 0.08);
+  overflow: hidden;
+}
+
+body.icma .icma-card__stat-bar-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--brand-gradient);
+}
+
+body.icma .icma-card__stat-label {
+  margin: 0.4rem 0 0;
+  font-size: var(--fs-small);
+  color: var(--ink-on-light-muted);
+}
+
+body.icma .icma-card__cta {
+  margin-top: 1.5rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.75rem 1.5rem;
+  border-radius: 999px;
+  border: 1.5px solid var(--chevir-blue);
+  color: var(--chevir-blue);
+  background: transparent;
+  font: inherit;
+  font-size: var(--fs-small);
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+body.icma .icma-card__cta:hover {
+  background: var(--chevir-blue);
+  color: #fff;
+}
+
+/* ---------- "Qoşulanda nə olur" + forma bloku ---------- */
+
+body.icma .icma-join {
+  background: var(--cloud);
+  padding: 0 var(--page-pad-x) clamp(3rem, 7vw, 5rem);
+}
+
+body.icma .icma-join__panel {
+  background: var(--midnight);
+  color: var(--ink-on-dark);
+  border-radius: 1.75rem;
+  padding: clamp(1.5rem, 4vw, 3rem);
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 2rem;
+}
+
+@media (min-width: 980px) {
+  body.icma .icma-join__panel {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 32rem);
+    gap: 3rem;
+  }
+}
+
+body.icma .icma-join__intro,
+body.icma .icma-form-card {
+  min-width: 0;
+}
+
+body.icma .icma-join__heading {
+  margin: 0;
+  font-size: var(--t-section);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+
+body.icma .icma-join__points {
+  margin: 1.5rem 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+body.icma .icma-join__points li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  font-size: var(--fs-small);
+  line-height: 1.55;
+  color: var(--ink-on-dark-muted);
+}
+
+body.icma .icma-join__point-icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 0.1rem;
+  color: var(--accent-b-on-dark);
+}
+
+/* ---------- forma (ağ kart) ---------- */
+
+body.icma .icma-form-card {
+  background: #fff;
+  color: var(--ink-on-light);
+  border-radius: 1.25rem;
+  padding: clamp(1.25rem, 3vw, 2rem);
+}
+
+body.icma .icma-form-card__heading {
+  margin: 0;
+  font-size: var(--t-item-lg);
+  font-weight: 600;
+  color: var(--ink-on-light);
+}
+
+body.icma .icma-form-card__lead {
+  margin: 0.5rem 0 0;
+  font-size: var(--fs-small);
+  line-height: 1.55;
+  color: var(--ink-on-light-muted);
+}
+
+body.icma .icma-form__roles {
+  margin-top: 1.25rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+body.icma .icma-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 0.5rem 0.65rem;
+  border-radius: 999px;
+  border: 1px solid rgba(9, 22, 56, 0.16);
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--ink-on-light-muted);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+
+@media (max-width: 420px) {
+  body.icma .icma-form__roles {
+    flex-direction: column;
+    flex-wrap: nowrap;
+  }
+
+  body.icma .icma-chip {
+    justify-content: flex-start;
+    padding: 0.5rem 0.75rem;
+    font-size: var(--fs-small);
+  }
+}
+
+body.icma .icma-chip input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+
+body.icma .icma-chip__check {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(9, 22, 56, 0.3);
+  color: transparent;
+  flex: none;
+}
+
+body.icma .icma-chip__check svg {
+  width: 10px;
+  height: 10px;
+}
+
+body.icma .icma-chip.is-checked {
+  border-color: var(--chevir-blue);
+  color: var(--chevir-blue);
+  background: rgba(0, 113, 239, 0.06);
+}
+
+body.icma .icma-chip.is-checked .icma-chip__check {
+  border-color: var(--chevir-blue);
+  background: var(--chevir-blue);
+  color: #fff;
+}
+
+body.icma .icma-chip input:focus-visible ~ .icma-chip__check {
+  outline: 2px solid var(--chevir-blue);
+  outline-offset: 2px;
+}
+
+body.icma .icma-form__row {
+  margin-top: 1rem;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+}
+
+@media (min-width: 480px) {
+  body.icma .icma-form__row--2col {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+body.icma .icma-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+body.icma .icma-field label {
+  font-size: var(--fs-small);
+  font-weight: 500;
+  color: var(--ink-on-light);
+}
+
+body.icma .icma-field__optional {
+  font-weight: 400;
+  color: var(--ink-on-light-muted);
+}
+
+body.icma .icma-field input {
+  width: 100%;
+  min-width: 0;
+  font: inherit;
+  font-size: var(--fs-small);
+  padding: 0.65rem 0.85rem;
+  border-radius: 0.6rem;
+  border: 1px solid #d5e0f1;
+  background: #fff;
+  color: var(--ink-on-light);
+}
+
+body.icma .icma-field input::placeholder {
+  color: var(--ink-on-light-muted);
+}
+
+body.icma .icma-field input:focus-visible {
+  outline: none;
+  border-color: var(--chevir-blue);
+  box-shadow: 0 0 0 3px rgba(0, 113, 239, 0.16);
+}
+
+body.icma .icma-field input[aria-invalid='true'] {
+  border-color: #d6334a;
+}
+
+body.icma .icma-field__error {
+  font-size: 0.8rem;
+  color: #d6334a;
+}
+
+body.icma .icma-field__error:empty {
+  display: none;
+}
+
+/* 409 (eyni e-poçt) - e-poçt sahəsi qırmızı kontur + altında işarəli, açıq qırmızı fonlu
+   blok (digər sahələrin adi qırmızı yazı stili dəyişmir). */
+body.icma #err-email:not(:empty) {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: 0.6rem;
+  background: #fef3f2;
+  color: #b42318;
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+body.icma .icma-field__error-icon {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin-top: 0.15rem;
+}
+
+body.icma .icma-field__error-icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+body.icma #email[aria-invalid='true'] {
+  border-color: #b42318;
+}
+
+body.icma #email[aria-invalid='true']:focus-visible {
+  border-color: #b42318;
+  box-shadow: 0 0 0 3px rgba(180, 35, 24, 0.12);
+}
+
+body.icma .icma-form__consent {
+  margin-top: 1.1rem;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: var(--ink-on-light-muted);
+  cursor: pointer;
+}
+
+body.icma .icma-form__consent input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+
+body.icma .icma-checkbox-box {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  margin-top: 0.1rem;
+  border-radius: 4px;
+  border: 1.5px solid rgba(9, 22, 56, 0.3);
+  background: #fff;
+  color: transparent;
+}
+
+body.icma .icma-checkbox-box svg {
+  width: 11px;
+  height: 11px;
+}
+
+body.icma .icma-form__consent input:checked ~ .icma-checkbox-box {
+  border-color: var(--chevir-blue);
+  background: var(--chevir-blue);
+  color: #fff;
+}
+
+body.icma .icma-form__consent input:focus-visible ~ .icma-checkbox-box {
+  outline: 2px solid var(--chevir-blue);
+  outline-offset: 2px;
+}
+
+body.icma .icma-honeypot {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+body.icma .icma-form__submit {
+  margin-top: 1.25rem;
+  width: 100%;
+  padding: 0.85rem 1.5rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--brand-gradient);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+body.icma .icma-form__submit:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+body.icma .icma-form__generic-error {
+  margin-top: 0.75rem;
+  font-size: 0.85rem;
+  color: #ff8a9a;
+}
+
+body.icma .icma-form__contact {
+  margin: 0.75rem 0 0;
+  text-align: center;
+  font-size: 0.72rem;
+  color: var(--ink-on-light-muted);
+}
+
+body.icma .icma-form__contact a {
+  color: var(--chevir-blue);
+  font-weight: 600;
+}
+
+@media (max-width: 767px) {
+  body.icma .icma-join__panel {
+    padding: 1.5rem;
+    border-radius: 1.25rem;
+  }
+}
+
+/* ---------- uğur popup-ı (start-modal mexanizmi - bax src/lib/startModal.js) ---------- */
+
+body.icma .icma-success-panel {
+  max-width: 420px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+/* Baza .tool-modal__close-un margin:-12px fəndi burda lazım deyil (o, tool-modal__head-in
+   flex sırasında kənara "çəkmək" üçündür) - mütləq mövqedə bu, düyməni kartın kənarından
+   kənara çıxarıb üfüqi scroll və künc kəsilməsi yaradırdı. Panel-in öz padding-i daxilində
+   sabit boşluqla yerləşdirilir ki, 40px dairə tam görünsün və künc radiusu ilə toqquşmasın. */
+body.icma .icma-success-panel .tool-modal__close {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  margin: 0;
+}
+
+body.icma .icma-success-panel__icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 3.5rem;
+  height: 3.5rem;
+  margin-bottom: 1.25rem;
+  border-radius: 999px;
+  background: rgba(0, 113, 239, 0.1);
+  color: var(--chevir-blue);
+}
+
+body.icma .icma-success-panel__icon svg {
+  width: 1.75rem;
+  height: 1.75rem;
+}
+
+body.icma .icma-success-panel__title {
+  margin: 0;
+  font-size: var(--t-item-lg);
+  font-weight: 600;
+  color: var(--ink-on-light);
+}
+
+body.icma .icma-success-panel__text {
+  margin: 0.5rem 0 0;
+  font-size: var(--fs-small);
+  line-height: 1.55;
+  color: var(--ink-on-light-muted);
+}
+
+body.icma .icma-success-panel__btn {
+  margin-top: 1.5rem;
+  width: 100%;
+  padding: 0.85rem 1.5rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--brand-gradient);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}

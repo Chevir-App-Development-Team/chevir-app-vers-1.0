@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="az">
+<html lang="az" data-page="tercume">
   <head>
     <meta charset="UTF-8" />
     <!-- Flaş qarşısı: CSS-dən/modul skriptindən ƏVVƏL, data-theme-i localStorage-dən
@@ -33,8 +33,8 @@
         <p>Azərbaycan jest dilinin barmaq əlifbası · hər şey brauzerdə işləyir</p>
       </div>
       <nav class="tabs" role="tablist">
-        <button class="tab is-active" data-tab="s2t" role="tab">Jest → Mətn</button>
-        <button class="tab" data-tab="t2s" role="tab">Mətn → Jest</button>
+        <button class="tab is-active" data-tab="s2t" role="tab" aria-label="Jest → Mətn">Jest<span class="flow" aria-hidden="true"></span>Mətn</button>
+        <button class="tab" data-tab="t2s" role="tab" aria-label="Mətn → Jest">Mətn<span class="flow" aria-hidden="true"></span>Jest</button>
         <button class="tab" data-tab="about" role="tab">Model</button>
       </nav>
       <div class="status" id="status"><span class="dot"></span><span id="status-text">Yüklənir…</span></div>
@@ -51,7 +51,7 @@
         <div class="row">
           <button class="btn btn-primary" id="btn-start">Kameranı başlat</button>
           <button class="btn" id="btn-stop" disabled>Dayandır</button>
-          <a class="btn btn-ghost" href="../danis/" title="Açın və danışın: mətn işarə göstərilən kimi yazılır">Canlı danış →</a>
+          <a class="btn btn-ghost" href="../danis/" title="Açın və danışın: mətn işarə göstərilən kimi yazılır"><span class="live" aria-hidden="true"></span>Canlı danış</a>
         </div>
       </div>
 

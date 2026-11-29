@@ -1,0 +1,341 @@
+/* ---------- /komanda ---------- */
+/* Sərt açıq (bax content.css "1. Problem" şərhi - OS temasından asılı
+   olmayan bölmə ritmi). Başlıq kompakt (haqqimizda-nın tam-ekran
+   about-head-indən fərqli) - naviqasiyanın altında dərhal komanda şəbəkəsi
+   görünür (bax design-ref/mockups/04-komanda.png). */
+
+.team-head {
+  background: var(--cloud);
+  color: var(--ink-on-light);
+  text-align: center;
+  padding-inline: var(--page-pad-x);
+}
+
+.team-head__title {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  column-gap: 0.32em;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  font-size: var(--t-page);
+}
+
+.team-head__title-light {
+  font-weight: 400;
+  color: var(--ink-on-light-muted);
+}
+
+.team-head__title-bold {
+  font-weight: 700;
+  color: var(--bridge-blue);
+}
+
+.team-head__lead {
+  margin: 1rem auto 0;
+  max-width: 34rem;
+  color: var(--ink-on-light-muted);
+  font-size: var(--fs-body);
+  line-height: 1.55;
+}
+
+/* ---------- Komanda şəbəkəsi ---------- */
+
+.team-grid {
+  background: var(--cloud);
+  color: var(--ink-on-light);
+  padding: clamp(2.25rem, 5.5vw, 4rem) var(--page-pad-x);
+}
+
+.team-leads {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 2.5rem;
+  max-width: 56rem;
+  margin: 0 auto;
+}
+
+.team-members {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 2.5rem 2rem;
+  margin-top: 3rem;
+}
+
+@media (min-width: 768px) {
+  .team-leads {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .team-members {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* ≥1340px: qalan 6 nəfər tək sətirdə (bax design-ref/mockups/04-komanda.png) -
+   1200-1339px aralığında (əvvəlki hədd) sütun eni "Məhəmməd Ələkbərli"/"Sevinc
+   Abdullayeva" kimi uzun adları bir sətirdə saxlamağa kifayət etmirdi (ölçülüb:
+   184px nəzəri maksimum sütun eni sıfır gap-la, ad 180.6px - 1.5rem gap-la
+   mümkün deyildi). Planşetdə 3 sütun/2 sətir qalır (yuxarıdakı qayda), yalnız
+   bu həddən sonra genişlənir - 1366/1440px-də sütun eni (≈189/201px) adı
+   rahat tək sətirdə saxlayır. */
+@media (min-width: 1340px) {
+  .team-members {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 2rem 1.5rem;
+  }
+}
+
+.team-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+/* <=767px: mockup komanda_mobile.png variant A - avatar solda (bütün üzvlər
+   eyni ölçüdə), ad/vəzifə/bio sağda, sıx yığılmış. Markup dəyişmədən
+   (avatar/ad/vəzifə/bio hamısı eyni .team-card uşaqlarıdır) grid ilə yenidən
+   düzülür: avatar sütun 1-də bütün sətirləri əhatə edir, mətn sütun 2-də öz
+   sətrində qalır. Rəhbər/üzv ayrımı yoxdur - hamısı eyni kart quruluşunda. */
+@media (max-width: 767px) {
+  .team-leads,
+  .team-members {
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+  }
+
+  .team-members {
+    margin-top: 1.5rem;
+  }
+
+  /* grid-template-rows: avatar "1/-1" ilə bütün sətirləri əhatə etməlidir, amma
+     explicit sətir tərifi olmadan "-1" yalnız explicit grid-ə aiddir (implicit
+     sətirlərə yox) - nəticədə avatarın hündürlüyü (80px) tək sətrə (ad) düşüb
+     ad/vəzifə arasında boş sahə yaradırdı. 3 explicit sətir (ad, vəzifə, təsvir)
+     elan edilib ki, "1/-1" düzgün işləsin. */
+  .team-card {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    grid-template-rows: repeat(3, auto);
+    column-gap: 1rem;
+    align-items: start;
+    text-align: left;
+  }
+
+  /* 3 class seçicilər (.team-grid .team-card .team-xxx) qəsdən - aşağıdakı
+     .team-leads-spesifik qaydalarla (10rem avatar, --t-item-lg ad, 34ch bio)
+     eyni spesifiklikdə olsaydı build zamanı sıra fərqli ola bilərdi (bax
+     CLAUDE.md), bu seçicilər hər zaman üstün gəlir. */
+  .team-grid .team-card .team-avatar {
+    grid-row: 1 / -1;
+    width: 5rem;
+    height: 5rem;
+  }
+
+  .team-grid .team-card .team-card__name {
+    grid-column: 2;
+    margin: 0;
+    font-size: 17px;
+    font-weight: 600;
+  }
+
+  .team-grid .team-card .team-card__role {
+    grid-column: 2;
+    margin-top: 3px;
+    font-size: 13px;
+  }
+
+  .team-grid .team-card .team-card__bio {
+    grid-column: 2;
+    max-width: none;
+    margin-top: 6px;
+    font-size: 13px;
+  }
+}
+
+.team-avatar {
+  width: 7rem;
+  height: 7rem;
+  border-radius: 50%;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.team-leads .team-avatar {
+  width: 10rem;
+  height: 10rem;
+}
+
+.team-avatar__img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.team-avatar__placeholder {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.team-avatar__placeholder-bg {
+  fill: rgba(0, 113, 239, 0.1);
+}
+
+.team-avatar__placeholder-icon {
+  fill: rgba(9, 22, 56, 0.3);
+}
+
+.team-card__name {
+  /* `margin:` şərti (yalnız margin-top yox) - h3 UA defolt margin-block-end-i
+     (öz böyük font-size-ına görə hesablanan) sıfırlayır, əks halda ad və
+     vəzifə arasında gözlənilməz boşluq qalırdı. */
+  margin: 1.125rem 0 0;
+  font-size: var(--t-item-sm);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+}
+
+.team-leads .team-card__name {
+  font-size: var(--t-item-lg);
+}
+
+.team-card__role {
+  margin: 0.25rem 0 0;
+  color: var(--bridge-blue);
+  font-size: var(--t-small);
+  font-weight: 500;
+}
+
+.team-card__bio {
+  margin: 0.625rem 0 0;
+  max-width: 30ch;
+  color: var(--ink-on-light-muted);
+  font-size: var(--t-small);
+  line-height: 1.55;
+}
+
+.team-leads .team-card__bio {
+  max-width: 34ch;
+}
+
+/* ---------- Arxamızda nə dayanır (c2: açıq fon üstündə tünd künclü blok) ---------- */
+
+.team-trust {
+  background: var(--cloud);
+  color: var(--ink-on-light);
+  padding: clamp(2.25rem, 5.5vw, 4rem) var(--page-pad-x) clamp(3rem, 7vw, 5rem);
+}
+
+.team-trust__panel {
+  background: var(--midnight);
+  color: var(--ink-on-dark);
+  border-radius: 1.75rem;
+  padding: clamp(2rem, 4.5vw, 3rem);
+}
+
+.team-trust__intro {
+  max-width: 34rem;
+}
+
+.team-trust__heading {
+  margin: 0;
+  font-size: var(--t-section);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+
+.team-trust__lead {
+  margin-top: 0.75rem;
+  color: var(--ink-on-dark-muted);
+  font-size: var(--fs-small);
+  line-height: 1.55;
+}
+
+.team-trust__grid {
+  margin-top: 2rem;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.25rem;
+}
+
+@media (min-width: 900px) {
+  .team-trust__intro {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 3rem;
+    max-width: none;
+  }
+
+  .team-trust__lead {
+    margin-top: 0;
+    max-width: 24rem;
+    flex-shrink: 0;
+  }
+
+  .team-trust__grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.team-trust__card {
+  background: rgba(243, 247, 252, 0.05);
+  border: 1px solid rgba(243, 247, 252, 0.12);
+  border-radius: 1.1rem;
+  padding: 1.5rem;
+}
+
+.team-trust__kicker {
+  color: var(--accent-b-on-dark);
+  font-size: var(--fs-small);
+  font-weight: 600;
+}
+
+.team-trust__card-title {
+  margin: 0.4rem 0 0;
+  font-size: var(--fs-body);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.team-trust__card-desc {
+  margin-top: 0.6rem;
+  color: var(--ink-on-dark-muted);
+  font-size: var(--fs-small);
+  line-height: 1.55;
+}
+
+.team-trust__card-list {
+  margin: 0.6rem 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--ink-on-dark-muted);
+  font-size: var(--fs-small);
+  line-height: 1.7;
+}
+
+.team-trust__card-link {
+  margin-top: 0.9rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--accent-b-on-dark);
+  font-size: var(--fs-small);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.team-trust__card-link:hover {
+  text-decoration: underline;
+}
+
+.team-trust__card-link-icon {
+  width: 11px;
+  height: 11px;
+}

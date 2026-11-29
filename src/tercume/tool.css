@@ -4,6 +4,15 @@
  */
 body.tool {
   min-height: 100%;
+  /* body.tercume::before (tercume.css) sənədin HƏR yerində görünən sabit
+     qradiyentdir, amma body.tercume özünün ehtiyat fonu (background:var(--t-bg))
+     kök stacking kontekstində ::before-un ÖNÜNDƏ çəkilir (mənfi z-index
+     qaydası) - bu ehtiyat fon body-nin öz qutusu ilə məhdudlaşdığı üçün (bir
+     ekran hündürlüyü) altındaki hissədə kəsik yaranırdı. isolation:isolate
+     body-ni öz stacking kontekstinə çevirir, bununla ::before (mənfi z)
+     body-nin öz fonunun ÖNÜNə keçir və hər zaman görünən olur - kəsik yoxa
+     çıxır. Yalnız .tool səhifələri uzun olduğu üçün görünürdü. */
+  isolation: isolate;
 }
 
 .tool-head {
@@ -22,15 +31,6 @@ body.tool {
   margin: 4px 0 0;
 }
 
-.tool-start {
-  max-width: 640px;
-  margin: 16px var(--gutter);
-}
-
-.tool-start p {
-  margin: 0 0 10px;
-}
-
 .tool-main {
   display: grid;
   grid-template-columns: minmax(0, 1.25fr) minmax(320px, 1fr);
@@ -38,8 +38,7 @@ body.tool {
   padding: 8px var(--gutter) 32px;
 }
 
-.tool-main[hidden],
-.tool-start[hidden] {
+.tool-main[hidden] {
   display: none;
 }
 
@@ -64,7 +63,6 @@ body.tool {
 }
 
 .tool-side textarea,
-.tool-start input,
 .tool-side input[type='text'],
 .tool-side select,
 .tool-play select {
@@ -179,12 +177,71 @@ body.tool {
   }
 }
 
-/* ── /qeyd/ ── */
-.tool-start ul {
-  margin: 0 0 10px;
-  padding-left: 20px;
+/* ══════════════════════════════════════════════════════════
+   Mobil (≤767px) - yığcam sticky stage. /tercume/-dəki (tercume.css)
+   `.fit-left {display:contents}` + sticky `.stage` texnikasının eyni
+   fikri: `.tool-stage` (section) öz qutusunu ləğv edir (display:contents),
+   uşaqları (`.viewport` və `.row.tool-play`) birbaşa `.tool-main`-in (yuxarı
+   bloka görə artıq 1 sütunlu grid) uşaqları olur - DOM sıra ilə `.viewport`
+   sticky qalır, `.tool-play` (düymə/sürət) altından normal axınla scroll
+   olur, sonra `.tool-side` kartları. `.viewport`-un daxili overlay-ları
+   (`.rec-badge`, `.countdown`, `.viewport-label` - hamısı absolute) öz
+   yerində qalır, köçürülməsinə ehtiyac yoxdur. */
+@media (max-width: 767px) {
+  .tool-stage {
+    display: contents;
+  }
+
+  .tool-main .viewport {
+    position: sticky;
+    top: var(--navbar-h-real, var(--navbar-h));
+    z-index: 5;
+    height: 226px;
+    /* tercume.css-dəki baza `.viewport{min-height:280px}` əks halda 226px-i
+       üstələyir (min-height HƏMİŞƏ height-dən üstündür) - tercume.css-in öz
+       `.stage .viewport{min-height:0}` qaydası ilə eyni fikir. */
+    min-height: 0;
+    border-radius: var(--radius);
+  }
+
+  /* Başlıq yanındaki etiket (#who - "p01 · sağ əl", #release - "buraxılış
+     ...") dar enlərdə h1/p ilə yanaşı sıxılıb 2 sətrə düşürdü
+     (.tool-head {justify-content:space-between} default). Etiket başlıq
+     blokundan SONRA, sola hizalı, tək sətirdə. */
+  .tool-head {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .tool-head .badge {
+    white-space: nowrap;
+    font-size: 12px;
+  }
+
+  /* /qeyd/: "Kamera işləyir" düyməsi + yanındaki izah mətni tam enli,
+     izah düymənin ALTINDA (əvvəllər yan-yana sıxılırdı). `:has(#btn-cam)`
+     ilə yalnız /qeyd/-in bu sırası hədəflənir, /rey/-in "Göstər"+"Sürət"
+     sırasına (aşağı) toxunmur. */
+  .tool-play:has(#btn-cam) {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .tool-play:has(#btn-cam) .btn,
+  .tool-play:has(#btn-cam) #frame-hint {
+    width: 100%;
+  }
+
+  /* /rey/: "Göstər" solda (flex:1, 48px), "Sürət"+seçim sağda - konteynerin
+     mövcud `align-items:center`-i (baza `.tool-play` qaydası) hündürlük
+     fərqinə baxmayaraq hər ikisinin mərkəzini avtomatik düzləndirir. */
+  .tool-play:has(#btn-play) .btn-primary {
+    flex: 1;
+    height: 48px;
+  }
 }
 
+/* ── /qeyd/ ── */
 .consent-text {
   font-size: 13.5px;
 }
@@ -193,18 +250,14 @@ body.tool {
   display: flex;
   gap: 8px;
   align-items: center;
-  margin-top: 10px;
+  margin-top: 16px;
+  min-height: 44px;
   font-size: 13px;
 }
 
-.tool-start select {
-  font: inherit;
-  font-size: 14px;
-  color: var(--ink);
-  background: var(--field);
-  border: 1px solid var(--line-2);
-  border-radius: var(--radius-sm);
-  padding: 8px 10px;
+/* sətirlər arası görünən boşluq yalnız min-height-dan gəlsin - əlavə margin yığılmasın. */
+.check + .check {
+  margin-top: 0;
 }
 
 .no-mirror video,
@@ -261,7 +314,476 @@ body.tool {
   color: #ffb36b;
 }
 
+/* /qeyd/-in "Yazı" kartında ikiqat margin: .row-un öz margin-bottom-u (tercume.css) +
+   .hint/.take-info-un öz margin-top/bottom-u yığılıb 12px-dən çox boşluq yaradırdı. Yalnız
+   bu kart (#rec) - /rey/-in struktur fərqli olduğu üçün (.take-info yoxdur) toxunulmur,
+   orda bənzər (daha yüngül, .row+.hint 10px) fərq hesabatda qeyd olunur. */
+body.tool #rec #prompt-how + .row {
+  margin-top: 12px;
+}
+
+body.tool #rec .row:has(#btn-rec) + #take-info,
+body.tool #rec #take-info + .row:has(#btn-del),
+body.tool #rec .row:has(#btn-del) + .row {
+  margin-top: 12px;
+}
+
+body.tool #rec .field.inline + .tool-items {
+  margin-top: 12px;
+}
+
 .btn.is-rec {
   background: #d6334a;
   border-color: #d6334a;
+}
+
+/* ── başlanğıc modalı (/qeyd/ "Razılıq", /rey/ "Başlamaq") ──
+   Rəng dəyişənləri bu komponentə xasdır (dark dəyərlər mövcud --t-* tokenləri ilə üst-üstə
+   düşür, light dəyərlər isə istifadəçinin verdiyi dəqiq spesifikasiyadır - --t-card-solid
+   kimi ümumi tokenlərdən bilərəkdən bir az fərqlənir). */
+body.tool {
+  --tool-modal-bg: #0e1f4a;
+  --tool-modal-line: #2a447e;
+  --tool-modal-shadow: none;
+  --tool-modal-dim: rgba(3, 8, 24, 0.66);
+  --tool-modal-text: #eef3fc;
+  --tool-modal-text-2: #eef3fc;
+  --tool-modal-muted: #93a7cc;
+  --tool-field-bg: #091638;
+  --tool-field-line: #2a447e;
+}
+
+html[data-theme='light'] body.tool {
+  --tool-modal-bg: #ffffff;
+  --tool-modal-line: rgba(150, 180, 225, 0.7);
+  --tool-modal-shadow: 0 40px 100px rgba(9, 22, 56, 0.32);
+  --tool-modal-dim: rgba(9, 22, 56, 0.26);
+  --tool-modal-text: #091638;
+  --tool-modal-text-2: #3b4a6b;
+  --tool-modal-muted: #5d6e90;
+  --tool-field-bg: #f3f7fc;
+  --tool-field-line: #d5e0f1;
+}
+
+body.tool .tool-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+}
+
+body.tool .tool-modal[hidden] {
+  display: none;
+}
+
+/* Pop-up açıq ikən scroll kilidlənir (startModal.js) - scrollbar-ın yoxa çıxması səhifəni
+   sürüşdürməsin deyə eni qədər padding-right kompensasiyası (--start-modal-scrollbar-w,
+   həmin JS tərəfindən dinamik təyin olunur) əlavə olunur. */
+body.tool.start-modal-open {
+  overflow: hidden;
+  padding-right: var(--start-modal-scrollbar-w, 0px);
+}
+
+/* .navbar position:fixed; right:0 olduğu üçün body-nin padding-right-ı ONA təsir etmir -
+   scrollbar yox olanda fixed elementin sağ kənarı pəncərənin yeni (scrollbar yerini də
+   tutan) kənarına uzanır, body-nin kiçilən məzmunu ilə uyğunsuzluq yaradır (sağ kənarda
+   zolaq, navbarın altında xətt sıçrayışı). Eyni kompensasiya .navbar-a da verilir. */
+body.tool.start-modal-open .navbar {
+  right: var(--start-modal-scrollbar-w, 0px);
+}
+
+body.tool .tool-modal__backdrop {
+  position: absolute;
+  inset: 0;
+  background: var(--tool-modal-dim);
+  backdrop-filter: blur(6px);
+  opacity: 0;
+  transition: opacity 180ms linear;
+}
+
+body.tool .tool-modal__panel {
+  position: relative;
+  width: 100%;
+  background: var(--tool-modal-bg);
+  border: 1px solid var(--tool-modal-line);
+  border-radius: 28px;
+  box-shadow: var(--tool-modal-shadow);
+  padding: 40px;
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+  line-height: 1.5;
+  opacity: 0;
+  transform: scale(0.96);
+  transform-origin: center;
+  transition: opacity 220ms cubic-bezier(0.23, 1, 0.32, 1), transform 220ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+/* Giriş/çıxış animasiyası: JS (startModal.js) markup əlavə olunandan bir neçə kadr sonra
+   `.is-open` qoşur ki, keçid həqiqətən işə düşsün (eyni kadrda opacity:0 → 1 keçidsiz
+   tətbiq olunurdu, bax "sıçrayış" - bu dəyişiklikdən əvvəl animasiya ümumiyyətlə yox idi).
+   Bağlananda `.is-open` silinib `.is-closing` qoşulur - yalnız müddəti qısaldır (150ms),
+   DOM-dan silinmə bu müddət bitəndən sonra baş verir. */
+body.tool .tool-modal.is-open .tool-modal__backdrop,
+body.tool .tool-modal.is-open .tool-modal__panel {
+  opacity: 1;
+}
+
+body.tool .tool-modal.is-open .tool-modal__panel {
+  transform: scale(1);
+}
+
+body.tool .tool-modal.is-closing .tool-modal__backdrop,
+body.tool .tool-modal.is-closing .tool-modal__panel {
+  transition-duration: 150ms;
+}
+
+body.tool .tool-modal.is-closing .tool-modal__panel {
+  transform: scale(0.98);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.tool .tool-modal__backdrop,
+  body.tool .tool-modal__panel {
+    transition-duration: 100ms;
+    transition-property: opacity;
+  }
+
+  body.tool .tool-modal__panel,
+  body.tool .tool-modal.is-open .tool-modal__panel,
+  body.tool .tool-modal.is-closing .tool-modal__panel {
+    transform: none;
+  }
+}
+
+body.tool .tool-modal__panel--wide {
+  max-width: 1040px;
+}
+
+/* /qeyd/-in Razılıq paneli (wide) - masaüstü padding 40px-dən 32px-ə düşür,
+   × düyməsi (özü 40px, margin -12px, 40-12=28px-dən bucaqdan) başlıqla
+   üst-üstə düşməsin deyə margin -16px (32-16=16px bucaqdan). 720px-dən aşağı
+   (mobil) panel artıq öz padding/margin-ini aşağıdakı media query-dən alır,
+   bura toxunmur. */
+@media (min-width: 721px) {
+  body.tool .tool-modal__panel--wide {
+    padding: 32px;
+  }
+
+  body.tool .tool-modal__panel--wide .tool-modal__close {
+    margin: -16px;
+  }
+}
+
+body.tool .tool-modal__panel--narrow {
+  max-width: 560px;
+}
+
+body.tool .tool-modal__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+body.tool .tool-modal__head h2 {
+  margin: 0;
+  font-size: 22px;
+  color: var(--tool-modal-text);
+}
+
+body.tool .tool-modal__close {
+  appearance: none;
+  background: none;
+  border: 0;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  margin: -12px;
+  line-height: 0;
+  color: var(--tool-modal-muted);
+  cursor: pointer;
+}
+
+body.tool .tool-modal__close:hover {
+  color: var(--tool-modal-text);
+}
+
+/* Siçan/proqram ilə fokuslananda halqa yoxdur, yalnız klaviatura ilə (Tab) fokuslananda
+   görünür - əks halda pop-up açılanda (və ya siçanla klikləndə) × "basılmış" kimi görünürdü. */
+body.tool .tool-modal__close:focus {
+  outline: none;
+}
+
+body.tool .tool-modal__close:focus-visible {
+  outline: 2px solid var(--chevir-blue);
+  outline-offset: 2px;
+}
+
+body.tool .tool-modal__body {
+  padding-top: 20px;
+  color: var(--tool-modal-text-2);
+}
+
+body.tool .tool-modal__body--2col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 32px;
+}
+
+body.tool .tool-modal__col--divider {
+  border-left: 1px solid var(--tool-modal-line);
+  padding-left: 32px;
+}
+
+/* sütunda ilk sahə əvvəlki bacı-qardaş olmadığı üçün standart sahə-sahə məsafəsini (aşağıda,
+   .tool-modal .field) almır - rey-dəki tək sütunda isə sahə məzmun mətnindən sonra gəlir,
+   orda 20px lazımdır (aşağıdakı p + .field qaydası). */
+body.tool .tool-modal__col--divider > .field:first-child {
+  margin-top: 0;
+}
+
+body.tool .tool-modal__body > p + .field {
+  margin-top: 20px;
+}
+
+body.tool .tool-modal .field {
+  gap: 6px;
+  margin-top: 16px;
+}
+
+body.tool .tool-modal__row-2 {
+  display: flex;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+/* "ön kamera (noutbuk, selfi)" əl seçimindən (sağ/sol) uzun olduğu üçün daha enli sütun alır
+   ki, bir sətirdə sığsın. margin-top:0 - .tool-modal .field-in ümumi 16px-i bu sahələrdə
+   TƏKRAR əlavə olunmasın (boşluq artıq .tool-modal__row-2-nin öz margin-top-undan gəlir). */
+body.tool .tool-modal__row-2 .field {
+  flex: 1;
+  margin-top: 0;
+}
+
+body.tool .tool-modal__row-2 .field:last-child {
+  flex: 1.6;
+}
+
+body.tool .tool-modal__full {
+  width: 100%;
+}
+
+body.tool .tool-modal .consent-text,
+body.tool .tool-modal p {
+  color: var(--tool-modal-text-2);
+  margin: 0 0 12px;
+}
+
+body.tool .tool-modal .consent-text ul {
+  margin: 0 0 12px;
+  padding-left: 20px;
+}
+
+/* /rey/ "Başlamaq" popup-undakı "mətn → işarə" oxunun vizual əvəzi (.tab .flow,
+   tercume.css-in eyni fikri, amma inline mətn üçün ölçü/boşluq fərqlidir). */
+body.tool .flow {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+  margin: 0 0.35em;
+}
+
+body.tool .flow::before {
+  content: '';
+  width: 14px;
+  height: 1.5px;
+  background: currentColor;
+  opacity: 0.55;
+}
+
+body.tool .flow::after {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.8;
+}
+
+body.tool .tool-modal .field span,
+body.tool .tool-modal .hint {
+  color: var(--tool-modal-muted);
+}
+
+body.tool .tool-modal .hint {
+  margin-top: 8px;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+body.tool .tool-modal .row:last-child {
+  margin-top: 24px;
+}
+
+body.tool .tool-modal .btn-primary {
+  min-height: 48px;
+}
+
+body.tool .tool-modal input,
+body.tool .tool-modal select {
+  font: inherit;
+  font-size: 14px;
+  background-color: var(--tool-field-bg);
+  border: 1px solid var(--tool-field-line);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+  color: var(--tool-modal-text);
+}
+
+/* /tercume/-dəki .tercume select (tercume.css) eyni nazik "v" chevron - modal ora bağlı
+   deyil (background-color yuxarıda şəkil silmir, amma .tool-modal select tünd/işıq rənglərini
+   özü seçməlidir, tercume.css-ə toxunmadan). */
+body.tool .tool-modal select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 32px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5L6 8L9.5 4.5' stroke='%2393a7cc' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+}
+
+body.tool .tool-modal select:hover,
+body.tool .tool-modal select:focus {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5L6 8L9.5 4.5' stroke='%234da0ff' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+html[data-theme='light'] body.tool .tool-modal select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5L6 8L9.5 4.5' stroke='%235d6e90' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+html[data-theme='light'] body.tool .tool-modal select:hover,
+html[data-theme='light'] body.tool .tool-modal select:focus {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5L6 8L9.5 4.5' stroke='%230071ef' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+body.tool .tool-modal ::placeholder {
+  color: var(--tool-modal-muted);
+}
+
+body.tool input[type='checkbox'] {
+  accent-color: var(--t-accent);
+}
+
+@media (max-width: 720px) {
+  body.tool .tool-modal {
+    padding: 16px;
+  }
+
+  body.tool .tool-modal__panel {
+    max-width: none;
+    padding: 24px;
+  }
+
+  body.tool .tool-modal__body--2col {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+
+  body.tool .tool-modal__col--divider {
+    border-left: 0;
+    padding-left: 0;
+    border-top: 1px solid var(--tool-modal-line);
+    padding-top: 20px;
+  }
+}
+
+/* ── açıq temada kamera/avatar paneli: letterbox fonu /tercume/-dəki eyni iki-dayanmalı
+   mavi qradiyentdir (--t-panel-bg-top/bottom, tercume.css) - /tercume/-nın öz kamera/avatar
+   panelləri də eyni rəngi işlədir (#tab-s2t .stage .viewport:first-child və
+   #s2t-skeleton/#t2s-skeleton/#t2s-avatar, tercume.css). Kölgə "none" - tünd inset vinyet
+   açıq mavi fonla ziddiyyət yaratmasın (/tercume/-dəki eyni məntiq). Video/canvas
+   elementlərinə (ölçü, object-fit) toxunulmur, yalnız valideyn .viewport-un boş/letterbox
+   fonu dəyişir. */
+html[data-theme='light'] body.tool .tool-stage .viewport,
+html[data-theme='light'] body.tool .danis-stage .viewport {
+  background: linear-gradient(180deg, var(--t-panel-bg-top), var(--t-panel-bg-bottom));
+  box-shadow: none;
+}
+
+/* /rey/ avatar paneli /tercume/-dəki VRM avatar paneli kimi (#t2s-avatar) heç vaxt tünd
+   inset vinyet daşımır - hər iki temada. */
+body.tool #avatar {
+  box-shadow: none;
+}
+
+/* ── /danis/ açıq temada oxunaqlılıq: altyazı /tercume/-dəki video kartın mavi rəngində
+   (struktur danis.css-dədir, burada yalnız rəng). .danis-text/.danis-text .muted/.danis-
+   closing dəyişmir - artıq birbaşa --t-text/--tool-modal-text-2/--t-accent işlədir, hər
+   iki temada özü düzəlir. */
+html[data-theme='light'] body.tool .danis-caption {
+  background: linear-gradient(
+    to top,
+    var(--t-panel-bg-bottom) 0%,
+    color-mix(in srgb, var(--t-panel-bg-bottom) 90%, transparent) 30%,
+    color-mix(in srgb, var(--t-panel-bg-bottom) 50%, transparent) 62%,
+    transparent 100%
+  );
+}
+
+/* ikinci kiçik sətir (işarə qlossu) - dəqiq #4a5b80 tokenləşdirilməyib; --t-muted (#5d6e90)
+   açıq zolağın rəngi (#b4cdef) üzərində AA-nı keçmir (ölçülüb: ~3.15:1) - --tool-modal-text-2
+   (#3b4a6b, eyni opaq fonda ~5.44:1) işlədilir, gözləyən mətnlə eyni rəng, kontrast təmin
+   olunur. */
+html[data-theme='light'] body.tool .danis-signs .final {
+  color: var(--tool-modal-text-2);
+}
+
+/* "İşarə ilə danışın - mətn burada görünəcək" gözləyən mətni açıq temada
+   video üzərində solğun görünürdü (--tool-modal-text-2 kifayət etmirdi) -
+   yalnız açıq temada sabit #2f3f63. Tünd tema və real danışıq mətni
+   (.danis-text-in özü, --t-text) dəyişmir. */
+html[data-theme='light'] body.tool .danis-text .muted {
+  color: #2f3f63;
+}
+
+html[data-theme='light'] body.tool .danis-status {
+  background: rgba(255, 255, 255, 0.92);
+  color: #091638;
+  border: 1px solid rgba(150, 180, 225, 0.8);
+}
+
+body.tool .danis-tercume-link {
+  color: var(--t-accent);
+}
+
+/* ── xırda səliqə: mono+ALL-CAPS etiketlər Poppins-ə keçir, mətnin özü dəyişmir ── */
+body.tool .card-head h2 {
+  font-family: var(--sans);
+  text-transform: none;
+  letter-spacing: normal;
+  font-weight: 600;
+}
+
+body.tool .badge {
+  font-family: var(--sans);
+  font-weight: 500;
+}
+
+body.tool .tool-items button {
+  font-family: var(--sans);
+  font-weight: 500;
+}
+
+/* ── /rey/: "Sürət" seçimi düymə ilə eyni xəttdə və hündürlükdə ── */
+body.tool .tool-play .field.inline {
+  margin-top: 0;
+}
+
+body.tool .tool-play .btn,
+body.tool .tool-play .field.inline select {
+  height: 40px;
+  box-sizing: border-box;
 }

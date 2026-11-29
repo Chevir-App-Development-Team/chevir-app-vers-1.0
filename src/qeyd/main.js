@@ -11,12 +11,20 @@ import '../styles/base.css'
 import '../styles/sections/navbar.css'
 import '../tercume/tercume.css'
 import '../tercume/tool.css'
-import { navbarMarkup, initScrollShadow } from '../sections/navbar.js'
+import { navbarMarkup, initScrollShadow, pageHref } from '../sections/navbar.js'
 import { createLandmarkers, detectFrame, FRAME_SIZES, EXTRA_SIZES } from '../tercume/landmarks.js'
 import { download, zipStore } from '../tercume/tool.js'
+import { initToolTheme } from '../lib/toolTheme.js'
+import { initNavbarHeightVar } from '../lib/navbarHeight.js'
+import { initStartModal } from '../lib/startModal.js'
+import { renderQeydModal } from '../lib/startModalUi.js'
+import { readStartHandoff, clearStartHandoff } from '../lib/startHandoff.js'
+import qeydDict from '../i18n/az/qeyd.json'
 
 document.querySelector('#site-nav').outerHTML = navbarMarkup({ page: 'tercume' })
 initScrollShadow(document.querySelector('[data-navbar]'))
+initToolTheme()
+initNavbarHeightVar()
 
 const $ = (s) => document.querySelector(s)
 const BASE = import.meta.env?.BASE_URL ?? '/'
@@ -52,6 +60,24 @@ async function boot() {
   const data = await fetch(`${BASE}qeyd/prompts.json`).then((r) => r.json())
   st.prompts = data.prompts
   st.groups = [...new Set(st.prompts.map((p) => p.group))]
+
+  // Modalın markup-u JS-dən qurulur (src/lib/startModalUi.js, az/qeyd.json) ki, mətn başqa
+  // səhifədən açılan eyni pop-up-la (src/lib/startModalLauncher.js) təkrarlanmasın.
+  $('#consent').innerHTML = renderQeydModal(qeydDict)
+
+  // Başqa səhifədəki pop-up-dan "Razıyam, başla" ilə gələn etibarlı seçim varsa, bu
+  // səhifənin öz pop-up-unu GÖSTƏRMƏ - sahələri doldurub birbaşa start()-u çağır.
+  const handoff = readStartHandoff('qeyd')
+  if (handoff) {
+    clearStartHandoff()
+    $('#code').value = handoff.code
+    $('#hand').value = handoff.hand ?? 'right'
+    $('#facing').value = handoff.facing ?? 'user'
+    $('#keep-video').checked = handoff.keepVideo !== false
+    await start()
+    return
+  }
+
   const saved = JSON.parse(localStorage.getItem('chevir-qeyd:last') ?? '{}')
   $('#code').value = saved.code ?? ''
   $('#hand').value = saved.hand ?? 'right'
@@ -61,6 +87,19 @@ async function boot() {
   $('#agree').addEventListener('change', ok)
   ok()
   $('#btn-consent').addEventListener('click', start)
+  initStartModal({
+    modal: $('#consent'), panel: $('#consent-panel'), closeBtn: $('#consent-close'),
+    // × həmişə modalı yerində bağlayır, istifadəçi səhifədə qalır. İcmaya yönləndirmə
+    // yalnız istifadəçi birbaşa ?start= ilə gəlib (bax startModalLauncher.js) VƏ geri
+    // qayıdacaq (eyni-mənşəli) səhifə yoxdursa qalır - əks halda boş kart görünərdi.
+    onClose: () => {
+      const cameViaStart = new URLSearchParams(location.search).has('start')
+      let hasReturnPlace = false
+      try { hasReturnPlace = Boolean(document.referrer) && new URL(document.referrer).origin === location.origin } catch { /* referrer yoxdur */ }
+      if (cameViaStart && !hasReturnPlace) window.location.href = pageHref('icma')
+      else $('#consent').hidden = true
+    },
+  })
 }
 
 async function start() {
@@ -74,6 +113,7 @@ async function start() {
   localStorage.setItem(`chevir-qeyd:consent:${st.code}`, JSON.stringify(consent))
   localStorage.setItem('chevir-qeyd:last', JSON.stringify({ code: st.code, hand: st.hand, facing: st.facing }))
   $('#who').textContent = `${st.code} · ${st.hand === 'right' ? 'sağ əl' : 'sol əl'}${st.keepVideo ? '' : ' · videosuz'}`
+  $('#who').hidden = false
   $('#consent').hidden = true
   $('#rec').hidden = false
   $('#stage').classList.toggle('no-mirror', st.facing === 'environment')
@@ -233,6 +273,7 @@ function showPrompt(i) {
   $('#prompt-group').textContent = p.group
   const inGroup = st.prompts.filter((x) => x.group === p.group)
   $('#prompt-pos').textContent = `${inGroup.indexOf(p) + 1}/${inGroup.length}`
+  $('#prompt-pos').hidden = false
   $('#prompt-text').textContent = p.text
   $('#prompt-note').textContent = p.note ?? ''
   $('#prompt-how').textContent = {
@@ -256,6 +297,7 @@ function renderList() {
     title="${p.text.replace(/"/g, '&quot;')}">${p.kind === 'sentence' ? p.id : p.text}${n(p) > 1 ? ` ×${n(p)}` : ''}</button>`).join('')
   const done = st.prompts.filter((p) => n(p)).length
   $('#done-count').textContent = `${done}/${st.prompts.length}`
+  $('#done-count').hidden = false
 }
 
 async function refreshClips() {
@@ -263,6 +305,7 @@ async function refreshClips() {
   const bytes = st.clips.reduce((s, c) => s + (c.video?.size ?? 0) + c.t.length * 562 * 4, 0)
   const fresh = st.clips.filter((c) => !c.exported).length
   $('#store-info').textContent = `${st.clips.length} yazı · ${(bytes / 1e6).toFixed(1)} MB · ${fresh} yeni`
+  $('#store-info').hidden = false
 }
 
 /* ── endirmə ── */
@@ -328,4 +371,4 @@ document.addEventListener('keydown', (e) => {
   toggleRecording()
 })
 
-boot().catch((err) => { console.error(err); $('#who').textContent = `yüklənmədi: ${err.message}` })
+boot().catch((err) => { console.error(err); $('#who').textContent = `yüklənmədi: ${err.message}`; $('#who').hidden = false })

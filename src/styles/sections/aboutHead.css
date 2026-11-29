@@ -1,0 +1,84 @@
+/* ---------- /haqqimizda: tam ekran başlıq ---------- */
+/* Sərt açıq (--cloud) - naviqasiyanın is-light aşkarlaması üçün
+   hero.js-dəki siyahıya (.haqqimizda/main.js-in öz siyahısına) daxildir. */
+
+.about-head {
+  position: relative;
+  min-height: 100svh;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  background: var(--cloud);
+  color: var(--ink-on-light);
+  padding: var(--navbar-h) var(--page-pad-x) 6rem;
+}
+
+.about-head__title {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  column-gap: 0.32em;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  font-size: var(--t-page);
+}
+
+.about-head__title-light {
+  font-weight: 400;
+  color: var(--ink-on-light-muted);
+}
+
+.about-head__title-bold {
+  font-weight: 700;
+  color: var(--bridge-blue);
+}
+
+.about-head__lead {
+  margin: 1.5rem auto 0;
+  max-width: 40rem;
+  font-size: var(--fs-body);
+  line-height: 1.6;
+  color: var(--ink-on-light-muted);
+}
+
+.about-head__cue {
+  position: absolute;
+  left: 50%;
+  bottom: 2rem;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: var(--fs-small);
+  font-weight: 500;
+  color: var(--ink-on-light-muted);
+  text-decoration: none;
+}
+
+.about-head__cue-icon {
+  width: 18px;
+  height: 18px;
+  color: var(--chevir-blue);
+  animation: about-head-cue 1.8s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+@keyframes about-head-cue {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(5px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .about-head__cue-icon {
+    animation: none;
+  }
+}

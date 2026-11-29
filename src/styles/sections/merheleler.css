@@ -1,0 +1,451 @@
+/* ---------- /merheleler: kompakt başlıq (team-head ilə eyni naxış) ---------- */
+/* Şaquli padding (navbar-dan boşluq + alt boşluq) paylaşılan .page-head
+   sinfindən gəlir (bax base.css) - burada yalnız üfüqi padding/rəng qalır. */
+
+.merheleler-head {
+  background: var(--cloud);
+  color: var(--ink-on-light);
+  text-align: center;
+  padding-inline: var(--page-pad-x);
+}
+
+.merheleler-head__title {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  column-gap: 0.32em;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  font-size: var(--t-page);
+}
+
+.merheleler-head__title-light {
+  font-weight: 400;
+  color: var(--ink-on-light-muted);
+}
+
+.merheleler-head__title-bold {
+  font-weight: 700;
+  color: var(--bridge-blue);
+}
+
+/* ---------- Track: 3 sütunlu scroll-progress roadmap ---------- */
+/* Başlıqdan sonra (.page-head, bax base.css) əlavə section-səviyyəli
+   şaquli padding YOXDUR - başlıqla track arası YALNIZ --page-head-pb
+   (~4rem) qalsın deyə yuxarı padding sıfırlanır. Aşağı padding 72px -
+   bundan sonra gələn .merheleler-cards bölməsi ilə sabit məsafə saxlayır. */
+
+.merheleler-rows {
+  background: var(--cloud);
+  color: var(--ink-on-light);
+  padding-inline: var(--page-pad-x);
+  padding-top: 0;
+  padding-bottom: 72px;
+}
+
+/* .reveal (content.css) animasiya edərkən ÖZÜNDƏ transform daşıyır (hazır
+   olana qədər translateY) - bu, transform-lu elementin HƏR yerləşdiyi
+   ağacda yeni containing block yaradır və içindəki position:sticky-ni
+   (bax .merheleler-pin) sındırır. Yalnız bu bölmədə reveal-in sürüşmə
+   hissəsini söndürürük (opacity hələ də işləyir) ki, sticky etibarlı olsun -
+   digər səhifələrdəki ümumi .reveal buna görə dəyişmir. */
+.merheleler-rows > .reveal {
+  transform: none;
+}
+
+.merheleler-pin {
+  position: relative;
+}
+
+.merheleler-pin.is-pinned {
+  height: var(--pin-wrapper-height);
+}
+
+.merheleler-pin.is-pinned .merheleler-track {
+  position: sticky;
+  top: var(--pin-top);
+}
+
+.merheleler-track {
+  position: relative;
+}
+
+.merheleler-track__line {
+  position: absolute;
+  top: 15px;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: #9db2d6;
+}
+
+.merheleler-track__fill {
+  width: 100%;
+  height: 100%;
+  transform: scaleX(0);
+  transform-origin: left;
+  will-change: transform;
+  background: var(--chevir-blue);
+}
+
+.merheleler-grid {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 24px;
+}
+
+.merheleler-column {
+  display: flex;
+  flex-direction: column;
+  opacity: 0.5;
+  transition: opacity 0.5s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.merheleler-column.is-active {
+  opacity: 1;
+}
+
+.merheleler-column__head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 32px;
+  margin-bottom: 24px;
+}
+
+.merheleler-node {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  background: var(--cloud);
+  border: 2px solid #9db2d6;
+  transition: background-color 0.5s cubic-bezier(0.22, 0.61, 0.36, 1),
+    border-color 0.5s cubic-bezier(0.22, 0.61, 0.36, 1),
+    box-shadow 0.5s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.merheleler-node.is-active {
+  background: var(--chevir-blue);
+  border-color: var(--chevir-blue);
+  box-shadow: 0 0 0 6px rgba(0, 113, 239, 0.18);
+}
+
+.merheleler-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 5px 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.merheleler-pill--now {
+  background: var(--chevir-blue);
+  color: #fff;
+}
+
+.merheleler-pill--now::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #fff;
+}
+
+.merheleler-pill--next {
+  background: #dfeafd;
+  color: var(--bridge-blue);
+}
+
+.merheleler-pill--future {
+  background: var(--cloud);
+  border: 1px dashed #9db2d6;
+  color: #5d6e90;
+}
+
+/* ---------- Trackcard (sütun kartı - aşağıdakı "Alt kartlar" (İcma/İnvestorlar)
+   bölməsinin .merheleler-card sinfindən FƏRQLİDİR, qəsdən ayrı adlandırılıb,
+   adlar üst-üstə düşsəydi iki bölmənin stilləri toqquşardı) ---------- */
+
+.merheleler-trackcard {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  background: #fff;
+  border: 1px solid #d5e0f1;
+  border-radius: 24px;
+  padding: 20px;
+  transition: border-color 0.5s cubic-bezier(0.22, 0.61, 0.36, 1),
+    box-shadow 0.5s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.merheleler-trackcard.is-active {
+  border-color: var(--chevir-blue);
+  box-shadow: 0 12px 32px rgba(0, 113, 239, 0.14);
+}
+
+.merheleler-trackcard__visual {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 180px;
+  margin-bottom: 22px;
+}
+
+.merheleler-trackcard__title {
+  margin: 0 0 10px;
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.merheleler-trackcard__desc {
+  margin: 0;
+  font-size: var(--t-body);
+  line-height: 1.6;
+  color: #5d6e90;
+}
+
+@media (min-width: 768px) {
+  .merheleler-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 28px;
+  }
+
+  .merheleler-track__line {
+    top: 15px;
+  }
+
+  .merheleler-trackcard__visual {
+    height: 210px;
+  }
+}
+
+/* ---------- Mobil: şaquli xətt, düyünlər xəttin üstündə ---------- */
+/* .merheleler-node mobil rejimdə flow-da qalır (hündürlük boşluğu buraxmaq
+   üçün), yalnız margin-left ilə sola, düz xəttin (left:15px) üstünə çəkilir -
+   32px düyünün mərkəzi beləcə 15+16=... düzəlişi: mərkəz xəttin left-inə düşsün
+   deyə margin-left -48px (düyün sol kənarı column-un padding-box-un
+   sıfır nöqtəsində başlayır, mərkəzi 16px - xəttin left:15px-i ilə üst-üstə). */
+
+@media (max-width: 767px) {
+  .merheleler-track__line {
+    top: 0;
+    bottom: 0;
+    left: 15px;
+    right: auto;
+    width: 2px;
+    height: auto;
+  }
+
+  .merheleler-track__fill {
+    width: 100%;
+    height: 100%;
+    transform: scaleY(0);
+    transform-origin: top;
+  }
+
+  .merheleler-column {
+    padding-left: 48px;
+    position: relative;
+  }
+
+  .merheleler-node {
+    margin-left: -48px;
+  }
+}
+
+/* ---------- İndi: kod bloku ---------- */
+
+.merheleler-code {
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.75rem;
+  background: var(--midnight);
+  border-radius: 20px;
+  padding: 1.5rem;
+}
+
+.merheleler-code__tag {
+  align-self: flex-start;
+  padding: 0.2rem 0.65rem;
+  border-radius: 999px;
+  background: rgba(243, 247, 252, 0.12);
+  color: var(--ink-on-dark-muted);
+  font-size: var(--t-small);
+  font-weight: 600;
+}
+
+.merheleler-code__block {
+  margin: 0;
+  color: var(--ink-on-dark);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.85rem;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* ---------- Növbəti: telefon çərçivəsi ---------- */
+
+.merheleler-phone {
+  height: 100%;
+  aspect-ratio: 9 / 16;
+  background: var(--midnight);
+  border-radius: 1.75rem;
+  padding: 0.5rem;
+}
+
+.merheleler-phone__screen {
+  width: 100%;
+  height: 100%;
+  border-radius: 1.25rem;
+  overflow: hidden;
+}
+
+.merheleler-phone__img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* ---------- Gələcək: lüğət siyahısı ---------- */
+
+.merheleler-dict {
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid #d5e0f1;
+  border-radius: 16px;
+  padding: 6px 18px;
+  mask-image: linear-gradient(#000 60%, transparent);
+  -webkit-mask-image: linear-gradient(#000 60%, transparent);
+}
+
+.merheleler-dict__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.merheleler-dict__item {
+  padding: 9px 0;
+  border-bottom: 1px solid #e6edf8;
+  font-size: 16px;
+  color: var(--ink-on-light);
+}
+
+/* ---------- Alt kartlar: İcma (tünd) + İnvestorlar (açıq) ---------- */
+
+.merheleler-cards {
+  background: var(--cloud);
+  color: var(--ink-on-light);
+  padding: 0 var(--page-pad-x) clamp(3rem, 7vw, 5rem);
+}
+
+.merheleler-cards__grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.25rem;
+}
+
+@media (min-width: 800px) {
+  .merheleler-cards__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.merheleler-card {
+  border-radius: 1.5rem;
+  padding: clamp(1.75rem, 3.5vw, 2.5rem);
+}
+
+.merheleler-card--dark {
+  background: var(--midnight);
+  color: var(--ink-on-dark);
+}
+
+.merheleler-card--light {
+  background: rgba(9, 22, 56, 0.04);
+  border: 1px solid rgba(9, 22, 56, 0.12);
+  color: var(--ink-on-light);
+}
+
+.merheleler-card__heading {
+  margin: 0;
+  font-size: var(--t-item-lg);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.merheleler-card__desc {
+  margin-top: 0.6rem;
+  max-width: 26rem;
+  font-size: var(--t-body);
+  line-height: 1.55;
+}
+
+.merheleler-card--dark .merheleler-card__desc {
+  color: var(--ink-on-dark-muted);
+}
+
+.merheleler-card--light .merheleler-card__desc {
+  color: var(--ink-on-light-muted);
+}
+
+.merheleler-card__cta {
+  margin-top: 1.5rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.75rem 1.5rem;
+  border-radius: 999px;
+  font-size: var(--t-body);
+  font-weight: 600;
+  text-decoration: none;
+  transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.merheleler-card__cta:hover {
+  transform: translateY(-2px);
+}
+
+.merheleler-card--dark .merheleler-card__cta {
+  background: var(--brand-gradient);
+  color: #fff;
+}
+
+.merheleler-card--light .merheleler-card__cta {
+  background: var(--midnight);
+  color: var(--ink-on-dark);
+}
+
+.merheleler-card__link-icon {
+  width: 11px;
+  height: 11px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .merheleler-card__cta {
+    transition: none;
+  }
+
+  .merheleler-column,
+  .merheleler-node,
+  .merheleler-trackcard {
+    transition: none;
+  }
+}

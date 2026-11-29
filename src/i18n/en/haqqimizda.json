@@ -1,0 +1,11 @@
+{
+  "meta.title": "About - Chevir",
+  "meta.description": "Two-way translation between sign language and spoken language: the problem it solves, how it is built, and what it has achieved so far.",
+  "meta.ogImage": "https://chevirapp.com/og-image-en-v2.png",
+  "meta.ogImageAlt": "Chevir logo with the tagline \"Sign language, made audible.\"",
+
+  "hero.title.line1": "How Chevir",
+  "hero.title.line2": "works.",
+  "hero.lead": "Two-way translation between sign language and spoken language: the problem it solves, how it is built, and what it has achieved so far.",
+  "hero.scrollCue": "Scroll down"
+}

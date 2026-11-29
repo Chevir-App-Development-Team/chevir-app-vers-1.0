@@ -1,0 +1,21 @@
+{
+  "meta.title": "Növbəti addımlarımız - Chevir",
+  "meta.description": "Chevir-in API, mobil tətbiq və dataset genişlənməsi üzrə yol xəritəsi.",
+  "meta.ogImage": "https://chevirapp.com/og-image-az-v2.png",
+  "meta.ogImageAlt": "Chevir loqosu və \"Jest dilini eşidilən edirik\" sloqanı",
+
+  "head.title.line1": "Növbəti",
+  "head.title.line2": "addımlarımız.",
+
+  "row.0.label": "İndi",
+  "row.0.exampleLabel": "nümunə",
+  "row.1.label": "Növbəti",
+  "row.2.label": "Gələcək",
+
+  "card.0.heading": "İcmaya qoşul",
+  "card.0.desc": "Jest dilini bizimlə öyrən, yeni alətləri hamıdan əvvəl sına.",
+  "card.0.cta": "Qoşul",
+  "card.1.heading": "İnvestorlar üçün",
+  "card.1.desc": "Chevir-in Seeder səhifəsi: komanda, nəticələr və investisiya imkanı.",
+  "card.1.cta": "Seeder-də bax"
+}

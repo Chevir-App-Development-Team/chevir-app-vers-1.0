@@ -320,6 +320,9 @@ html[data-theme='light'] body.tercume .spelled i {
 }
 
 .tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   appearance: none;
   border: 0;
   border-bottom: 2px solid transparent;
@@ -331,6 +334,30 @@ html[data-theme='light'] body.tercume .spelled i {
   border-radius: 4px;
   cursor: pointer;
   transition: color 0.15s, var(--press-transition);
+}
+
+/* Tab etiketlərindəki "A → B" oxunun vizual əvəzi (mətn ox simvolu yerinə) -
+   əlçatan ad aria-label-də köhnə tam mətni saxlayır, bu element aria-hidden. */
+.tab .flow {
+  display: inline-flex;
+  align-items: center;
+}
+
+.tab .flow::before {
+  content: '';
+  width: 16px;
+  height: 1.5px;
+  background: currentColor;
+  opacity: 0.55;
+}
+
+.tab .flow::after {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.8;
 }
 
 .tab:hover {
@@ -741,6 +768,39 @@ html[data-theme='light'] #t2s-skeleton::after {
 .btn-ghost:hover:not(:disabled) {
   background: var(--t-btn-hover);
   border-color: var(--t-btn-border-hover);
+}
+
+/* "Canlı danış" (tercume/index.html) - yeganə <a class="btn">, button yoldaşlarından
+   fərqli olaraq default alt xətt göstərir və mərkəzləşmir - .btn/.btn-ghost-ə TOXUNULMUR
+   (button-lara da təsir edərdi), yalnız bu linkə yönləndirilir. */
+body.tercume a.btn {
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+/* "Canlı danış" düyməsindəki ox simvolunun vizual əvəzi - statik nöqtə,
+   animasiya yoxdur (bax CLAUDE.md tapşırığı). */
+.live {
+  position: relative;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--t-accent);
+}
+
+.live::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(77, 160, 255, 0.35);
+}
+
+html[data-theme='light'] .live::after {
+  border-color: rgba(0, 113, 239, 0.35);
 }
 
 .field {
@@ -2319,6 +2379,15 @@ body.is-fit .fit-tabpanel.is-active > .card:last-child .words {
     order: 0; /* @media max-width:1099px-dəki order:4-ü neytrallaşdırır */
   }
 
+  /* #topbar-ctrl-s2t .row-dakı 3 nowrap düymə (flex:none) bir sətirdə
+     sıxılmır - min-content eni konteynerdən enli olub bütün .panel
+     sütununu (və onunla .stage-i) genişləndirirdi, üfüqi daşmaya səbəb
+     olurdu (ölçülüb: .row 371px, konteyner 366px). wrap ikinci sətrə
+     buraxır, hər düymə öz enində qalır. */
+  .topbar-ctrl .row {
+    flex-wrap: wrap;
+  }
+
   /* .page-title (h1+p) mock-da göstərilmir - vizual gizli (is-fit-in eyni
      texnikası), DOM sırası dəyişməsin deyə order silinir (aşağıda) - bu
      da .tabs-in .status-dan ƏVVƏL görünməsini təmin edir (mock sırası:
@@ -2539,6 +2608,15 @@ html[data-theme='light'] body.tercume [data-navbar] .navbar__lang-link.is-active
   opacity: 1;
 }
 
+/* "Sistemi sına" ghost düyməsi - defolt (yuxarıda, navbar.css) ağ kontur
+   tünd fon üçündür, açıq temada home-un `.is-light .navbar__try` ilə EYNİ
+   dəyərlər (navbar.css) birbaşa götürülüb. */
+html[data-theme='light'] body.tercume [data-navbar] .navbar__try {
+  color: #0021bf;
+  border-color: rgba(0, 113, 239, 0.45);
+  background: rgba(0, 113, 239, 0.06);
+}
+
 html[data-theme='light'] body.tercume [data-navbar] .navbar__toggle {
   border-color: rgba(9, 22, 56, 0.25);
   background: rgba(9, 22, 56, 0.06);
@@ -2558,6 +2636,39 @@ html[data-theme='light'] body.tercume [data-navbar].is-scrolled {
 }
 
 /* CTA (Pilot tərəfdaş olun) hər iki temada eyni mavi+ağ qalır - toxunulmur. */
+
+/* Dropdown panelləri (Haqqımızda/Alətlər/İcma/Növbəti, bax navbar.js/
+   navbar.css `.navbar__panel`) - defolt (navbar.css) ağ kartdır, /tercume-da
+   öz tema tokenlərinə keçir. TƏK qayda kifayətdir - `--panel`/`--ink`/
+   `--ink-2`/`--line` (body.tercume, yuxarıda §3a) artıq dark/light-a görə
+   düzgün dəyəri verir, ayrıca light-only blok lazım deyil. */
+body.tercume [data-navbar] .navbar__panel {
+  background: var(--panel);
+  border-color: var(--line);
+}
+
+body.tercume [data-navbar] .navbar__panel-item:hover,
+body.tercume [data-navbar] .navbar__panel-item:focus-visible {
+  background: var(--panel-2);
+}
+
+body.tercume [data-navbar] .navbar__panel-item-title {
+  color: var(--ink);
+}
+
+body.tercume [data-navbar] .navbar__panel-item.is-muted .navbar__panel-item-title,
+body.tercume [data-navbar] .navbar__panel-item-desc,
+body.tercume [data-navbar] .navbar__soon-badge {
+  color: var(--ink-2);
+}
+
+body.tercume [data-navbar] .navbar__soon-badge {
+  border-color: var(--line);
+}
+
+body.tercume [data-navbar] .navbar__ext-icon {
+  color: var(--ink);
+}
 
 /* ══════════════════════════════════════════════════════════
    Tema keçid düyməsi — naviqasiyada (.navbar__end, AZ|EN-dən sonra,

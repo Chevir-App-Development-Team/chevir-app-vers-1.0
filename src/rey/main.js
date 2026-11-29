@@ -10,14 +10,22 @@ import '../styles/base.css'
 import '../styles/sections/navbar.css'
 import '../tercume/tercume.css'
 import '../tercume/tool.css'
-import { navbarMarkup, initScrollShadow } from '../sections/navbar.js'
+import { navbarMarkup, initScrollShadow, pageHref } from '../sections/navbar.js'
 import { ASSET_BASE, WORDS_BASE } from '../tercume/paths.js'
 import { WordLexicon } from '../tercume/words.js'
 import { TextToSign, loadPoses } from '../tercume/t2s.js'
 import { csvLine, download } from '../tercume/tool.js'
+import { initToolTheme } from '../lib/toolTheme.js'
+import { initNavbarHeightVar } from '../lib/navbarHeight.js'
+import { initStartModal } from '../lib/startModal.js'
+import { renderReyModal } from '../lib/startModalUi.js'
+import { readStartHandoff, clearStartHandoff } from '../lib/startHandoff.js'
+import reyDict from '../i18n/az/rey.json'
 
 document.querySelector('#site-nav').outerHTML = navbarMarkup({ page: 'tercume' })
 initScrollShadow(document.querySelector('[data-navbar]'))
+initToolTheme()
+initNavbarHeightVar()
 
 const $ = (s) => document.querySelector(s)
 const $$ = (s) => [...document.querySelectorAll(s)]
@@ -40,12 +48,41 @@ async function boot() {
   st.items = data.items
   st.release = data.release
   $('#release').textContent = `buraxılış ${data.release}`
+  $('#release').hidden = false
+
+  // Modalın markup-u JS-dən qurulur (src/lib/startModalUi.js, az/rey.json) ki, mətn başqa
+  // səhifədən açılan eyni pop-up-la (src/lib/startModalLauncher.js) təkrarlanmasın.
+  $('#start').innerHTML = renderReyModal(reyDict)
+
+  // Başqa səhifədəki pop-up-dan "Başla" ilə gələn etibarlı seçim varsa, bu səhifənin öz
+  // pop-up-unu GÖSTƏRMƏ - kodu doldurub birbaşa begin()-i çağır.
+  const handoff = readStartHandoff('rey')
+  if (handoff) {
+    clearStartHandoff()
+    $('#code').value = handoff.code
+    await begin()
+    return
+  }
+
   const code = $('#code')
   code.value = localStorage.getItem('chevir-rey:code') ?? ''
   const ok = () => { $('#btn-begin').disabled = !/^[\p{L}\d_-]{1,12}$/u.test(code.value.trim()) }
   code.addEventListener('input', ok)
   ok()
   $('#btn-begin').addEventListener('click', begin)
+  initStartModal({
+    modal: $('#start'), panel: $('#start-panel'), closeBtn: $('#start-close'),
+    // × həmişə modalı yerində bağlayır, istifadəçi səhifədə qalır. İcmaya yönləndirmə
+    // yalnız istifadəçi birbaşa ?start= ilə gəlib (bax startModalLauncher.js) VƏ geri
+    // qayıdacaq (eyni-mənşəli) səhifə yoxdursa qalır - əks halda boş kart görünərdi.
+    onClose: () => {
+      const cameViaStart = new URLSearchParams(location.search).has('start')
+      let hasReturnPlace = false
+      try { hasReturnPlace = Boolean(document.referrer) && new URL(document.referrer).origin === location.origin } catch { /* referrer yoxdur */ }
+      if (cameViaStart && !hasReturnPlace) window.location.href = pageHref('icma')
+      else $('#start').hidden = true
+    },
+  })
 }
 
 async function begin() {
@@ -97,6 +134,7 @@ function show(i) {
   const t2s = it.dir === 't2s'
   $('#item-title').textContent = `${it.id} · ${t2s ? 'mətn → işarə' : 'işarə → mətn'}`
   $('#progress').textContent = `${i + 1}/${st.items.length}`
+  $('#progress').hidden = false
   for (const el of $$('[data-dir]')) el.hidden = el.dataset.dir !== it.dir
   $('#answer').value = a.answer ?? ''
   $('#correction').value = a.correction ?? ''
@@ -110,7 +148,7 @@ function show(i) {
   }
   $('#btn-play').textContent = t2s ? 'Göstər' : 'İşarələri göstər'
   $('#btn-prev').disabled = i === 0
-  $('#btn-next').textContent = i === st.items.length - 1 ? 'Saxla' : 'Saxla və növbəti →'
+  $('#btn-next').textContent = i === st.items.length - 1 ? 'Saxla' : 'Saxla və növbəti'
   renderList()
 }
 
@@ -132,6 +170,7 @@ function collect() {
 function renderList() {
   const done = st.items.filter((it) => st.answers[it.id]?.done).length
   $('#done-count').textContent = `${done}/${st.items.length}`
+  $('#done-count').hidden = false
   $('#items').innerHTML = st.items.map((it, k) => `<button data-k="${k}" class="${st.answers[it.id]?.done ? 'done' : ''}${k === st.i ? ' is-on' : ''}"
     title="${it.dir === 't2s' ? 'mətn → işarə' : 'işarə → mətn'}">${it.id}</button>`).join('')
 }
@@ -160,4 +199,4 @@ $('#items').addEventListener('click', (e) => {
 })
 $('#btn-export').addEventListener('click', exportCsv)
 
-boot().catch((err) => { console.error(err); $('#release').textContent = `yüklənmədi: ${err.message}` })
+boot().catch((err) => { console.error(err); $('#release').textContent = `yüklənmədi: ${err.message}`; $('#release').hidden = false })
