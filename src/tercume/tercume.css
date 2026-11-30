@@ -81,7 +81,11 @@
   /* ── kölgələr/overlay-lər (rəngsiz səth effektləri) ── */
   --t-shadow-sm: rgba(0, 0, 0, 0.35);
   --t-shadow-lg: rgba(0, 0, 0, 0.6);
-  --t-shadow-stage: rgba(0, 0, 0, 0.45);
+  /* Sticky stage (.stage/.tool-main .viewport) yapışanda görünən kölgə -
+     yalnız `.is-stuck` siniflə (bax src/lib/stuckShadow.js), həmişə aktiv
+     DEYİL. Köhnə `--t-shadow-stage` (0.45, hər iki temada eyni, HƏMİŞƏ
+     aktiv idi) yarıya endirilib. */
+  --t-shadow-stuck: rgba(0, 0, 0, 0.22);
   --t-popup-shadow: rgba(0, 0, 0, 0.55);
   --t-label-bg: rgba(6, 13, 36, 0.78);
   --t-ring-bg: rgba(6, 13, 36, 0.55);
@@ -238,6 +242,9 @@ html[data-theme='light'] body.tercume {
      pred-bar-dim) - indi əksinə, açıq fon üzərində AZ-görünən tünd overlay */
   --t-ring-track: rgba(9, 22, 56, 0.12);
   --t-pred-bar-dim: rgba(9, 22, 56, 0.18);
+  /* Sticky stage kölgəsi - dark-dakı 0.22-dən yüngül, açıq fonda eyni
+     görünmə gücü üçün (ink-tinted, digər light overlay-lərlə eyni məntiq). */
+  --t-shadow-stuck: rgba(9, 22, 56, 0.15);
 
   /* Cyber skeleton (3D, skeleton.js) - rəng kodları (cyan #3fc1e8, pink #ff4f97, amber #f5b94f)
      dark ilə TAM EYNİDİR, heç bir override yoxdur, :root-dan miras alınır. Yalnız parıltı
@@ -2292,6 +2299,30 @@ body.is-fit .fit-tabpanel.is-active > .card:last-child .words {
   .stage .viewport {
     min-height: 0;
   }
+
+  /* Yapışma kölgəsi - YALNIZ `.is-stuck` (bax src/lib/stuckShadow.js) ilə
+     görünür, səhifə açılanda/tam yuxarıda YOXDUR. Backdrop (::before,
+     mobil blokunda) burada yoxdur - planşetdə .stage kartların altından
+     keçmir, yalnız kölgə lazımdır. */
+  .stage::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    box-shadow: 0 16px 20px -14px var(--t-shadow-stuck);
+    opacity: 0;
+    transition: opacity 0.2s ease;
+    pointer-events: none;
+  }
+
+  .stage.is-stuck::after {
+    opacity: 1;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .stage::after {
+      transition: none;
+    }
+  }
 }
 
 /* ══════════════════════════════════════════════════════════
@@ -2347,8 +2378,31 @@ body.is-fit .fit-tabpanel.is-active > .card:last-child .words {
     position: absolute;
     inset: -6px -12px -10px;
     background: var(--t-bg-top);
-    box-shadow: 0 24px 24px -16px var(--t-shadow-stage);
     z-index: -1;
+  }
+
+  /* Yapışma kölgəsi - backdrop-dan (yuxarıdaki ::before) ayrı pseudo-element,
+     YALNIZ `.is-stuck`-da görünür (bax src/lib/stuckShadow.js). Əvvəllər bu
+     kölgə ::before-un özündə, HƏMİŞƏ aktiv idi. */
+  .stage::after {
+    content: '';
+    position: absolute;
+    inset: -6px -12px -10px;
+    box-shadow: 0 24px 24px -16px var(--t-shadow-stuck);
+    z-index: -1;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+    pointer-events: none;
+  }
+
+  .stage.is-stuck::after {
+    opacity: 1;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .stage::after {
+      transition: none;
+    }
   }
 
   .stage .viewport {

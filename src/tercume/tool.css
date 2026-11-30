@@ -203,6 +203,29 @@ body.tool {
     min-height: 0;
     border-radius: var(--radius);
   }
+
+  /* Yapışma kölgəsi - YALNIZ `.is-stuck` ilə (bax src/lib/stuckShadow.js),
+     tercume.css-dəki `.stage::after` ilə eyni fikir/token. */
+  .tool-main .viewport::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: 0 16px 20px -14px var(--t-shadow-stuck);
+    opacity: 0;
+    transition: opacity 0.2s ease;
+    pointer-events: none;
+  }
+
+  .tool-main .viewport.is-stuck::after {
+    opacity: 1;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tool-main .viewport::after {
+      transition: none;
+    }
+  }
 }
 
 /* ══════════════════════════════════════════════════════════
@@ -230,6 +253,29 @@ body.tool {
        `.stage .viewport{min-height:0}` qaydası ilə eyni fikir. */
     min-height: 0;
     border-radius: var(--radius);
+  }
+
+  /* Yapışma kölgəsi - YALNIZ `.is-stuck` ilə (bax src/lib/stuckShadow.js),
+     planşet blokundaki (yuxarıda) EYNİ qayda. */
+  .tool-main .viewport::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: 0 16px 20px -14px var(--t-shadow-stuck);
+    opacity: 0;
+    transition: opacity 0.2s ease;
+    pointer-events: none;
+  }
+
+  .tool-main .viewport.is-stuck::after {
+    opacity: 1;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tool-main .viewport::after {
+      transition: none;
+    }
   }
 
   /* Başlıq yanındaki etiket (#who - "p01 · sağ əl", #release - "buraxılış

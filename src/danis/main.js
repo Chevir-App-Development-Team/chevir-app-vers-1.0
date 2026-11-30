@@ -21,11 +21,13 @@ import { HAND_CONNECTIONS } from '../tercume/hands.js'
 import { mountCorrectionsBar, renderSentence, sentenceEntry } from '../tercume/correct.js'
 import { initToolTheme } from '../lib/toolTheme.js'
 import { initNavbarHeightVar } from '../lib/navbarHeight.js'
+import { initStuckShadow } from '../lib/stuckShadow.js'
 
 document.querySelector('#site-nav').outerHTML = navbarMarkup({ page: 'tercume' })
 initScrollShadow(document.querySelector('[data-navbar]'))
 initToolTheme()
 initNavbarHeightVar()
+initStuckShadow(document.querySelector('.danis-view'))
 
 const $ = (s) => document.querySelector(s)
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])

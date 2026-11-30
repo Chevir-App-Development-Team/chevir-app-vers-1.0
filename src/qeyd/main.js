@@ -20,11 +20,13 @@ import { initStartModal } from '../lib/startModal.js'
 import { renderQeydModal } from '../lib/startModalUi.js'
 import { readStartHandoff, clearStartHandoff } from '../lib/startHandoff.js'
 import qeydDict from '../i18n/az/qeyd.json'
+import { initStuckShadow } from '../lib/stuckShadow.js'
 
 document.querySelector('#site-nav').outerHTML = navbarMarkup({ page: 'tercume' })
 initScrollShadow(document.querySelector('[data-navbar]'))
 initToolTheme()
 initNavbarHeightVar()
+initStuckShadow(document.querySelector('#stage'))
 
 const $ = (s) => document.querySelector(s)
 const BASE = import.meta.env?.BASE_URL ?? '/'

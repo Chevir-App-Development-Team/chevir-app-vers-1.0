@@ -307,6 +307,30 @@ html[data-theme='light'] body.tool .danis-text .muted {
     height: 72px;
     padding: 10px 22px 8px;
   }
+
+  /* Yapışma kölgəsi - YALNIZ `.is-stuck` ilə (bax src/lib/stuckShadow.js),
+     tercume.css-dəki `.stage::after`/tool.css-dəki `.tool-main .viewport::after`
+     ilə eyni fikir/token. */
+  .viewport.danis-view::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: 0 16px 20px -14px var(--t-shadow-stuck);
+    opacity: 0;
+    transition: opacity 0.2s ease;
+    pointer-events: none;
+  }
+
+  .viewport.danis-view.is-stuck::after {
+    opacity: 1;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .viewport.danis-view::after {
+      transition: none;
+    }
+  }
 }
 
 /* ══════════════════════════════════════════════════════════
@@ -365,5 +389,27 @@ html[data-theme='light'] body.tool .danis-text .muted {
   .danis-caption {
     position: relative;
     flex: none;
+  }
+
+  /* Yapışma kölgəsi - planşet blokundaki (yuxarıda) EYNİ qayda. */
+  .viewport.danis-view::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: 0 16px 20px -14px var(--t-shadow-stuck);
+    opacity: 0;
+    transition: opacity 0.2s ease;
+    pointer-events: none;
+  }
+
+  .viewport.danis-view.is-stuck::after {
+    opacity: 1;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .viewport.danis-view::after {
+      transition: none;
+    }
   }
 }

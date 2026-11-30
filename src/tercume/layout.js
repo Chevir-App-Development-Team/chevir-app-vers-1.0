@@ -1,3 +1,5 @@
+import { initStuckShadow } from '../lib/stuckShadow.js';
+
 // Masaüstü "fit" düzülüşü (Variant A): yalnız CSS sinif/aria-selected toggle edir,
 // heç bir DOM elementini daşımır/dublikatlaşdırmır, s2t/t2s/ML datasına toxunmur.
 const FIT_QUERY = '(min-width: 1100px) and (min-height: 560px)';
@@ -483,6 +485,7 @@ function boot() {
   initSpelledTimeline();
   alignOynatmaToStage();
   initFit();
+  document.querySelectorAll('.stage').forEach(initStuckShadow);
 }
 
 if (document.readyState === 'loading') {
