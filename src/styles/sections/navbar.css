@@ -111,8 +111,8 @@
    sönür/yanır, flaş olmadan (hər ikisi həmişə DOM-dadır). */
 .navbar__logo {
   position: relative;
-  width: 26px;
-  height: 26px;
+  width: 30px;
+  height: 30px;
   flex-shrink: 0;
 }
 
