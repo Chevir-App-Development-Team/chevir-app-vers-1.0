@@ -2710,18 +2710,40 @@ html[data-theme='light'] body.tercume [data-navbar] .navbar__try {
   background: rgba(0, 113, 239, 0.06);
 }
 
-/* Tema düyməsi burgerlə eyni dizayndadır (bax aşağı `.theme-toggle`) - açıq
-   temada rəngi də BURADA, həmin burger qaydası ilə birgə saxlanılır ki, iki
-   düymə TAM eyni görünsün (dark temada hər ikisi onsuz da var(--t-line)/
-   var(--t-chip)-dən gəlir, bura ehtiyac yoxdur). */
+/* Burger və tema düyməsi (bax aşağı `.theme-toggle`) - hər iki temada ana
+   səhifənin HƏQİQİ burgeri ilə eyni rəng (DOM-dan ölçülüb, Playwright):
+   dark - home-un tünd bölmə üzərindəki defolt (--t-chip/--t-line DEYİL,
+   bunlar kart/kontur tokenləridir, home-un öz burgeri onlardan asılı
+   deyil) rgba(255,255,255,.08)/rgba(255,255,255,.25)/#eef3fc; light -
+   home-un `.navbar.is-light` üzərindəki dəyərlər var(--cloud)/
+   rgba(0,113,239,.22)/var(--bridge-blue). İkon fərqli (hamburger xətləri
+   vs günəş/ay), dairənin fon/kontur/ikon rəngi İKİ düymədə də eynidir. */
+body.tercume [data-navbar] .navbar__toggle,
+body.tercume .theme-toggle {
+  border-color: rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+body.tercume [data-navbar] .navbar__toggle-bar {
+  stroke: #eef3fc;
+}
+
+body.tercume .theme-toggle {
+  color: #eef3fc;
+}
+
 html[data-theme='light'] body.tercume [data-navbar] .navbar__toggle,
-html[data-theme='light'] .theme-toggle {
-  border-color: rgba(9, 22, 56, 0.25);
-  background: rgba(9, 22, 56, 0.06);
+html[data-theme='light'] body.tercume .theme-toggle {
+  border-color: rgba(0, 113, 239, 0.22);
+  background: #f3f7fc;
 }
 
 html[data-theme='light'] body.tercume [data-navbar] .navbar__toggle-bar {
-  background: #091638;
+  stroke: #0021bf;
+}
+
+html[data-theme='light'] body.tercume .theme-toggle {
+  color: #0021bf;
 }
 
 /* Scroll olunmuş vəziyyətdə paylaşılan tünd yarı-şəffaf zolaq (rgba(9,22,56,.82))
