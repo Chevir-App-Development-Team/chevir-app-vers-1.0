@@ -661,6 +661,97 @@ body.tool .tool-modal .consent-text ul {
   padding-left: 20px;
 }
 
+/* /qeyd/-in razılıq mətni - bağlı başlayan açılan bölmə (bax startModalUi.js
+   initConsentDisclosure()). Mobildə düz mətn kimi geniş yer tutub düymələrdən
+   ayrı/çöldə qalan açıq paraqraf kimi dayanırdı - indi başlıq + chevron düyməsi,
+   mətn yalnız açılanda görünür. YALNIZ /qeyd-in razılıq paneli (#consent-panel) -
+   /rey/-in öz popup-unda bu sinif heç yoxdur, toxunulmur. */
+#consent-panel .consent-disclosure {
+  margin: 0 0 12px;
+}
+
+#consent-panel .consent-disclosure__trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--tool-modal-line);
+  border-radius: 12px;
+  background: none;
+  color: var(--tool-modal-text);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+  appearance: none;
+}
+
+#consent-panel .consent-disclosure__trigger:hover {
+  background: var(--t-btn-hover);
+}
+
+#consent-panel .consent-disclosure__trigger:focus {
+  outline: none;
+}
+
+#consent-panel .consent-disclosure__trigger:focus-visible {
+  outline: 2px solid var(--chevir-blue);
+  outline-offset: 2px;
+}
+
+#consent-panel .consent-disclosure__chevron {
+  width: 12px;
+  height: 12px;
+  flex-shrink: 0;
+  color: var(--tool-modal-muted);
+  transition: transform 0.2s ease;
+}
+
+#consent-panel .consent-disclosure__trigger[aria-expanded='true'] .consent-disclosure__chevron {
+  transform: rotate(180deg);
+}
+
+/* Yığcam-aç texnikası (navbar.js-dəki mobil dropdown-un EYNİ fikri, bax navbar.css
+   grid-template-rows:0fr→1fr) - yüksəklik atlamadan hesablanır. */
+#consent-panel .consent-disclosure__panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  overflow: hidden;
+  transition: grid-template-rows 0.22s ease;
+}
+
+#consent-panel .consent-disclosure__panel.is-open {
+  grid-template-rows: 1fr;
+}
+
+#consent-panel .consent-disclosure__panel-inner {
+  min-height: 0;
+  overflow: hidden;
+  padding-top: 12px;
+}
+
+/* Mətn uzundursa yalnız BU bölmə daxilində şaquli scroll olur - forma sahələri və
+   "Razıyam, başla" düyməsi (sağ sütun/aşağıda) həmişə görünən qalır, bütöv panelin
+   hündürlüyü mətn uzunluğundan asılı olmur. */
+#consent-panel .consent-disclosure__panel-inner .consent-text {
+  max-height: 260px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #consent-panel .consent-disclosure__panel {
+    transition: none;
+  }
+
+  #consent-panel .consent-disclosure__chevron {
+    transition: none;
+  }
+}
+
 /* /rey/ "Başlamaq" popup-undakı "mətn → işarə" oxunun vizual əvəzi (.tab .flow,
    tercume.css-in eyni fikri, amma inline mətn üçün ölçü/boşluq fərqlidir). */
 body.tool .flow {

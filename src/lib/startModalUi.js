@@ -5,6 +5,23 @@
 // obyekti (loadNamespace()-dən və ya statik import-dan gələ bilər, fərq etmir).
 export const CLOSE_ICON_SVG = '<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13" /></svg>'
 
+const DISCLOSURE_CHEVRON_SVG = '<svg class="consent-disclosure__chevron" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.4 4.2 6 7.8 9.6 4.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>'
+
+// /qeyd/-in razılıq mətni bağlı (collapsed) başlayan açılan bölmədir (bax tool.css
+// `.consent-disclosure*`) - initConsentDisclosure() aşağıda tək düyməni qoşur, həm öz
+// səhifəsindən (qeyd/main.js), həm İSTƏNİLƏN səhifədən açılan eyni markup-dan
+// (startModalLauncher.js) çağırılır.
+export function initConsentDisclosure(root) {
+  const trigger = root.querySelector('#consent-text-trigger')
+  const panel = root.querySelector('#consent-text-panel')
+  if (!trigger || !panel) return
+  trigger.addEventListener('click', () => {
+    const open = trigger.getAttribute('aria-expanded') !== 'true'
+    trigger.setAttribute('aria-expanded', String(open))
+    panel.classList.toggle('is-open', open)
+  })
+}
+
 export function renderQeydModal(d) {
   return `
     <div class="tool-modal__backdrop"></div>
@@ -16,13 +33,24 @@ export function renderQeydModal(d) {
       </div>
       <div class="tool-modal__body tool-modal__body--2col">
         <div class="tool-modal__col">
-          <div class="consent-text" id="consent-text">
-            <p>${d.consentP1}</p>
-            <ul>
-              <li>${d.consentLi1}</li>
-              <li>${d.consentLi2}</li>
-            </ul>
-            <p>${d.consentP2}</p>
+          <div class="consent-disclosure">
+            <button type="button" class="consent-disclosure__trigger" id="consent-text-trigger"
+              aria-expanded="false" aria-controls="consent-text-panel">
+              <span>${d.consentToggleLabel}</span>
+              ${DISCLOSURE_CHEVRON_SVG}
+            </button>
+            <div class="consent-disclosure__panel" id="consent-text-panel">
+              <div class="consent-disclosure__panel-inner">
+                <div class="consent-text" id="consent-text">
+                  <p>${d.consentP1}</p>
+                  <ul>
+                    <li>${d.consentLi1}</li>
+                    <li>${d.consentLi2}</li>
+                  </ul>
+                  <p>${d.consentP2}</p>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
         <div class="tool-modal__col tool-modal__col--divider">

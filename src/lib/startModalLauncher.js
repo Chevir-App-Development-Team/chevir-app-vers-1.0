@@ -97,7 +97,7 @@ function wireSubmit(kind, root) {
 async function openStartModal(kind) {
   if (openRoot || (kind !== 'qeyd' && kind !== 'rey')) return
   try {
-    const [, { renderQeydModal, renderReyModal }, dict] = await Promise.all([
+    const [, { renderQeydModal, renderReyModal, initConsentDisclosure }, dict] = await Promise.all([
       import('../styles/start-modal.css'),
       import('./startModalUi.js'),
       loadNamespace(currentLang, kind),
@@ -111,6 +111,7 @@ async function openStartModal(kind) {
     root.innerHTML = `<div class="tool-modal" id="${wrapperId}">${inner}</div>`
     document.body.appendChild(root)
     openRoot = root
+    if (kind === 'qeyd') initConsentDisclosure(root)
 
     // Scroll kilidi/kompensasiyası initStartModal() daxilində mərkəzləşib (bax startModal.js) -
     // burda təkrarlanmır.

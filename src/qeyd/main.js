@@ -17,7 +17,7 @@ import { download, zipStore } from '../tercume/tool.js'
 import { initToolTheme } from '../lib/toolTheme.js'
 import { initNavbarHeightVar } from '../lib/navbarHeight.js'
 import { initStartModal } from '../lib/startModal.js'
-import { renderQeydModal } from '../lib/startModalUi.js'
+import { renderQeydModal, initConsentDisclosure } from '../lib/startModalUi.js'
 import { readStartHandoff, clearStartHandoff } from '../lib/startHandoff.js'
 import qeydDict from '../i18n/az/qeyd.json'
 import { initStuckShadow } from '../lib/stuckShadow.js'
@@ -66,6 +66,7 @@ async function boot() {
   // Modalın markup-u JS-dən qurulur (src/lib/startModalUi.js, az/qeyd.json) ki, mətn başqa
   // səhifədən açılan eyni pop-up-la (src/lib/startModalLauncher.js) təkrarlanmasın.
   $('#consent').innerHTML = renderQeydModal(qeydDict)
+  initConsentDisclosure($('#consent'))
 
   // Başqa səhifədəki pop-up-dan "Razıyam, başla" ilə gələn etibarlı seçim varsa, bu
   // səhifənin öz pop-up-unu GÖSTƏRMƏ - sahələri doldurub birbaşa start()-u çağır.

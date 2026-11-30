@@ -1,6 +1,7 @@
 {
   "title": "Razılıq",
   "closeLabel": "Bağla",
+  "consentToggleLabel": "Razılıq mətni",
   "consentP1": "Chevir layihəsi Azərbaycan işarə dilini tanıyan və göstərən proqram hazırlayır. Bu səhifədə siz işarələri və cümlələri kameraya göstərirsiniz. Hər yazılışda bunlar saxlanır:",
   "consentLi1": "video (istəsəniz, aşağıda söndürə bilərsiniz);",
   "consentLi2": "əllərin, bədənin və üzün hərəkət nöqtələri (MediaPipe, cihazınızda hesablanır).",
