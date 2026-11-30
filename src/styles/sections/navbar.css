@@ -1272,35 +1272,12 @@ html[data-theme='light'] body.tercume [data-navbar] .navbar__lang-soon {
   stroke: var(--bridge-blue);
 }
 
-/* ---------- Alət səhifələri (/qeyd, /rey, /danis): burger = tema düyməsi ----------
-   Ölçülüb (Playwright, iPhone 13 emulyasiyası): burger 44x44/radius:999px,
-   `.theme-toggle` (navbar.js TERCUME_THEME_TOGGLE_MARKUP) 36x36/radius:50% -
-   tünd temada rəng eynidir (hər ikisi var(--t-chip)/var(--t-line)), açıq
-   temada isə burger rgba(9,22,56,0.06)/rgba(9,22,56,0.25) göstərir (boz-
-   dumanlı), tema düyməsi #eef3fb/rgba(150,180,225,0.8) (açıq mavi+ağımtıl).
-   Fərqin mənbəyi: `html[data-theme='light'] body.tercume [data-navbar]
-   .navbar__toggle` (src/tercume/tercume.css) - /tercume/-in öz burger-i üçün
-   "Sistemi sına" ilə eyni tünd-şəffaf "ghost" görünüşü verir, amma
-   qeyd/rey/danis-ın body-sində DƏ `.tercume` sinfi olduğu üçün (bax
-   tercume/index.html-dəki body class="tercume", qeyd/rey/danis-dakı isə
-   "tercume tool") o da bu üç səhifəyə tətbiq olunur. tercume.css qadağan
-   olduğu üçün ora TOXUNULMUR - `body.tool` (yalnız bu üç səhifədə var)
-   ilə scope olunub, spesifikliyi tercume.css-dəki qaydadan ARTIQ saxlamaq
-   üçün eyni `[data-navbar][data-nav-menu][data-page='tercume']` texnikası
-   (yuxarıda `.is-scrolled` fonunda, sətir ~61) təkrarlanır. Ölçü/radius
-   dəyişikliyi rəngdən ASILI DEYİL (hər iki temada tətbiq olunur) - yalnız
-   bu üç səhifədə, digər hamburger-li səhifələrə (home, haqqimizda və s.,
-   onların tema düyməsi yoxdur) toxunulmur. */
-body.tool .navbar[data-navbar][data-nav-menu][data-page='tercume'] .navbar__toggle {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-}
-
-html[data-theme='light'] body.tool .navbar[data-navbar][data-nav-menu][data-page='tercume'] .navbar__toggle {
-  border-color: var(--t-line);
-  background: var(--t-chip);
-}
+/* Əvvəllər burada /qeyd, /rey, /danis-ın burgerini 36px/radius:50%-ə endirən
+   qayda var idi (tema düyməsi ilə ölçü üst-üstə düşsün deyə) - indi tərsinə,
+   mənbə həqiqət ana səhifənin 44px/radius:999px burgeridir: tema düyməsi
+   (tercume.css `.theme-toggle`) buna bərabərləşdirilib, bu override artıq
+   lazım deyil, baza ölçü (yuxarıda `.navbar__toggle`) bütün səhifələrdə
+   dəyişmədən qalır. */
 
 /* ---------- RU: naviqasiya sıxlaşdırması ---------- */
 /* Kiril mətni (Montserrat Cyr, bax base.css html[lang='ru']) eyni simvol

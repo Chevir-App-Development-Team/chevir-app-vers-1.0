@@ -2656,7 +2656,12 @@ html[data-theme='light'] body.tercume [data-navbar] .navbar__try {
   background: rgba(0, 113, 239, 0.06);
 }
 
-html[data-theme='light'] body.tercume [data-navbar] .navbar__toggle {
+/* Tema düyməsi burgerlə eyni dizayndadır (bax aşağı `.theme-toggle`) - açıq
+   temada rəngi də BURADA, həmin burger qaydası ilə birgə saxlanılır ki, iki
+   düymə TAM eyni görünsün (dark temada hər ikisi onsuz da var(--t-line)/
+   var(--t-chip)-dən gəlir, bura ehtiyac yoxdur). */
+html[data-theme='light'] body.tercume [data-navbar] .navbar__toggle,
+html[data-theme='light'] .theme-toggle {
   border-color: rgba(9, 22, 56, 0.25);
   background: rgba(9, 22, 56, 0.06);
 }
@@ -2719,12 +2724,12 @@ body.tercume [data-navbar] .navbar__ext-icon {
 .theme-toggle {
   flex: none;
   position: relative;
-  width: 36px;
-  height: 36px;
+  width: 2.75rem;
+  height: 2.75rem;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 50%;
+  border-radius: 999px;
   border: 1px solid var(--t-line);
   background: var(--t-chip);
   color: var(--t-text);
