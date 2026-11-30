@@ -21,11 +21,13 @@ import { initStartModal } from '../lib/startModal.js'
 import { renderReyModal } from '../lib/startModalUi.js'
 import { readStartHandoff, clearStartHandoff } from '../lib/startHandoff.js'
 import reyDict from '../i18n/az/rey.json'
+import { initStuckShadow } from '../lib/stuckShadow.js'
 
 document.querySelector('#site-nav').outerHTML = navbarMarkup({ page: 'tercume' })
 initScrollShadow(document.querySelector('[data-navbar]'))
 initToolTheme()
 initNavbarHeightVar()
+initStuckShadow(document.querySelector('#avatar'))
 
 const $ = (s) => document.querySelector(s)
 const $$ = (s) => [...document.querySelectorAll(s)]

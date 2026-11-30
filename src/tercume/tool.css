@@ -178,6 +178,48 @@ body.tool {
 }
 
 /* ══════════════════════════════════════════════════════════
+   Planşet (768-900px) - mobildəki (aşağıdakı ≤767px blok) EYNİ
+   `.tool-stage{display:contents}` + sticky `.viewport` texnikası, yalnız
+   hündürlük düsturu fərqlidir (mobil sabit 226px işlədir, bura clamp ilə
+   ekran hündürlüyünə görə, çünki planşetdə dik ölçü daha çox dəyişkəndir).
+   Yuxarıdakı @media(max-width:900px)-dən SONRA gəlir ki, eyni spesifiklikli
+   `.tool-stage .viewport{height:46vh}` qaydasını source-order ilə üstələsin
+   (900px bloku 768-900 aralığını da əhatə edir). clamp(200px,38dvh,330px):
+   768×1024/820×1180/900×1100-də 38dvh > 330 olduğu üçün 330-da kəsilir
+   (ekranın ~30-32%-i, 40% tələbindən aşağı) - 330 həddi /danis/-in eyni
+   aralıqdakı kombinə olunmuş qutusu ilə (caption 72px, bax danis.css) 40%-i
+   keçməsin deyə seçilib (bax orada izah). 1024×768 bu aralıqdan kənardır
+   (>900px, iki sütun, dəyişmir). */
+@media (min-width: 768px) and (max-width: 900px) {
+  .tool-stage {
+    display: contents;
+  }
+
+  .tool-main .viewport {
+    position: sticky;
+    top: var(--navbar-h-real, var(--navbar-h));
+    z-index: 5;
+    height: clamp(200px, 38dvh, 330px);
+    min-height: 0;
+    border-radius: var(--radius);
+  }
+
+  /* Yapışma kölgəsi - YALNIZ `.is-stuck` ilə (bax src/lib/stuckShadow.js).
+     `.viewport`-un özünün `overflow:hidden`-i var (tercume.css baza qaydası) -
+     kölgə bir `::after` UŞAĞI kimi qurulsaydı elementin öz overflow-u ONU da
+     kəsirdi (ölçülüb: /tercume-dəki eyni fikir `.stage::after`-də işləyir,
+     çünki orda kölgə `.stage`-in - overflow olmayan sarğının - öz
+     pseudo-elementidir, `.viewport`-un yox). Həll: kölgə `.viewport`-un ÖZ
+     `box-shadow`-una əlavə olunur (elementin öz kölgəsi öz overflow-u ilə
+     kəsilmir) - baza tünd vinyet (`inset 0 0 60px var(--t-shadow-lg)`,
+     tercume.css) ilə BİRLİKDƏ, tam dəyər təkrarlanır (shorthand overwrite
+     olduğu üçün iki qayda əlavə oluna bilmir). */
+  .tool-main .viewport.is-stuck {
+    box-shadow: inset 0 0 60px var(--t-shadow-lg), 0 16px 20px -14px var(--t-shadow-stuck);
+  }
+}
+
+/* ══════════════════════════════════════════════════════════
    Mobil (≤767px) - yığcam sticky stage. /tercume/-dəki (tercume.css)
    `.fit-left {display:contents}` + sticky `.stage` texnikasının eyni
    fikri: `.tool-stage` (section) öz qutusunu ləğv edir (display:contents),
@@ -202,6 +244,15 @@ body.tool {
        `.stage .viewport{min-height:0}` qaydası ilə eyni fikir. */
     min-height: 0;
     border-radius: var(--radius);
+  }
+
+  /* Yapışma kölgəsi - YALNIZ `.is-stuck` ilə (bax src/lib/stuckShadow.js),
+     planşet blokundaki (yuxarıda) EYNİ fikir - `.viewport`-un ÖZ box-shadow-u,
+     tercume.css-dəki mobil `.stage::after` ilə EYNİ güc (0 24px 24px -16px,
+     planşetdəkindən bir qədər güclü - /tercume-nin öz mobil/planşet fərqi ilə
+     eynidir). */
+  .tool-main .viewport.is-stuck {
+    box-shadow: inset 0 0 60px var(--t-shadow-lg), 0 24px 24px -16px var(--t-shadow-stuck);
   }
 
   /* Başlıq yanındaki etiket (#who - "p01 · sağ əl", #release - "buraxılış
@@ -457,25 +508,6 @@ body.tool .tool-modal.is-closing .tool-modal__panel {
   }
 }
 
-body.tool .tool-modal__panel--wide {
-  max-width: 1040px;
-}
-
-/* /qeyd/-in Razılıq paneli (wide) - masaüstü padding 40px-dən 32px-ə düşür,
-   × düyməsi (özü 40px, margin -12px, 40-12=28px-dən bucaqdan) başlıqla
-   üst-üstə düşməsin deyə margin -16px (32-16=16px bucaqdan). 720px-dən aşağı
-   (mobil) panel artıq öz padding/margin-ini aşağıdakı media query-dən alır,
-   bura toxunmur. */
-@media (min-width: 721px) {
-  body.tool .tool-modal__panel--wide {
-    padding: 32px;
-  }
-
-  body.tool .tool-modal__panel--wide .tool-modal__close {
-    margin: -16px;
-  }
-}
-
 body.tool .tool-modal__panel--narrow {
   max-width: 560px;
 }
@@ -527,24 +559,6 @@ body.tool .tool-modal__body {
   color: var(--tool-modal-text-2);
 }
 
-body.tool .tool-modal__body--2col {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 32px;
-}
-
-body.tool .tool-modal__col--divider {
-  border-left: 1px solid var(--tool-modal-line);
-  padding-left: 32px;
-}
-
-/* sütunda ilk sahə əvvəlki bacı-qardaş olmadığı üçün standart sahə-sahə məsafəsini (aşağıda,
-   .tool-modal .field) almır - rey-dəki tək sütunda isə sahə məzmun mətnindən sonra gəlir,
-   orda 20px lazımdır (aşağıdakı p + .field qaydası). */
-body.tool .tool-modal__col--divider > .field:first-child {
-  margin-top: 0;
-}
-
 body.tool .tool-modal__body > p + .field {
   margin-top: 20px;
 }
@@ -565,6 +579,7 @@ body.tool .tool-modal__row-2 {
    TƏKRAR əlavə olunmasın (boşluq artıq .tool-modal__row-2-nin öz margin-top-undan gəlir). */
 body.tool .tool-modal__row-2 .field {
   flex: 1;
+  min-width: 0;
   margin-top: 0;
 }
 
@@ -585,6 +600,97 @@ body.tool .tool-modal p {
 body.tool .tool-modal .consent-text ul {
   margin: 0 0 12px;
   padding-left: 20px;
+}
+
+/* /qeyd/-in razılıq mətni - bağlı başlayan açılan bölmə (bax startModalUi.js
+   initConsentDisclosure()). Mobildə düz mətn kimi geniş yer tutub düymələrdən
+   ayrı/çöldə qalan açıq paraqraf kimi dayanırdı - indi başlıq + chevron düyməsi,
+   mətn yalnız açılanda görünür. YALNIZ /qeyd-in razılıq paneli (#consent-panel) -
+   /rey/-in öz popup-unda bu sinif heç yoxdur, toxunulmur. */
+#consent-panel .consent-disclosure {
+  margin: 16px 0;
+}
+
+#consent-panel .consent-disclosure__trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--tool-modal-line);
+  border-radius: 12px;
+  background: none;
+  color: var(--tool-modal-text);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+  appearance: none;
+}
+
+#consent-panel .consent-disclosure__trigger:hover {
+  background: var(--t-btn-hover);
+}
+
+#consent-panel .consent-disclosure__trigger:focus {
+  outline: none;
+}
+
+#consent-panel .consent-disclosure__trigger:focus-visible {
+  outline: 2px solid var(--chevir-blue);
+  outline-offset: 2px;
+}
+
+#consent-panel .consent-disclosure__chevron {
+  width: 12px;
+  height: 12px;
+  flex-shrink: 0;
+  color: var(--tool-modal-muted);
+  transition: transform 0.2s ease;
+}
+
+#consent-panel .consent-disclosure__trigger[aria-expanded='true'] .consent-disclosure__chevron {
+  transform: rotate(180deg);
+}
+
+/* Yığcam-aç texnikası (navbar.js-dəki mobil dropdown-un EYNİ fikri, bax navbar.css
+   grid-template-rows:0fr→1fr) - yüksəklik atlamadan hesablanır. */
+#consent-panel .consent-disclosure__panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  overflow: hidden;
+  transition: grid-template-rows 0.22s ease;
+}
+
+#consent-panel .consent-disclosure__panel.is-open {
+  grid-template-rows: 1fr;
+}
+
+#consent-panel .consent-disclosure__panel-inner {
+  min-height: 0;
+  overflow: hidden;
+  padding-top: 12px;
+}
+
+/* Mətn uzundursa yalnız BU bölmə daxilində şaquli scroll olur - forma sahələri və
+   "Razıyam, başla" düyməsi (sağ sütun/aşağıda) həmişə görünən qalır, bütöv panelin
+   hündürlüyü mətn uzunluğundan asılı olmur. */
+#consent-panel .consent-disclosure__panel-inner .consent-text {
+  max-height: 260px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #consent-panel .consent-disclosure__panel {
+    transition: none;
+  }
+
+  #consent-panel .consent-disclosure__chevron {
+    transition: none;
+  }
 }
 
 /* /rey/ "Başlamaq" popup-undakı "mətn → işarə" oxunun vizual əvəzi (.tab .flow,
@@ -687,17 +793,6 @@ body.tool input[type='checkbox'] {
     padding: 24px;
   }
 
-  body.tool .tool-modal__body--2col {
-    grid-template-columns: 1fr;
-    gap: 20px;
-  }
-
-  body.tool .tool-modal__col--divider {
-    border-left: 0;
-    padding-left: 0;
-    border-top: 1px solid var(--tool-modal-line);
-    padding-top: 20px;
-  }
 }
 
 /* ── açıq temada kamera/avatar paneli: letterbox fonu /tercume/-dəki eyni iki-dayanmalı

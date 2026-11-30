@@ -266,6 +266,61 @@ html[data-theme='light'] body.tool .danis-text .muted {
 }
 
 /* ══════════════════════════════════════════════════════════
+   Planşet (768-900px) - mobildəki (aşağıdakı ≤767px blok) EYNİ fikir:
+   kamera + canlı mətn BİR sticky qutuda, kamera yuxarı, mətn ALTINDA.
+   Yuxarıdakı @media(max-width:900px)-dən SONRA gəlir ki, eyni spesifiklikli
+   `.danis-view{height:62vh}` qaydasını source-order ilə üstələsin.
+   Mobil fərqli olaraq (sabit 210+90=300px), burada kamera hissəsi
+   /qeyd/-in planşet clamp-i (tool.css, clamp(200px,38dvh,330px)) ilə EYNİ
+   olsun deyə caption (72px) üstünə əlavə olunur: clamp(272px,
+   calc(38dvh + 72px),402px) - beləcə `video`+`#overlay` (flex:1 ilə qalan
+   sahəni alır) HƏR ZAMAN /qeyd/-in stage hündürlüyü qədər olur (eyni letter-
+   box zolaq qalınlığı, bax hesabat). 402px tavanı: 402+ekranın 40%-i yoxlanıb
+   (768×1024-402/1024=39.3%, 820×1180-34.1%, 900×1100-36.5%, hamısı <40%).
+   Caption 90px-dən 72px-ə sıxılıb (padding azaldılıb, mətn ölçüləri
+   dəyişməyib) - əks halda cəmi (330+90=420) 768×1024-də 41%-ə çıxırdı. */
+@media (min-width: 768px) and (max-width: 900px) {
+  .danis-stage {
+    display: contents;
+  }
+
+  .viewport.danis-view {
+    display: flex;
+    flex-direction: column;
+    position: sticky;
+    top: var(--navbar-h-real, var(--navbar-h));
+    z-index: 5;
+    height: clamp(272px, calc(38dvh + 72px), 402px);
+    min-height: 0;
+  }
+
+  .viewport.danis-view video,
+  .viewport.danis-view #overlay {
+    flex: 1;
+    height: auto;
+    min-height: 0;
+  }
+
+  .danis-caption {
+    position: relative;
+    flex: none;
+    height: 72px;
+    padding: 10px 22px 8px;
+  }
+
+  /* Yapışma kölgəsi - YALNIZ `.is-stuck` ilə (bax src/lib/stuckShadow.js).
+     `.viewport`-un özünün `overflow:hidden`-i var (tercume.css baza qaydası) -
+     kölgə `::after` UŞAĞI olsaydı elementin öz overflow-u ONU kəsirdi (uşaq
+     pseudo-elementin box-shadow-u valideynin clip-ə tabedir, elementin ÖZ
+     box-shadow-u YOX) - ona görə tool.css-dəki EYNİ fikirlə kölgə birbaşa
+     `.viewport.danis-view`-in öz box-shadow-una yazılır, baza vinyetlə
+     (`inset 0 0 60px var(--t-shadow-lg)`, tercume.css) birlikdə. */
+  .viewport.danis-view.is-stuck {
+    box-shadow: inset 0 0 60px var(--t-shadow-lg), 0 16px 20px -14px var(--t-shadow-stuck);
+  }
+}
+
+/* ══════════════════════════════════════════════════════════
    Mobil (≤767px) - yığcam sticky blok: kamera (210px) + canlı mətn (90px)
    BİR sticky qutuda (300px), kamera yuxarı, mətn ONUN ALTINDA (üst-üstə
    DEYİL - əvvəlki görünüşdə `.danis-caption` videonun üstünə örtük kimi
@@ -321,5 +376,11 @@ html[data-theme='light'] body.tool .danis-text .muted {
   .danis-caption {
     position: relative;
     flex: none;
+  }
+
+  /* Yapışma kölgəsi - planşet blokundaki (yuxarıda) EYNİ fikir, mobil üçün
+     tercume.css-dəki mobil `.stage::after` gücü (0 24px 24px -16px). */
+  .viewport.danis-view.is-stuck {
+    box-shadow: inset 0 0 60px var(--t-shadow-lg), 0 24px 24px -16px var(--t-shadow-stuck);
   }
 }

@@ -81,7 +81,11 @@
   /* ── kölgələr/overlay-lər (rəngsiz səth effektləri) ── */
   --t-shadow-sm: rgba(0, 0, 0, 0.35);
   --t-shadow-lg: rgba(0, 0, 0, 0.6);
-  --t-shadow-stage: rgba(0, 0, 0, 0.45);
+  /* Sticky stage (.stage/.tool-main .viewport) yapışanda görünən kölgə -
+     yalnız `.is-stuck` siniflə (bax src/lib/stuckShadow.js), həmişə aktiv
+     DEYİL. Köhnə `--t-shadow-stage` (0.45, hər iki temada eyni, HƏMİŞƏ
+     aktiv idi) yarıya endirilib. */
+  --t-shadow-stuck: rgba(0, 0, 0, 0.22);
   --t-popup-shadow: rgba(0, 0, 0, 0.55);
   --t-label-bg: rgba(6, 13, 36, 0.78);
   --t-ring-bg: rgba(6, 13, 36, 0.55);
@@ -238,6 +242,9 @@ html[data-theme='light'] body.tercume {
      pred-bar-dim) - indi əksinə, açıq fon üzərində AZ-görünən tünd overlay */
   --t-ring-track: rgba(9, 22, 56, 0.12);
   --t-pred-bar-dim: rgba(9, 22, 56, 0.18);
+  /* Sticky stage kölgəsi - dark-dakı 0.22-dən yüngül, açıq fonda eyni
+     görünmə gücü üçün (ink-tinted, digər light overlay-lərlə eyni məntiq). */
+  --t-shadow-stuck: rgba(9, 22, 56, 0.15);
 
   /* Cyber skeleton (3D, skeleton.js) - rəng kodları (cyan #3fc1e8, pink #ff4f97, amber #f5b94f)
      dark ilə TAM EYNİDİR, heç bir override yoxdur, :root-dan miras alınır. Yalnız parıltı
@@ -1668,6 +1675,25 @@ kbd {
   }
 }
 
+/* Baza `.tabs{margin-left:auto}` (yuxarıda) tabları sağa yığır - YALNIZ iki
+   yerdə ləğv olunurdu: `body.is-fit` (≥1100×560, aşağıda) və ≤760px bloku
+   (yuxarıda). 761-1099px aralığı (planşet, is-fit DEYİL) heç birinə düşmür -
+   ölçülüb, tablar bu enlərdə sağa yığılıb solda boş yer qalırdı. Yalnız
+   `margin-left` - `.tab`/dizayn dəyişmir, 760px blokundakı digər mobil-spesifik
+   qaydalara (flex:1, gap:8px) TOXUNULMUR. */
+@media (min-width: 761px) and (max-width: 1099px) {
+  /* `margin-left:0` təkbaşına kifayət etmir - `.topbar{justify-content:
+     space-between}` 3 elementi (page-title/tabs/status) bir sətirdə
+     bərabər aralıqla yaydığı üçün tabs YENƏ page-title-dan uzaqlaşırdı
+     (ölçülüb: 900/1099px-də tabs təxminən ortada qalırdı). `margin-right:
+     auto` qalan boşluğu ÖZÜ udur (flex auto-margin space-between-i
+     üstələyir) - tabs page-title-a bitişik qalır, status sağa itələnir. */
+  .tabs {
+    margin-left: 0;
+    margin-right: auto;
+  }
+}
+
 /* ══════════════════════════════════════════════════════════
    Yeni layout (Variant A) — yalnız yerləşmə. layout.js matchMedia
    (≥1100×560) ilə body.is-fit sinfini idarə edir.
@@ -2256,6 +2282,69 @@ body.is-fit .fit-tabpanel.is-active > .card:last-child .words {
 }
 
 /* ══════════════════════════════════════════════════════════
+   Planşet (768-1099px) - is-fit (≥1100×560, layout.js) bu aralığa
+   çatmır, ona görə normal sürüşən səhifə axını (yuxarıdakı
+   @media(max-width:1160px) bloku) qalır - DÜZƏN DƏYİŞMİR (.stage iki
+   panel, kamera+skeleton, yan-yana). Yalnız əlavə: aşağıdakı ≤767px
+   Mobil blokundakı EYNİ `.fit-left{display:contents}` + sticky `.stage`
+   texnikası - panellər navbarın altında sabit qalır, `.fit-strip`
+   (düymələr) və `.sidebar` altından normal axınla scroll olur. Mobildən
+   fərqli olaraq `.stage`-in öz 2-sütunlu grid-i (base, sətir 432-437)
+   SAXLANILIR (`.stage{grid-template-columns:1fr 1fr}` buradan
+   dəyişdirilmir) - yalnız iki panelin ORTAQ hündürlüyü təyin olunur,
+   qalan hər şeyi grid-in `align-items:stretch` defoltu özü edir (hər iki
+   panel avtomatik eyni hündürlüyə dartılır). Yuxarıdakı
+   @media(max-width:1160px)-dəki `.stage .viewport{min-height:340px}`
+   qaydasını source-order ilə üstələmək üçün bu blok ONDAN SONRA gəlir.
+   clamp(200px,38dvh,360px): 768×1024/820×1180/900×1100-də 38dvh>360
+   olduğu üçün 360-da kəsilir (ekranın 35.2/30.5/32.7%-i, 40%
+   tələbindən aşağı); 1024×768 bu aralıqdan kənardır (is-fit-dən də
+   aşağı, 1099-dan kiçik AMMA max-width:1160 bloku onsuz da tətbiq
+   olunur - 1024 bu media sorğusuna girir, 38%×768=292<360, kəsilmə
+   yoxdur, 292/768=38%, hələ 40%-dən aşağı). */
+@media (min-width: 768px) and (max-width: 1099px) {
+  .fit-left {
+    display: contents;
+  }
+
+  .stage {
+    position: sticky;
+    top: var(--navbar-h-real, var(--navbar-h));
+    z-index: 5;
+    height: clamp(200px, 38dvh, 360px);
+    min-height: 0;
+  }
+
+  .stage .viewport {
+    min-height: 0;
+  }
+
+  /* Yapışma kölgəsi - YALNIZ `.is-stuck` (bax src/lib/stuckShadow.js) ilə
+     görünür, səhifə açılanda/tam yuxarıda YOXDUR. Backdrop (::before,
+     mobil blokunda) burada yoxdur - planşetdə .stage kartların altından
+     keçmir, yalnız kölgə lazımdır. */
+  .stage::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    box-shadow: 0 16px 20px -14px var(--t-shadow-stuck);
+    opacity: 0;
+    transition: opacity 0.2s ease;
+    pointer-events: none;
+  }
+
+  .stage.is-stuck::after {
+    opacity: 1;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .stage::after {
+      transition: none;
+    }
+  }
+}
+
+/* ══════════════════════════════════════════════════════════
    Mobil (≤767px) — Variant B: sabit stage (sticky, böyük kadr +
    kiçik PiP skeleton) + bir-sütunlu kart axını. layout.js-in
    initMobileLayout()-u #topbar-ctrl-s2t/#topbar-ctrl-t2s-i öz
@@ -2283,6 +2372,18 @@ body.is-fit .fit-tabpanel.is-active > .card:last-child .words {
     display: contents;
   }
 
+  /* Status-dan sonra stage-ə qədər ARTIQ boşluq (ölçülüb, Playwright
+     getBoundingClientRect): `src/lib/stuckShadow.js` `.stage`-dən əvvəl
+     görünməz 1px sentinel div-i qoyur (yapışma aşkarlanması üçün) -
+     `.fit-left{display:contents}` olduğu üçün bu sentinel `.panel`-in
+     (display:grid, gap:16px) HƏQİQİ sətir elementinə çevrilir, nəticədə
+     onunla `.stage` arasına ƏLAVƏ 16px sətir-arası düşür (stuckShadow.js
+     bu 5 fayldan kənarda olduğu üçün dəyişdirilə bilməz - sentinel-i
+     saxlayıb YALNIZ bu əlavə boşluğu mənfi margin ilə ləğv edir). */
+  .fit-left > div + .stage {
+    margin-top: calc(-1 * var(--panel-gap));
+  }
+
   .stage {
     position: sticky;
     top: var(--navbar-h-real, var(--navbar-h));
@@ -2299,17 +2400,57 @@ body.is-fit .fit-tabpanel.is-active > .card:last-child .words {
      künclərdə arxa kartların görünməsinin qarşısını bu backdrop alır.
      --t-bg-top (səhifə qradiyentinin yuxarı dayanma rəngi) işlədilir,
      --t-card-solid YOX - bu elementin vəzifəsi kart olmaq deyil, altından
-     keçən kartları SƏHİFƏ FONU ilə gizlətməkdir (bax commit 2-dəki
-     body.tercume::before - qradiyent viewport-a sabitləndiyi üçün bu
-     nöqtə HƏMİŞƏ --t-bg-top-ə uyğun gəlir, scroll mövqeyindən asılı
-     olmadan). */
+     keçən kartları SƏHİFƏ FONU ilə gizlətməkdir. Düzəliş (ölçülüb,
+     piksel müqayisəsi): `--t-bg-top` DÜZ (flat) rəngdir, amma səhifənin
+     öz fonu (body.tercume::before) VIEWPORT-a sabitlənmiş qradiyentdir -
+     stage ekranın yuxarı kənarında DEYİLSƏ (scrollY=0-da navbar+topbar-dan
+     sonra həmişə belədir), bu nöqtədə əsl qradiyent rəngi `--t-bg-top`-dan
+     artıq tündləşmiş olur - backdrop-un düz rəngi ilə əsl fon arasında
+     stage-in aşağı kənarında HƏMİŞƏ görünən ton xətti yaranırdı. Backdrop
+     yalnız altından kart keçəndə (`.is-stuck`) lazımdır - kölgə ilə EYNİ
+     şərtlə gizlədilib, scrollY=0-da (stuck olmayanda) artıq görünmür. */
   .stage::before {
     content: '';
     position: absolute;
     inset: -6px -12px -10px;
     background: var(--t-bg-top);
-    box-shadow: 0 24px 24px -16px var(--t-shadow-stage);
     z-index: -1;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+  }
+
+  .stage.is-stuck::before {
+    opacity: 1;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .stage::before {
+      transition: none;
+    }
+  }
+
+  /* Yapışma kölgəsi - backdrop-dan (yuxarıdaki ::before) ayrı pseudo-element,
+     YALNIZ `.is-stuck`-da görünür (bax src/lib/stuckShadow.js). Əvvəllər bu
+     kölgə ::before-un özündə, HƏMİŞƏ aktiv idi. */
+  .stage::after {
+    content: '';
+    position: absolute;
+    inset: -6px -12px -10px;
+    box-shadow: 0 24px 24px -16px var(--t-shadow-stuck);
+    z-index: -1;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+    pointer-events: none;
+  }
+
+  .stage.is-stuck::after {
+    opacity: 1;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .stage::after {
+      transition: none;
+    }
   }
 
   .stage .viewport {
@@ -2617,13 +2758,40 @@ html[data-theme='light'] body.tercume [data-navbar] .navbar__try {
   background: rgba(0, 113, 239, 0.06);
 }
 
-html[data-theme='light'] body.tercume [data-navbar] .navbar__toggle {
-  border-color: rgba(9, 22, 56, 0.25);
-  background: rgba(9, 22, 56, 0.06);
+/* Burger və tema düyməsi (bax aşağı `.theme-toggle`) - hər iki temada ana
+   səhifənin HƏQİQİ burgeri ilə eyni rəng (DOM-dan ölçülüb, Playwright):
+   dark - home-un tünd bölmə üzərindəki defolt (--t-chip/--t-line DEYİL,
+   bunlar kart/kontur tokenləridir, home-un öz burgeri onlardan asılı
+   deyil) rgba(255,255,255,.08)/rgba(255,255,255,.25)/#eef3fc; light -
+   home-un `.navbar.is-light` üzərindəki dəyərlər var(--cloud)/
+   rgba(0,113,239,.22)/var(--bridge-blue). İkon fərqli (hamburger xətləri
+   vs günəş/ay), dairənin fon/kontur/ikon rəngi İKİ düymədə də eynidir. */
+body.tercume [data-navbar] .navbar__toggle,
+body.tercume .theme-toggle {
+  border-color: rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+body.tercume [data-navbar] .navbar__toggle-bar {
+  stroke: #eef3fc;
+}
+
+body.tercume .theme-toggle {
+  color: #eef3fc;
+}
+
+html[data-theme='light'] body.tercume [data-navbar] .navbar__toggle,
+html[data-theme='light'] body.tercume .theme-toggle {
+  border-color: rgba(0, 113, 239, 0.22);
+  background: #f3f7fc;
 }
 
 html[data-theme='light'] body.tercume [data-navbar] .navbar__toggle-bar {
-  background: #091638;
+  stroke: #0021bf;
+}
+
+html[data-theme='light'] body.tercume .theme-toggle {
+  color: #0021bf;
 }
 
 /* Scroll olunmuş vəziyyətdə paylaşılan tünd yarı-şəffaf zolaq (rgba(9,22,56,.82))
@@ -2680,12 +2848,12 @@ body.tercume [data-navbar] .navbar__ext-icon {
 .theme-toggle {
   flex: none;
   position: relative;
-  width: 36px;
-  height: 36px;
+  width: 2.75rem;
+  height: 2.75rem;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 50%;
+  border-radius: 999px;
   border: 1px solid var(--t-line);
   background: var(--t-chip);
   color: var(--t-text);

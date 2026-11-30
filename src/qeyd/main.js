@@ -17,14 +17,16 @@ import { download, zipStore } from '../tercume/tool.js'
 import { initToolTheme } from '../lib/toolTheme.js'
 import { initNavbarHeightVar } from '../lib/navbarHeight.js'
 import { initStartModal } from '../lib/startModal.js'
-import { renderQeydModal } from '../lib/startModalUi.js'
+import { renderQeydModal, initConsentDisclosure } from '../lib/startModalUi.js'
 import { readStartHandoff, clearStartHandoff } from '../lib/startHandoff.js'
 import qeydDict from '../i18n/az/qeyd.json'
+import { initStuckShadow } from '../lib/stuckShadow.js'
 
 document.querySelector('#site-nav').outerHTML = navbarMarkup({ page: 'tercume' })
 initScrollShadow(document.querySelector('[data-navbar]'))
 initToolTheme()
 initNavbarHeightVar()
+initStuckShadow(document.querySelector('#stage'))
 
 const $ = (s) => document.querySelector(s)
 const BASE = import.meta.env?.BASE_URL ?? '/'
@@ -64,6 +66,7 @@ async function boot() {
   // Modalın markup-u JS-dən qurulur (src/lib/startModalUi.js, az/qeyd.json) ki, mətn başqa
   // səhifədən açılan eyni pop-up-la (src/lib/startModalLauncher.js) təkrarlanmasın.
   $('#consent').innerHTML = renderQeydModal(qeydDict)
+  initConsentDisclosure($('#consent'))
 
   // Başqa səhifədəki pop-up-dan "Razıyam, başla" ilə gələn etibarlı seçim varsa, bu
   // səhifənin öz pop-up-unu GÖSTƏRMƏ - sahələri doldurub birbaşa start()-u çağır.
@@ -132,8 +135,13 @@ async function startCamera() {
   $('#cam-state').textContent = '· MediaPipe yüklənir'
   try {
     st.lms ??= await createLandmarkers({ face: true })
+    // `aspectRatio` əlavə olunub - telefon portret tutulanda sensor özü dar-hündür kadr
+    // verməyə meyillidir, `width`/`height` ideal-i təkbaşına kifayət etmirdi (ölçülüb:
+    // stage-in eninin ~28%-i). Hamısı `ideal`-dır (exact/min/max yox) - heç biri
+    // OverconstrainedError atmır, qəbul edilməyən cihazda brauzer sadəcə ən yaxın modeli
+    // seçir (indiki fallback davranış dəyişmir).
     st.stream = await navigator.mediaDevices.getUserMedia({
-      video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: st.facing }, audio: false,
+      video: { width: { ideal: 1280 }, height: { ideal: 720 }, aspectRatio: { ideal: 16 / 9 }, facingMode: st.facing }, audio: false,
     })
     const v = $('#cam')
     v.srcObject = st.stream

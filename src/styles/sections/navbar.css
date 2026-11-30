@@ -111,8 +111,8 @@
    sönür/yanır, flaş olmadan (hər ikisi həmişə DOM-dadır). */
 .navbar__logo {
   position: relative;
-  width: 26px;
-  height: 26px;
+  width: 30px;
+  height: 30px;
   flex-shrink: 0;
 }
 
@@ -834,7 +834,6 @@ html[data-theme='light'] body.tercume [data-navbar] .navbar__lang-soon {
     gap: 0;
     background: var(--panel, #ffffff);
     border-radius: 24px 0 0 24px;
-    box-shadow: -12px 0 40px rgba(9, 22, 56, 0.25);
     opacity: 1;
     visibility: visible;
     transform: translateX(100%);
@@ -848,9 +847,19 @@ html[data-theme='light'] body.tercume [data-navbar] .navbar__lang-soon {
     }
   }
 
+  /* box-shadow bura (bağlı panelin baza qaydasına) yox, YALNIZ açıq
+     vəziyyətə qoyulur - panel bağlı olanda `translateX(100%)` onu yalnız
+     ÖZ ENİ qədər (335-360px) sürüşdürür, kölgənin mənfi offset+blur-u
+     (-12px+40px=52px) isə bu sürüşmədən ARTIQ geri sızır - panelin sol
+     kənarı tam ekran kənarında dursa da, kölgə 52px-ə qədər geriyə
+     (görünən sahəyə) bulanır. Ölçülüb (Playwright, piksel analizi): bağlı
+     halda ekranın sağ kənarında ~40px enində boz zolaq (rgb 159,159,159)
+     var idi. Kölgə yalnız `.is-menu-open`-da əlavə olunanda panel artıq
+     ekranda olduğu üçün sızma görünmür. */
   .navbar[data-nav-menu].is-menu-open .navbar__links {
     transform: translateX(0);
     pointer-events: auto;
+    box-shadow: -12px 0 40px rgba(9, 22, 56, 0.25);
   }
 
   /* Panelin başlığı - yalnız bağlama düyməsi, loqo YOXDUR (loqo arxa
@@ -889,6 +898,7 @@ html[data-theme='light'] body.tercume [data-navbar] .navbar__lang-soon {
   .navbar[data-nav-menu] .navbar__drawer-list {
     display: block;
     flex: 1;
+    overflow-x: hidden;
     overflow-y: auto;
     overscroll-behavior: contain;
   }
@@ -897,12 +907,16 @@ html[data-theme='light'] body.tercume [data-navbar] .navbar__lang-soon {
     display: block;
   }
 
+  /* Link mətni bütün səhifələrdə (məlumat və alət) eyni mavi - əvvəllər
+     tünd (var(--ink)) idi, YALNIZ alət səhifələrinin açıq teması (tercume.css
+     `html[data-theme='light'] body.tercume [data-navbar] .navbar__link`)
+     onu mavi edirdi. X/ayırıcı xətt/chevron/aktiv dil/düymələr DƏYİŞMİR. */
   .navbar[data-nav-menu] .navbar__link {
     display: flex;
     align-items: center;
     min-height: 56px;
     padding: 0 24px;
-    color: var(--ink, #091638);
+    color: #0021bf;
     font-size: 18px;
     font-weight: 500;
     opacity: 1;
@@ -974,13 +988,20 @@ html[data-theme='light'] body.tercume [data-navbar] .navbar__lang-soon {
     grid-template-rows: 1fr;
   }
 
-  /* Alt linklər - sol xətt, girintili sətirlər. */
+  /* Alt linklər - sol xətt, girintili sətirlər. Aşağı margin bağlı halda
+     0-dır (yoxsa `grid-template-rows:0fr` kollapsının kənarından sızıb
+     sətri 56px-dən 64px-ə qədər şişirdirdi, ölçülüb) - yalnız açıq halda
+     (.is-open) geri qayıdır. */
   .navbar[data-nav-menu] .navbar__panel-inner {
     min-height: 0;
     overflow: hidden;
-    margin: 0 24px 8px;
+    margin: 0 24px 0;
     padding-left: 18px;
     border-left: 2px solid var(--line-2, #cfe0fb);
+  }
+
+  .navbar[data-nav-menu] .navbar__item--dropdown.is-open .navbar__panel-inner {
+    margin-bottom: 8px;
   }
 
   .navbar[data-nav-menu] .navbar__panel-item {
@@ -1188,7 +1209,8 @@ html[data-theme='light'] body.tercume [data-navbar] .navbar__lang-soon {
   }
 
   .navbar[data-nav-menu] .navbar__panel-inner {
-    margin: 0 28px 8px;
+    margin-left: 28px;
+    margin-right: 28px;
   }
 
   .navbar[data-nav-menu] .navbar__drawer-bottom {
@@ -1254,6 +1276,13 @@ html[data-theme='light'] body.tercume [data-navbar] .navbar__lang-soon {
   stroke: var(--bridge-blue);
 }
 
+/* Əvvəllər burada /qeyd, /rey, /danis-ın burgerini 36px/radius:50%-ə endirən
+   qayda var idi (tema düyməsi ilə ölçü üst-üstə düşsün deyə) - indi tərsinə,
+   mənbə həqiqət ana səhifənin 44px/radius:999px burgeridir: tema düyməsi
+   (tercume.css `.theme-toggle`) buna bərabərləşdirilib, bu override artıq
+   lazım deyil, baza ölçü (yuxarıda `.navbar__toggle`) bütün səhifələrdə
+   dəyişmədən qalır. */
+
 /* ---------- RU: naviqasiya sıxlaşdırması ---------- */
 /* Kiril mətni (Montserrat Cyr, bax base.css html[lang='ru']) eyni simvol
    sayında Latın/AZ mətnindən bir qədər enlidir - desktop sətrində CTA
@@ -1270,4 +1299,24 @@ html[lang='ru'] .navbar__end {
 
 html[lang='ru'] .navbar__lang {
   gap: 11px;
+}
+
+/* ---------- Alət səhifələri (/qeyd, /rey, /danis): fon qradiyentinin dinamik viewport-u izləməsi ----------
+   EHTİYAT TƏDBİRİ - real iPhone-da SÜBUT OLUNMAMIŞDIR. `body.tercume::before`
+   (src/tercume/tercume.css, bu fayl qadağan - TOXUNULMUR) `position:fixed;
+   inset:0` ilə ölçülür. iPhone Safari-nin dinamik alət zolağı (toolbar)
+   yığılıb-açılanda fix-mövqeli elementlərin örtmə qutusu bəzi mühərrik
+   versiyalarında "large viewport"-a görə sabit qalıb real görünən sahəni
+   izləməyə bilər - nəzəri olaraq zolaq yığılanda aşağıda açılan əlavə
+   sahədə köhnə örtük qalır. Playwright/Chromium-da (iPhone 13 emulyasiyası,
+   DPR 1.25/2/3, təzə yükləmə + 1px resize, bütün scroll mövqeləri) bu kəsik
+   TAPILMADI - Chromium-un fix-mövqe mexanizmi Safari-dən fərqli ola bilər,
+   ona görə bura YALNIZ ehtiyat olaraq, `height:100dvh` ilə DİNAMİK
+   viewport-u izləyən ayrıca ölçü verilir. `body.tool` (yalnız bu üç
+   səhifədə var, /tercume-də yoxdur) + `.tercume` ilə spesifikliyi
+   `body.tercume::before`-dan ARTIQ saxlayır (class sayı 2>1) - /tercume-in
+   öz ::before-u TOXUNULMUR (ölçülüb: əvvəl/sonra hər ikisi eyni, height
+   664px, fon eyni gradient). */
+body.tool.tercume::before {
+  height: 100dvh;
 }

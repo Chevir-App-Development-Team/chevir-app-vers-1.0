@@ -2,6 +2,7 @@
   "_todo": "Untranslated - copied verbatim from az/qeyd.json. Qeyd/rey pages have no RU rollout yet; real RU copy needed before this is shown to RU visitors.",
   "title": "Razılıq",
   "closeLabel": "Bağla",
+  "consentToggleLabel": "Текст согласия",
   "consentP1": "Chevir layihəsi Azərbaycan işarə dilini tanıyan və göstərən proqram hazırlayır. Bu səhifədə siz işarələri və cümlələri kameraya göstərirsiniz. Hər yazılışda bunlar saxlanır:",
   "consentLi1": "video (istəsəniz, aşağıda söndürə bilərsiniz);",
   "consentLi2": "əllərin, bədənin və üzün hərəkət nöqtələri (MediaPipe, cihazınızda hesablanır).",
