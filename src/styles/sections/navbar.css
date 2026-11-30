@@ -907,12 +907,16 @@ html[data-theme='light'] body.tercume [data-navbar] .navbar__lang-soon {
     display: block;
   }
 
+  /* Link mətni bütün səhifələrdə (məlumat və alət) eyni mavi - əvvəllər
+     tünd (var(--ink)) idi, YALNIZ alət səhifələrinin açıq teması (tercume.css
+     `html[data-theme='light'] body.tercume [data-navbar] .navbar__link`)
+     onu mavi edirdi. X/ayırıcı xətt/chevron/aktiv dil/düymələr DƏYİŞMİR. */
   .navbar[data-nav-menu] .navbar__link {
     display: flex;
     align-items: center;
     min-height: 56px;
     padding: 0 24px;
-    color: var(--ink, #091638);
+    color: #0021bf;
     font-size: 18px;
     font-weight: 500;
     opacity: 1;
