@@ -2369,16 +2369,33 @@ body.is-fit .fit-tabpanel.is-active > .card:last-child .words {
      künclərdə arxa kartların görünməsinin qarşısını bu backdrop alır.
      --t-bg-top (səhifə qradiyentinin yuxarı dayanma rəngi) işlədilir,
      --t-card-solid YOX - bu elementin vəzifəsi kart olmaq deyil, altından
-     keçən kartları SƏHİFƏ FONU ilə gizlətməkdir (bax commit 2-dəki
-     body.tercume::before - qradiyent viewport-a sabitləndiyi üçün bu
-     nöqtə HƏMİŞƏ --t-bg-top-ə uyğun gəlir, scroll mövqeyindən asılı
-     olmadan). */
+     keçən kartları SƏHİFƏ FONU ilə gizlətməkdir. Düzəliş (ölçülüb,
+     piksel müqayisəsi): `--t-bg-top` DÜZ (flat) rəngdir, amma səhifənin
+     öz fonu (body.tercume::before) VIEWPORT-a sabitlənmiş qradiyentdir -
+     stage ekranın yuxarı kənarında DEYİLSƏ (scrollY=0-da navbar+topbar-dan
+     sonra həmişə belədir), bu nöqtədə əsl qradiyent rəngi `--t-bg-top`-dan
+     artıq tündləşmiş olur - backdrop-un düz rəngi ilə əsl fon arasında
+     stage-in aşağı kənarında HƏMİŞƏ görünən ton xətti yaranırdı. Backdrop
+     yalnız altından kart keçəndə (`.is-stuck`) lazımdır - kölgə ilə EYNİ
+     şərtlə gizlədilib, scrollY=0-da (stuck olmayanda) artıq görünmür. */
   .stage::before {
     content: '';
     position: absolute;
     inset: -6px -12px -10px;
     background: var(--t-bg-top);
     z-index: -1;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+  }
+
+  .stage.is-stuck::before {
+    opacity: 1;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .stage::before {
+      transition: none;
+    }
   }
 
   /* Yapışma kölgəsi - backdrop-dan (yuxarıdaki ::before) ayrı pseudo-element,

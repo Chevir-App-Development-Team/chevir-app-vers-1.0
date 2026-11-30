@@ -308,28 +308,15 @@ html[data-theme='light'] body.tool .danis-text .muted {
     padding: 10px 22px 8px;
   }
 
-  /* Yapışma kölgəsi - YALNIZ `.is-stuck` ilə (bax src/lib/stuckShadow.js),
-     tercume.css-dəki `.stage::after`/tool.css-dəki `.tool-main .viewport::after`
-     ilə eyni fikir/token. */
-  .viewport.danis-view::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    box-shadow: 0 16px 20px -14px var(--t-shadow-stuck);
-    opacity: 0;
-    transition: opacity 0.2s ease;
-    pointer-events: none;
-  }
-
-  .viewport.danis-view.is-stuck::after {
-    opacity: 1;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .viewport.danis-view::after {
-      transition: none;
-    }
+  /* Yapışma kölgəsi - YALNIZ `.is-stuck` ilə (bax src/lib/stuckShadow.js).
+     `.viewport`-un özünün `overflow:hidden`-i var (tercume.css baza qaydası) -
+     kölgə `::after` UŞAĞI olsaydı elementin öz overflow-u ONU kəsirdi (uşaq
+     pseudo-elementin box-shadow-u valideynin clip-ə tabedir, elementin ÖZ
+     box-shadow-u YOX) - ona görə tool.css-dəki EYNİ fikirlə kölgə birbaşa
+     `.viewport.danis-view`-in öz box-shadow-una yazılır, baza vinyetlə
+     (`inset 0 0 60px var(--t-shadow-lg)`, tercume.css) birlikdə. */
+  .viewport.danis-view.is-stuck {
+    box-shadow: inset 0 0 60px var(--t-shadow-lg), 0 16px 20px -14px var(--t-shadow-stuck);
   }
 }
 
@@ -391,25 +378,9 @@ html[data-theme='light'] body.tool .danis-text .muted {
     flex: none;
   }
 
-  /* Yapışma kölgəsi - planşet blokundaki (yuxarıda) EYNİ qayda. */
-  .viewport.danis-view::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    box-shadow: 0 16px 20px -14px var(--t-shadow-stuck);
-    opacity: 0;
-    transition: opacity 0.2s ease;
-    pointer-events: none;
-  }
-
-  .viewport.danis-view.is-stuck::after {
-    opacity: 1;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .viewport.danis-view::after {
-      transition: none;
-    }
+  /* Yapışma kölgəsi - planşet blokundaki (yuxarıda) EYNİ fikir, mobil üçün
+     tercume.css-dəki mobil `.stage::after` gücü (0 24px 24px -16px). */
+  .viewport.danis-view.is-stuck {
+    box-shadow: inset 0 0 60px var(--t-shadow-lg), 0 24px 24px -16px var(--t-shadow-stuck);
   }
 }

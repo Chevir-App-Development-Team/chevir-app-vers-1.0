@@ -204,27 +204,18 @@ body.tool {
     border-radius: var(--radius);
   }
 
-  /* Yapışma kölgəsi - YALNIZ `.is-stuck` ilə (bax src/lib/stuckShadow.js),
-     tercume.css-dəki `.stage::after` ilə eyni fikir/token. */
-  .tool-main .viewport::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    box-shadow: 0 16px 20px -14px var(--t-shadow-stuck);
-    opacity: 0;
-    transition: opacity 0.2s ease;
-    pointer-events: none;
-  }
-
-  .tool-main .viewport.is-stuck::after {
-    opacity: 1;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .tool-main .viewport::after {
-      transition: none;
-    }
+  /* Yapışma kölgəsi - YALNIZ `.is-stuck` ilə (bax src/lib/stuckShadow.js).
+     `.viewport`-un özünün `overflow:hidden`-i var (tercume.css baza qaydası) -
+     kölgə bir `::after` UŞAĞI kimi qurulsaydı elementin öz overflow-u ONU da
+     kəsirdi (ölçülüb: /tercume-dəki eyni fikir `.stage::after`-də işləyir,
+     çünki orda kölgə `.stage`-in - overflow olmayan sarğının - öz
+     pseudo-elementidir, `.viewport`-un yox). Həll: kölgə `.viewport`-un ÖZ
+     `box-shadow`-una əlavə olunur (elementin öz kölgəsi öz overflow-u ilə
+     kəsilmir) - baza tünd vinyet (`inset 0 0 60px var(--t-shadow-lg)`,
+     tercume.css) ilə BİRLİKDƏ, tam dəyər təkrarlanır (shorthand overwrite
+     olduğu üçün iki qayda əlavə oluna bilmir). */
+  .tool-main .viewport.is-stuck {
+    box-shadow: inset 0 0 60px var(--t-shadow-lg), 0 16px 20px -14px var(--t-shadow-stuck);
   }
 }
 
@@ -256,26 +247,12 @@ body.tool {
   }
 
   /* Yapışma kölgəsi - YALNIZ `.is-stuck` ilə (bax src/lib/stuckShadow.js),
-     planşet blokundaki (yuxarıda) EYNİ qayda. */
-  .tool-main .viewport::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    box-shadow: 0 16px 20px -14px var(--t-shadow-stuck);
-    opacity: 0;
-    transition: opacity 0.2s ease;
-    pointer-events: none;
-  }
-
-  .tool-main .viewport.is-stuck::after {
-    opacity: 1;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .tool-main .viewport::after {
-      transition: none;
-    }
+     planşet blokundaki (yuxarıda) EYNİ fikir - `.viewport`-un ÖZ box-shadow-u,
+     tercume.css-dəki mobil `.stage::after` ilə EYNİ güc (0 24px 24px -16px,
+     planşetdəkindən bir qədər güclü - /tercume-nin öz mobil/planşet fərqi ilə
+     eynidir). */
+  .tool-main .viewport.is-stuck {
+    box-shadow: inset 0 0 60px var(--t-shadow-lg), 0 24px 24px -16px var(--t-shadow-stuck);
   }
 
   /* Başlıq yanındaki etiket (#who - "p01 · sağ əl", #release - "buraxılış
