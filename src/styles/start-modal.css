@@ -100,20 +100,6 @@
   }
 }
 
-.start-modal-root .tool-modal__panel--wide {
-  max-width: 1040px;
-}
-
-@media (min-width: 721px) {
-  .start-modal-root .tool-modal__panel--wide {
-    padding: 32px;
-  }
-
-  .start-modal-root .tool-modal__panel--wide .tool-modal__close {
-    margin: -16px;
-  }
-}
-
 .start-modal-root .tool-modal__panel--narrow {
   max-width: 560px;
 }
@@ -166,24 +152,6 @@
   color: var(--tool-modal-text-2);
 }
 
-.start-modal-root .tool-modal__body--2col {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 32px;
-}
-
-.start-modal-root .tool-modal__col--divider {
-  border-left: 1px solid var(--tool-modal-line);
-  padding-left: 32px;
-}
-
-/* sütunda ilk sahə əvvəlki bacı-qardaş olmadığı üçün standart sahə-sahə məsafəsini (aşağıda,
-   .field) almır - rey-dəki tək sütunda isə sahə məzmun mətnindən sonra gəlir, orda 20px
-   lazımdır (aşağıdakı p + .field qaydası). */
-.start-modal-root .tool-modal__col--divider > .field:first-child {
-  margin-top: 0;
-}
-
 .start-modal-root .tool-modal__body > p + .field {
   margin-top: 20px;
 }
@@ -199,6 +167,7 @@
    olunmasın (boşluq artıq .tool-modal__row-2-nin öz margin-top-undan gəlir). */
 .start-modal-root .tool-modal__row-2 .field {
   flex: 1;
+  min-width: 0;
   margin-top: 0;
 }
 
@@ -220,6 +189,94 @@
 .start-modal-root .consent-text ul {
   margin: 0 0 12px;
   padding-left: 20px;
+}
+
+/* /qeyd/-in razılıq mətni - src/tercume/tool.css-dəki #consent-panel .consent-disclosure*
+   qaydalarının eyni paralel nüsxəsi (bax faylın başlığı: bu fayl body.tool-dan asılı deyil,
+   öz tokenlərini daşıyır). Başqa səhifədən (startModalLauncher.js) açılanda da eyni görünsün. */
+.start-modal-root .consent-disclosure {
+  margin: 16px 0;
+}
+
+.start-modal-root .consent-disclosure__trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--tool-modal-line);
+  border-radius: 12px;
+  background: none;
+  color: var(--tool-modal-text);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+  appearance: none;
+}
+
+.start-modal-root[data-modal-theme='light'] .consent-disclosure__trigger:hover {
+  background: #e1e9f6;
+}
+
+.start-modal-root:not([data-modal-theme='light']) .consent-disclosure__trigger:hover {
+  background: #1a3470;
+}
+
+.start-modal-root .consent-disclosure__trigger:focus {
+  outline: none;
+}
+
+.start-modal-root .consent-disclosure__trigger:focus-visible {
+  outline: 2px solid var(--chevir-blue);
+  outline-offset: 2px;
+}
+
+.start-modal-root .consent-disclosure__chevron {
+  width: 12px;
+  height: 12px;
+  flex-shrink: 0;
+  color: var(--tool-modal-muted);
+  transition: transform 0.2s ease;
+}
+
+.start-modal-root .consent-disclosure__trigger[aria-expanded='true'] .consent-disclosure__chevron {
+  transform: rotate(180deg);
+}
+
+.start-modal-root .consent-disclosure__panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  overflow: hidden;
+  transition: grid-template-rows 0.22s ease;
+}
+
+.start-modal-root .consent-disclosure__panel.is-open {
+  grid-template-rows: 1fr;
+}
+
+.start-modal-root .consent-disclosure__panel-inner {
+  min-height: 0;
+  overflow: hidden;
+  padding-top: 12px;
+}
+
+.start-modal-root .consent-disclosure__panel-inner .consent-text {
+  max-height: 260px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .start-modal-root .consent-disclosure__panel {
+    transition: none;
+  }
+
+  .start-modal-root .consent-disclosure__chevron {
+    transition: none;
+  }
 }
 
 /* /rey/ "Başlamaq" popup-undakı "mətn → işarə" oxunun vizual əvəzi - tool.css-dəki
@@ -381,15 +438,4 @@ body.start-modal-open .navbar {
     padding: 24px;
   }
 
-  .start-modal-root .tool-modal__body--2col {
-    grid-template-columns: 1fr;
-    gap: 20px;
-  }
-
-  .start-modal-root .tool-modal__col--divider {
-    border-left: 0;
-    padding-left: 0;
-    border-top: 1px solid var(--tool-modal-line);
-    padding-top: 20px;
-  }
 }

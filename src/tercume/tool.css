@@ -531,25 +531,6 @@ body.tool .tool-modal.is-closing .tool-modal__panel {
   }
 }
 
-body.tool .tool-modal__panel--wide {
-  max-width: 1040px;
-}
-
-/* /qeyd/-in Razılıq paneli (wide) - masaüstü padding 40px-dən 32px-ə düşür,
-   × düyməsi (özü 40px, margin -12px, 40-12=28px-dən bucaqdan) başlıqla
-   üst-üstə düşməsin deyə margin -16px (32-16=16px bucaqdan). 720px-dən aşağı
-   (mobil) panel artıq öz padding/margin-ini aşağıdakı media query-dən alır,
-   bura toxunmur. */
-@media (min-width: 721px) {
-  body.tool .tool-modal__panel--wide {
-    padding: 32px;
-  }
-
-  body.tool .tool-modal__panel--wide .tool-modal__close {
-    margin: -16px;
-  }
-}
-
 body.tool .tool-modal__panel--narrow {
   max-width: 560px;
 }
@@ -601,24 +582,6 @@ body.tool .tool-modal__body {
   color: var(--tool-modal-text-2);
 }
 
-body.tool .tool-modal__body--2col {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 32px;
-}
-
-body.tool .tool-modal__col--divider {
-  border-left: 1px solid var(--tool-modal-line);
-  padding-left: 32px;
-}
-
-/* sütunda ilk sahə əvvəlki bacı-qardaş olmadığı üçün standart sahə-sahə məsafəsini (aşağıda,
-   .tool-modal .field) almır - rey-dəki tək sütunda isə sahə məzmun mətnindən sonra gəlir,
-   orda 20px lazımdır (aşağıdakı p + .field qaydası). */
-body.tool .tool-modal__col--divider > .field:first-child {
-  margin-top: 0;
-}
-
 body.tool .tool-modal__body > p + .field {
   margin-top: 20px;
 }
@@ -639,6 +602,7 @@ body.tool .tool-modal__row-2 {
    TƏKRAR əlavə olunmasın (boşluq artıq .tool-modal__row-2-nin öz margin-top-undan gəlir). */
 body.tool .tool-modal__row-2 .field {
   flex: 1;
+  min-width: 0;
   margin-top: 0;
 }
 
@@ -667,7 +631,7 @@ body.tool .tool-modal .consent-text ul {
    mətn yalnız açılanda görünür. YALNIZ /qeyd-in razılıq paneli (#consent-panel) -
    /rey/-in öz popup-unda bu sinif heç yoxdur, toxunulmur. */
 #consent-panel .consent-disclosure {
-  margin: 0 0 12px;
+  margin: 16px 0;
 }
 
 #consent-panel .consent-disclosure__trigger {
@@ -852,17 +816,6 @@ body.tool input[type='checkbox'] {
     padding: 24px;
   }
 
-  body.tool .tool-modal__body--2col {
-    grid-template-columns: 1fr;
-    gap: 20px;
-  }
-
-  body.tool .tool-modal__col--divider {
-    border-left: 0;
-    padding-left: 0;
-    border-top: 1px solid var(--tool-modal-line);
-    padding-top: 20px;
-  }
 }
 
 /* ── açıq temada kamera/avatar paneli: letterbox fonu /tercume/-dəki eyni iki-dayanmalı

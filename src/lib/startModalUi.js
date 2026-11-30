@@ -25,59 +25,55 @@ export function initConsentDisclosure(root) {
 export function renderQeydModal(d) {
   return `
     <div class="tool-modal__backdrop"></div>
-    <div class="tool-modal__panel tool-modal__panel--wide" id="consent-panel" role="dialog" aria-modal="true"
+    <div class="tool-modal__panel tool-modal__panel--narrow" id="consent-panel" role="dialog" aria-modal="true"
       aria-labelledby="consent-title" tabindex="-1">
       <div class="tool-modal__head">
         <h2 id="consent-title">${d.title}</h2>
         <button type="button" class="tool-modal__close" id="consent-close" aria-label="${d.closeLabel}">${CLOSE_ICON_SVG}</button>
       </div>
-      <div class="tool-modal__body tool-modal__body--2col">
-        <div class="tool-modal__col">
-          <div class="consent-disclosure">
-            <button type="button" class="consent-disclosure__trigger" id="consent-text-trigger"
-              aria-expanded="false" aria-controls="consent-text-panel">
-              <span>${d.consentToggleLabel}</span>
-              ${DISCLOSURE_CHEVRON_SVG}
-            </button>
-            <div class="consent-disclosure__panel" id="consent-text-panel">
-              <div class="consent-disclosure__panel-inner">
-                <div class="consent-text" id="consent-text">
-                  <p>${d.consentP1}</p>
-                  <ul>
-                    <li>${d.consentLi1}</li>
-                    <li>${d.consentLi2}</li>
-                  </ul>
-                  <p>${d.consentP2}</p>
-                </div>
+      <div class="tool-modal__body">
+        <label class="field">
+          <span>${d.codeLabel}</span>
+          <input type="text" id="code" maxlength="12" autocomplete="off" placeholder="${d.codePlaceholder}" />
+        </label>
+        <div class="tool-modal__row-2">
+          <label class="field">
+            <span>${d.handLabel}</span>
+            <select id="hand">
+              <option value="right">${d.handRight}</option>
+              <option value="left">${d.handLeft}</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>${d.cameraLabel}</span>
+            <select id="facing">
+              <option value="user">${d.cameraUser}</option>
+              <option value="environment">${d.cameraEnvironment}</option>
+            </select>
+          </label>
+        </div>
+        <label class="check"><input type="checkbox" id="keep-video" checked /> ${d.keepVideoLabel}</label>
+        <div class="consent-disclosure">
+          <button type="button" class="consent-disclosure__trigger" id="consent-text-trigger"
+            aria-expanded="false" aria-controls="consent-text-panel">
+            <span>${d.consentToggleLabel}</span>
+            ${DISCLOSURE_CHEVRON_SVG}
+          </button>
+          <div class="consent-disclosure__panel" id="consent-text-panel">
+            <div class="consent-disclosure__panel-inner">
+              <div class="consent-text" id="consent-text">
+                <p>${d.consentP1}</p>
+                <ul>
+                  <li>${d.consentLi1}</li>
+                  <li>${d.consentLi2}</li>
+                </ul>
+                <p>${d.consentP2}</p>
               </div>
             </div>
           </div>
         </div>
-        <div class="tool-modal__col tool-modal__col--divider">
-          <label class="field">
-            <span>${d.codeLabel}</span>
-            <input type="text" id="code" maxlength="12" autocomplete="off" placeholder="${d.codePlaceholder}" />
-          </label>
-          <div class="tool-modal__row-2">
-            <label class="field">
-              <span>${d.handLabel}</span>
-              <select id="hand">
-                <option value="right">${d.handRight}</option>
-                <option value="left">${d.handLeft}</option>
-              </select>
-            </label>
-            <label class="field">
-              <span>${d.cameraLabel}</span>
-              <select id="facing">
-                <option value="user">${d.cameraUser}</option>
-                <option value="environment">${d.cameraEnvironment}</option>
-              </select>
-            </label>
-          </div>
-          <label class="check"><input type="checkbox" id="keep-video" checked /> ${d.keepVideoLabel}</label>
-          <label class="check"><input type="checkbox" id="agree" /> ${d.agreeLabel}</label>
-          <div class="row"><button class="btn btn-primary" id="btn-consent" disabled>${d.submitLabel}</button></div>
-        </div>
+        <label class="check"><input type="checkbox" id="agree" /> ${d.agreeLabel}</label>
+        <div class="row"><button class="btn btn-primary" id="btn-consent" disabled>${d.submitLabel}</button></div>
       </div>
     </div>`
 }
