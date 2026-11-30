@@ -2372,6 +2372,18 @@ body.is-fit .fit-tabpanel.is-active > .card:last-child .words {
     display: contents;
   }
 
+  /* Status-dan sonra stage-ə qədər ARTIQ boşluq (ölçülüb, Playwright
+     getBoundingClientRect): `src/lib/stuckShadow.js` `.stage`-dən əvvəl
+     görünməz 1px sentinel div-i qoyur (yapışma aşkarlanması üçün) -
+     `.fit-left{display:contents}` olduğu üçün bu sentinel `.panel`-in
+     (display:grid, gap:16px) HƏQİQİ sətir elementinə çevrilir, nəticədə
+     onunla `.stage` arasına ƏLAVƏ 16px sətir-arası düşür (stuckShadow.js
+     bu 5 fayldan kənarda olduğu üçün dəyişdirilə bilməz - sentinel-i
+     saxlayıb YALNIZ bu əlavə boşluğu mənfi margin ilə ləğv edir). */
+  .fit-left > div + .stage {
+    margin-top: calc(-1 * var(--panel-gap));
+  }
+
   .stage {
     position: sticky;
     top: var(--navbar-h-real, var(--navbar-h));
