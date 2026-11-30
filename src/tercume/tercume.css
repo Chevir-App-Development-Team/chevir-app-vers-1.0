@@ -1675,6 +1675,25 @@ kbd {
   }
 }
 
+/* Baza `.tabs{margin-left:auto}` (yuxarıda) tabları sağa yığır - YALNIZ iki
+   yerdə ləğv olunurdu: `body.is-fit` (≥1100×560, aşağıda) və ≤760px bloku
+   (yuxarıda). 761-1099px aralığı (planşet, is-fit DEYİL) heç birinə düşmür -
+   ölçülüb, tablar bu enlərdə sağa yığılıb solda boş yer qalırdı. Yalnız
+   `margin-left` - `.tab`/dizayn dəyişmir, 760px blokundakı digər mobil-spesifik
+   qaydalara (flex:1, gap:8px) TOXUNULMUR. */
+@media (min-width: 761px) and (max-width: 1099px) {
+  /* `margin-left:0` təkbaşına kifayət etmir - `.topbar{justify-content:
+     space-between}` 3 elementi (page-title/tabs/status) bir sətirdə
+     bərabər aralıqla yaydığı üçün tabs YENƏ page-title-dan uzaqlaşırdı
+     (ölçülüb: 900/1099px-də tabs təxminən ortada qalırdı). `margin-right:
+     auto` qalan boşluğu ÖZÜ udur (flex auto-margin space-between-i
+     üstələyir) - tabs page-title-a bitişik qalır, status sağa itələnir. */
+  .tabs {
+    margin-left: 0;
+    margin-right: auto;
+  }
+}
+
 /* ══════════════════════════════════════════════════════════
    Yeni layout (Variant A) — yalnız yerləşmə. layout.js matchMedia
    (≥1100×560) ilə body.is-fit sinfini idarə edir.
