@@ -1,0 +1,20 @@
+{
+  "name": "chevir-upload",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Chevir: /qeyd/ yazılarını və /rey/ cavablarını qəbul edən kiçik servis (Cloud Run). Bax docs/UPLOAD.md.",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "DB=memory STORE=local BOT_CHECK=off node src/index.js",
+    "test": "node --test test/api.test.js"
+  },
+  "dependencies": {
+    "@google-cloud/firestore": "9.4.1",
+    "@google-cloud/storage": "9.0.0",
+    "google-auth-library": "11.3.4"
+  }
+}
