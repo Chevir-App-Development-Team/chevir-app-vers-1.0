@@ -2,7 +2,8 @@
  * /qeyd/ — işarələrin yazılışı (roadmap D4): çatışmayan işarələr (rəqəmlər, gündəlik sözlər, ölkələr) və set C
  * cümlələri (V1). Kamera kadrı cihazda MediaPipe ilə emal olunur (tanıma ilə eyni üç model, landmarks.js); hər
  * yazılışda nöqtələr (tanıma müqaviləsinin sahələri + pose_world) və istəsə video IndexedDB-də saxlanır, ZIP kimi
- * endirilir. Heç nə serverə getmir. Razılıq mətni və vaxtı ZIP-ə yazılır.
+ * endirilir. Razılıq mətni və vaxtı ZIP-ə yazılır. Heç nə serverə getmir; VITE_UPLOAD_API ilə qurulan build-də
+ * iştirakçı özü "Göndər" basandan sonra yazılar komandaya göndərilir (src/upload/qeyd.js, docs/UPLOAD.md).
  *
  * Nöqtələrin faylı (format "chevir-qeyd-1"): hər sahə LandmarkClip.toRaw()-dakı kimi düz massivdir (T × ölçü,
  * NaN → null), `t` — kadrın yazılışın başından vaxtı (ms). features.js preprocess() bunları birbaşa oxuyur.
@@ -33,6 +34,11 @@ const BASE = import.meta.env?.BASE_URL ?? '/'
 const CONSENT_VERSION = 1
 const FIELDS = { ...FRAME_SIZES, ...EXTRA_SIZES }
 const MAX_MS = { sign: 15000, sentence: 40000, letter: 8000, spell: 20000 }
+
+// Göndərmə yalnız VITE_UPLOAD_API ilə qurulanda yüklənir; dəyişən yoxdursa modul build-ə düşmür, səhifə əvvəlki kimidir
+const upload = import.meta.env.VITE_UPLOAD_API
+  ? await import('../upload/qeyd.js').catch((err) => { console.error('[upload]', err); return null })
+  : null
 
 const st = {
   prompts: [], groups: [], group: null, i: 0, code: '', hand: 'right', facing: 'user', keepVideo: true,
@@ -80,6 +86,9 @@ async function boot() {
     await start()
     return
   }
+  // Göndərmə açıqdırsa: bu səhifənin öz pop-up-unda razılıq v2 və "Videonu da göndər" (hand-off yolunda yox:
+  // o insan başqa səhifədə v1 mətnini görüb, v2-ni "Göndər" basanda görəcək)
+  upload?.decorateConsent($('#consent'))
 
   const saved = JSON.parse(localStorage.getItem('chevir-qeyd:last') ?? '{}')
   $('#code').value = saved.code ?? ''
@@ -109,11 +118,12 @@ async function start() {
   Object.assign(st, {
     code: $('#code').value.trim(), hand: $('#hand').value, facing: $('#facing').value, keepVideo: $('#keep-video').checked,
   })
+  const v2 = upload?.popupConsent()
   const consent = {
-    code: st.code, version: CONSENT_VERSION, text: $('#consent-text').innerText.trim(), video: st.keepVideo,
-    at: new Date().toISOString(),
+    code: st.code, version: v2?.version ?? CONSENT_VERSION, text: $('#consent-text').innerText.trim(), video: st.keepVideo,
+    ...(v2 ? { sendVideo: v2.sendVideo } : {}), at: new Date().toISOString(),
   }
-  localStorage.setItem(`chevir-qeyd:consent:${st.code}`, JSON.stringify(consent))
+  localStorage.setItem(`chevir-qeyd:consent:${st.code}`, JSON.stringify(upload?.keepSendConsent(consent) ?? consent))
   localStorage.setItem('chevir-qeyd:last', JSON.stringify({ code: st.code, hand: st.hand, facing: st.facing }))
   $('#who').textContent = `${st.code} · ${st.hand === 'right' ? 'sağ əl' : 'sol əl'}${st.keepVideo ? '' : ' · videosuz'}`
   $('#who').hidden = false
@@ -127,6 +137,10 @@ async function start() {
   st.group = st.prompts[Math.max(0, firstTodo)].group
   $('#group').value = st.group
   showPrompt(Math.max(0, firstTodo))
+  await upload?.attach({
+    code: st.code, keepVideo: st.keepVideo, side: $('#rec .tool-side'), getClips: () => st.clips, clearButton: $('#btn-clear'),
+    clipFiles: (c) => [{ name: 'consent.json', data: consentJson() }, { name: `clips/${c.promptId}_t${c.take}.json`, data: clipJson(c) }],
+  })
 }
 
 /* ── kamera və nöqtələr ── */
@@ -314,25 +328,31 @@ async function refreshClips() {
   const fresh = st.clips.filter((c) => !c.exported).length
   $('#store-info').textContent = `${st.clips.length} yazı · ${(bytes / 1e6).toFixed(1)} MB · ${fresh} yeni`
   $('#store-info').hidden = false
+  upload?.changed()
 }
 
 /* ── endirmə ── */
 const round = (x) => (Number.isFinite(x) ? Math.round(x * 1e5) / 1e5 : null)
 
+// Bir yazının nöqtələri (format "chevir-qeyd-1"): ZIP-ə endirmə və göndərmə eyni faylı işlədir
+function clipJson(c) {
+  const json = {
+    format: 'chevir-qeyd-1', key: c.key, code: c.code, prompt: c.promptId, text: c.text, group: c.group, kind: c.kind,
+    split: c.split, take: c.take, hand: c.hand, camera: c.camera, created: c.created, size: c.size, fps: c.fps,
+    durationMs: c.durationMs, quality: c.quality, T: c.t.length, fields: FIELDS, t: [...c.t],
+  }
+  for (const k of Object.keys(FIELDS)) json[k] = Array.from(c.data[k], round)
+  return JSON.stringify(json)
+}
+const consentJson = () => localStorage.getItem(`chevir-qeyd:consent:${st.code}`) ?? '{}'
+
 async function exportZip(onlyNew) {
   const clips = st.clips.filter((c) => !onlyNew || !c.exported)
   if (!clips.length) return
-  const consent = localStorage.getItem(`chevir-qeyd:consent:${st.code}`)
-  const files = [{ name: 'consent.json', data: consent ?? '{}' }]
+  const files = [{ name: 'consent.json', data: consentJson() }]
   for (const c of clips) {
     const base = `clips/${c.promptId}_t${c.take}`
-    const json = {
-      format: 'chevir-qeyd-1', key: c.key, code: c.code, prompt: c.promptId, text: c.text, group: c.group, kind: c.kind,
-      split: c.split, take: c.take, hand: c.hand, camera: c.camera, created: c.created, size: c.size, fps: c.fps,
-      durationMs: c.durationMs, quality: c.quality, T: c.t.length, fields: FIELDS, t: [...c.t],
-    }
-    for (const k of Object.keys(FIELDS)) json[k] = Array.from(c.data[k], round)
-    files.push({ name: `${base}.json`, data: JSON.stringify(json) })
+    files.push({ name: `${base}.json`, data: clipJson(c) })
     if (c.video) files.push({ name: `${base}.${c.mime?.includes('mp4') ? 'mp4' : 'webm'}`, data: new Uint8Array(await c.video.arrayBuffer()) })
   }
   const stamp = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '')
@@ -342,9 +362,11 @@ async function exportZip(onlyNew) {
 }
 
 async function clearExported() {
-  const done = st.clips.filter((c) => c.exported)
+  // Göndərmə açıqdırsa, komandaya göndərilmiş yazılar da silinə bilər (düymənin adı da dəyişir, bax upload/qeyd.js)
+  const done = st.clips.filter((c) => c.exported || upload?.isSent(c))
   if (!done.length) return
-  if (!confirm(`Endirilmiş ${done.length} yazı bu cihazdan silinsin? ZIP faylı komandaya verilibsə, silmək olar.`)) return
+  const ask = upload?.clearConfirmText(done.length) ?? `Endirilmiş ${done.length} yazı bu cihazdan silinsin? ZIP faylı komandaya verilibsə, silmək olar.`
+  if (!confirm(ask)) return
   for (const c of done) await delClip(c.key)
   await refreshClips()
   showPrompt(st.i)

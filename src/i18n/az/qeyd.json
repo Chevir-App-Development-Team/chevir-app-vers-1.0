@@ -16,5 +16,47 @@
   "cameraEnvironment": "arxa kamera (telefonu başqası tutur)",
   "keepVideoLabel": "Videonu da saxla (söndürülsə yalnız nöqtələr qalır)",
   "agreeLabel": "Yuxarıdakını oxudum və yazılışa razıyam",
-  "submitLabel": "Razıyam, başla"
+  "submitLabel": "Razıyam, başla",
+  "consentV2": {
+    "_todo": "QARALAMA, hüquqşünas yoxlamasına qədər istifadə olunmur. Mənbə: docs/COMMUNITY.md §6.1 (sessiya 18, hələ main-ə birləşməyib). Qurulmuş axına uyğunlaşdırılıb: \"Göndər\"dən sonra avtomatik göndərmə, Google Cloud, reCAPTCHA. Yalnız VITE_UPLOAD_API ilə qurulanda /qeyd/-də görünür.",
+    "version": "qeyd-2",
+    "intro": "Chevir layihəsi Azərbaycan işarə dilini tanıyan və göstərən proqram hazırlayır. Bu səhifədə siz işarələri, hərfləri və cümlələri kameraya göstərirsiniz.",
+    "items": [
+      [
+        "Nə yazılır",
+        "əllərin, bədənin və üzün hərəkət nöqtələri (cihazınızda hesablanır) və istəsəniz video. Nöqtələrdə üzün forması da var, videoda isə siz görünürsünüz: hər ikisi şəxsi məlumatdır."
+      ],
+      [
+        "Nə vaxt göndərilir",
+        "yazılar əvvəl yalnız bu cihazda qalır. Komandaya yalnız siz \"Göndər\" düyməsini basandan sonra gedir: o vaxtdan bu kodla bitən hər yazı avtomatik göndərilir, \"Dayandır\" ilə saxlaya bilərsiniz. Nöqtələr həmişə gedir, video yalnız \"Videonu da göndər\" seçsəniz. İlk göndərişdə Google reCAPTCHA bot yoxlaması işləyir."
+      ],
+      [
+        "Nə üçün",
+        "Chevir-in modellərini öyrətmək və yoxlamaq üçün (işarələrin tanınması, avatarın işarələri, test dəstləri). Modellər və avatar hamıya açıq olacaq, sizin yazılarınız yox."
+      ],
+      [
+        "Harada, kim görür",
+        "komandanın Google Cloud-dakı qapalı yaddaşında (region: hüquqşünas təsdiqləyəcək). Yalnız Chevir komandası görür; yazılar açıq paylaşılmır, git repozitoriyasına qoyulmur, heç kimə verilmir."
+      ],
+      [
+        "Nə qədər",
+        "razılığınızı geri alana qədər və ya layihə bitənə qədər."
+      ],
+      [
+        "Geri almaq",
+        "ilk göndərişdən sonra sizə silmə kodu göstərilir. Onunla \"Göndərdiklərimi sil\" bölməsində və ya devteam@chevirapp.com ünvanına yazaraq bütün yazılarınızı sildirə bilərsiniz. Silinən yazı növbəti təlimə daxil olmur; artıq dərc olunmuş model yalnız bunun üçün yenidən öyrədilmir."
+      ],
+      [
+        "Kim iştirak edə bilər",
+        "18 yaşı tamam olanlar və ya valideyninin (qəyyumunun) razılığı olanlar."
+      ],
+      [
+        "Adsız",
+        "adınızı yazmayın; sizi yalnız özünüzün seçdiyi kod tanıdır. Yazılarınız /icma/ səhifəsindəki qeydiyyatla (ad, e-poçt) əlaqələndirilmir."
+      ]
+    ],
+    "codeLabel": "Özünüzün seçdiyi kod (adınızı yazmayın), məsələn P01",
+    "sendVideoLabel": "Videonu da göndər (seçməsəniz, yalnız nöqtələr gedir)",
+    "agreeLabel": "Yuxarıdakını oxudum və razıyam. 18 yaşım tamamdır və ya valideynimin (qəyyumumun) razılığı var."
+  }
 }

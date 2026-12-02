@@ -12,5 +12,12 @@
   "hintPre": "Cavablar bu brauzerdə, bu kodla saxlanır: səhifəni bağlayıb sonra davam edə bilərsiniz. Sonda ",
   "hintBold": "CSV endir",
   "hintPost": " düyməsi ilə faylı komandaya göndərin. Heç nə avtomatik göndərilmir.",
-  "submitLabel": "Başla"
+  "submitLabel": "Başla",
+  "sendConsent": {
+    "_todo": "DRAFT, not for use until a lawyer has reviewed it. Source: docs/COMMUNITY.md §6.2 (session 18), adapted to the built flow. /rey/ is Azerbaijani-only today.",
+    "version": "rey-1",
+    "title": "Consent to send",
+    "text": "When you press \"Send\", your answers (ratings, the texts you wrote, how often you played each item, time) and your code go to the Chevir team; after that, every answer you save is sent automatically. They are used to test and improve Chevir's models and avatar. They are kept in the team's private storage on Google Cloud (region to be confirmed by a lawyer), seen only by the team, until you withdraw or the project ends. You can have them deleted at any time with the delete code shown after your first send. A Google reCAPTCHA bot check runs on your first send. Do not write names or contact details in the text fields. Answers are not linked to an /icma/ signup.",
+    "agreeLabel": "I have read this and agree. I am 18 or older, or my parent or guardian agreed."
+  }
 }

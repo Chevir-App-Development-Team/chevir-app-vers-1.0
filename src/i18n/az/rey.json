@@ -11,5 +11,12 @@
   "hintPre": "Cavablar bu brauzerdə, bu kodla saxlanır: səhifəni bağlayıb sonra davam edə bilərsiniz. Sonda ",
   "hintBold": "CSV endir",
   "hintPost": " düyməsi ilə faylı komandaya göndərin. Heç nə avtomatik göndərilmir.",
-  "submitLabel": "Başla"
+  "submitLabel": "Başla",
+  "sendConsent": {
+    "_todo": "QARALAMA, hüquqşünas yoxlamasına qədər istifadə olunmur. Mənbə: docs/COMMUNITY.md §6.2 (sessiya 18), qurulmuş axına uyğunlaşdırılıb. Yalnız VITE_UPLOAD_API ilə qurulanda /rey/-də görünür.",
+    "version": "rey-1",
+    "title": "Göndərmə razılığı",
+    "text": "\"Göndər\" düyməsini basanda cavablarınız (qiymətlər, yazdığınız mətnlər, neçə dəfə baxdığınız, vaxt) və kodunuz Chevir komandasına gedir; sonra yadda saxladığınız hər cavab da avtomatik göndərilir. Onlarla Chevir-in modelləri və avatarı yoxlanır və yaxşılaşdırılır. Komandanın Google Cloud-dakı qapalı yaddaşında saxlanır (region: hüquqşünas təsdiqləyəcək), yalnız komanda görür, razılığınızı geri alana qədər və ya layihə bitənə qədər qalır. İlk göndərişdən sonra göstərilən silmə kodu ilə istənilən vaxt sildirə bilərsiniz. İlk göndərişdə Google reCAPTCHA bot yoxlaması işləyir. Mətn sahələrinə ad və əlaqə məlumatı yazmayın. Cavablar /icma/ qeydiyyatı ilə əlaqələndirilmir.",
+    "agreeLabel": "Oxudum və razıyam. 18 yaşım tamamdır və ya valideynimin (qəyyumumun) razılığı var."
+  }
 }

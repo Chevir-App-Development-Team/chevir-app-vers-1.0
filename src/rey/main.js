@@ -4,7 +4,8 @@
  * Bəndlər public/rey/items.json-dadır (tools/build_review_items.mjs). Mətn → işarə: avatar cümləni göstərir,
  * rəy verən əvvəl nə başa düşdüyünü yazır, sonra mətni görüb anlaşıqlığı və təbiiliyi qiymətləndirir. İşarə →
  * mətn: avatar iştirakçının işarələrini təkrarlayır, proqramın yazdığı mətnin mənası və dili qiymətləndirilir.
- * Cavablar localStorage-də (buraxılış + kod üzrə) saxlanır, CSV kimi endirilir; heç nə serverə getmir.
+ * Cavablar localStorage-də (buraxılış + kod üzrə) saxlanır, CSV kimi endirilir; heç nə serverə getmir. VITE_UPLOAD_API
+ * ilə qurulan build-də "CSV endir"in yanında "Göndər" də var (src/upload/rey.js, docs/UPLOAD.md).
  */
 import '../styles/base.css'
 import '../styles/sections/navbar.css'
@@ -34,6 +35,11 @@ const $$ = (s) => [...document.querySelectorAll(s)]
 const BASE = import.meta.env?.BASE_URL ?? '/'
 const COLUMNS = ['release', 'reviewer', 'item', 'direction', 'source', 'text', 'signs', 'answer', 'comprehension',
   'naturalness', 'adequacy', 'fluency', 'correction', 'comment', 'plays', 'seconds', 'saved']
+
+// Göndərmə yalnız VITE_UPLOAD_API ilə qurulanda yüklənir; dəyişən yoxdursa modul build-ə düşmür, səhifə əvvəlki kimidir
+const upload = import.meta.env.VITE_UPLOAD_API
+  ? await import('../upload/rey.js').catch((err) => { console.error('[upload]', err); return null })
+  : null
 
 const st = { items: [], release: '', code: '', i: 0, answers: {}, t2s: null, avatar: null, started: 0, plays: 0 }
 const key = () => `chevir-rey:${st.release}:${st.code}`
@@ -96,6 +102,10 @@ async function begin() {
   $('#review').hidden = false
   renderList()
   show(st.i)
+  upload?.attach({
+    code: st.code, release: st.release, collect, row: $('#btn-export').parentElement,
+    rows: () => rowValues().map((v) => Object.fromEntries(COLUMNS.map((c, k) => [c, v[k]]))),
+  })
   await bootAvatar()
 }
 
@@ -167,6 +177,7 @@ function collect() {
   const done = it.dir === 't2s' ? Boolean(a.comprehension && a.naturalness) : Boolean(a.adequacy && a.fluency)
   st.answers[it.id] = { ...a, done, saved: new Date().toISOString() }
   saveAll()
+  upload?.changed()
 }
 
 function renderList() {
@@ -177,16 +188,22 @@ function renderList() {
     title="${it.dir === 't2s' ? 'mətn → işarə' : 'işarə → mətn'}">${it.id}</button>`).join('')
 }
 
-function exportCsv() {
-  if (st.items.length) collect()
-  const lines = [COLUMNS.join(',')]
+// CSV-nin sətirləri (COLUMNS sırası ilə): endirmə və göndərmə eyni sətirləri işlədir
+function rowValues() {
+  const rows = []
   for (const it of st.items) {
     const a = st.answers[it.id]
     if (!a || !(a.done || a.answer || a.correction || a.comment)) continue    // yalnız baxılıb keçilən bənd
     const signs = it.dir === 's2t' ? it.recognized.join(' ') : ''
-    lines.push(csvLine([st.release, st.code, it.id, it.dir, it.source, it.text, signs, a.answer, a.comprehension,
-      a.naturalness, a.adequacy, a.fluency, a.correction, a.comment, a.plays, a.seconds, a.saved]))
+    rows.push([st.release, st.code, it.id, it.dir, it.source, it.text, signs, a.answer, a.comprehension,
+      a.naturalness, a.adequacy, a.fluency, a.correction, a.comment, a.plays, a.seconds, a.saved])
   }
+  return rows
+}
+
+function exportCsv() {
+  if (st.items.length) collect()
+  const lines = [COLUMNS.join(','), ...rowValues().map(csvLine)]
   const name = `chevir_rey_${st.release.replace(/\s+/g, '_')}_${st.code}.csv`
   download(name, new Blob(['﻿' + lines.join('\r\n') + '\r\n'], { type: 'text/csv;charset=utf-8' }))
 }

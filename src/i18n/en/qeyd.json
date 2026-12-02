@@ -17,5 +17,47 @@
   "cameraEnvironment": "arxa kamera (telefonu başqası tutur)",
   "keepVideoLabel": "Videonu da saxla (söndürülsə yalnız nöqtələr qalır)",
   "agreeLabel": "Yuxarıdakını oxudum və yazılışa razıyam",
-  "submitLabel": "Razıyam, başla"
+  "submitLabel": "Razıyam, başla",
+  "consentV2": {
+    "_todo": "DRAFT, not for use until a lawyer has reviewed it. Source: docs/COMMUNITY.md §6.1 (session 18, not merged yet), adapted to the built flow: automatic sending after \"Send\", Google Cloud, reCAPTCHA. /qeyd/ is Azerbaijani-only today, so this text is not shown anywhere yet.",
+    "version": "qeyd-2",
+    "intro": "The Chevir project builds software that recognizes and shows Azerbaijani Sign Language. On this page you sign words, letters and sentences to the camera.",
+    "items": [
+      [
+        "What is recorded",
+        "the movement points of your hands, body and face (computed on your device) and, if you choose, video. The points include the shape of your face and the video shows you: both are personal data."
+      ],
+      [
+        "When it is sent",
+        "recordings stay on this device first. They reach the team only after you press \"Send\": from then on, every recording you finish under this code is sent automatically, and \"Stop\" pauses it. The points are always sent, the video only if you tick \"Send the video too\". A Google reCAPTCHA bot check runs on your first send."
+      ],
+      [
+        "What for",
+        "to train and test Chevir's models (sign recognition, the avatar's signs, test sets). The models and the avatar will be open to everyone, your recordings will not."
+      ],
+      [
+        "Where, who sees it",
+        "the team's private storage on Google Cloud (region to be confirmed by a lawyer). Only the Chevir team sees it; recordings are not shared publicly, not put in the git repository, not given to anyone."
+      ],
+      [
+        "How long",
+        "until you withdraw your consent or the project ends."
+      ],
+      [
+        "Withdrawing",
+        "after your first send you are shown a delete code. With it, under \"Delete what I sent\" or by writing to devteam@chevirapp.com, you can have all your recordings deleted. A deleted recording is left out of the next training; a model already published is not retrained just for this."
+      ],
+      [
+        "Who can take part",
+        "people aged 18 or over, or with a parent's or guardian's consent."
+      ],
+      [
+        "No names",
+        "do not write your name; only a code you choose identifies you. Your recordings are not linked to a signup on the /icma/ page (name, e-mail)."
+      ]
+    ],
+    "codeLabel": "A code you choose (do not write your name), for example P01",
+    "sendVideoLabel": "Send the video too (otherwise only the points are sent)",
+    "agreeLabel": "I have read the above and agree. I am 18 or older, or my parent or guardian agreed."
+  }
 }
