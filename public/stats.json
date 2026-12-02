@@ -1,0 +1,26 @@
+{
+  "updated": "2026-12-02",
+  "vocabulary": {
+    "words": 802,
+    "goal": 1000
+  },
+  "avatar_signs": {
+    "signs": 3552,
+    "goal": 4000
+  },
+  "community": {
+    "qeyd": {
+      "value": 0,
+      "target": 246
+    },
+    "rey": {
+      "value": 0,
+      "target": 550
+    },
+    "test": {
+      "value": 0,
+      "target": 150
+    }
+  },
+  "people": 0
+}
