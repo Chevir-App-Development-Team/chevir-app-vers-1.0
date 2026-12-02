@@ -5173,7 +5173,8 @@ Two findings while checking sources:
   `seq_splice_local` (E27, no JestDili.az), scores 0.652 at 30 fps. The site's headline is therefore AzSLD's unseen
   people on unseen sentences (0.669), where neither the people nor the sentences were trained on; the 0.736 is listed
   only with that explanation. The same applies to the face channel's 0.712 on JestDili.az (E40 fitted it on the other
-  254). `docs/ROADMAP.md` §1 and §5 still call 0.736 "a new person and camera"; not changed here.
+  254). `docs/ROADMAP.md` (§1, §4 V4, §5 and the note under it) and README called 0.736 "a new person (and camera)";
+  both now say the person's other 254 sentences are in training and give the never-seen model's 0.652 / 60.6 %.
 - **Old claims on the site, besides "84,85 %", "30 000" and "62 %"**: the source of 84.85 % is not in this log. The
   pipeline's `gradcam` video and the two result videos (`predict`, `recognise`) date from 2026-09-16, before the
   landmark models (E1, October); Grad-CAM is an image-CNN method, so they show an earlier video model. The app has no

@@ -22,8 +22,9 @@ kimi hər yerdə host oluna bilər (jest dili videosu istifadəçinin üzünü d
 təsadüfi seçim deyil).
 
 > **Hazırkı həcm (2026-11-28):** kamera barmaq əlifbasını, ayrı sözləri və fasiləsiz cümləni tanıyır (~800 söz).
-> AzSLD-nin görmədiyi iştirakçıların yeni cümlələrində bildiyi sözlər üzrə F1 0.82, yeni insanda (JestDili.az) 0.74;
-> mətnin söz xətası (WER) AzSLD-də 42.5 %, yeni insanda 54.8 %. Üz kanalı açıqdır: bəli/xeyr sualını üzdən tanıyıb
+> AzSLD-nin görmədiyi iştirakçıların yeni cümlələrində işarə F1 0.67 (bildiyi sözlər üzrə 0.82); başqa kamerada
+> JestDili.az-ın 246 cümləsində 0.74 (bu insanın başqa 254 cümləsi öyrənmədədir; onu heç görməmiş köhnə model 0.65);
+> mətnin söz xətası (WER) AzSLD-də 42.5 %, JestDili.az-da 54.8 %. Üz kanalı açıqdır: bəli/xeyr sualını üzdən tanıyıb
 > mətnə "?" və "-mı" qoyur (inkar üzdən hələ götürülmür). Avatar 3 552 sözü bütöv işarə kimi (hər iki qolla),
 > qalanını hərf-hərf göstərir. Doğma işarə dili daşıyıcılarının rəyi hələ alınmayıb: rəqəmlər AzSLD və JestDili.az
 > üzərindəki ölçmələrdir ([`ml/EXPERIMENTS.md`](ml/EXPERIMENTS.md), plan: [`docs/ROADMAP.md`](docs/ROADMAP.md)).
