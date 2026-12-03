@@ -56,7 +56,7 @@
 
 *Source (log): log:ml/EXPERIMENTS.md E22.*
 
-**Table: Sign to text, word error rate (%) against AzSLD's Azerbaijani text: annotated glosses (dev 443 sentences leave-one-out, test 49 held out), the sentence model's recognized glosses with the sentence left out ("new sentence", 1,484 test recordings), and the new person's JestDili.az sentences**
+**Table: Sign to text, word error rate (%) against AzSLD's Azerbaijani text: annotated glosses (dev 443 sentences leave-one-out, test 49 held out), the sentence model's recognized glosses with the sentence left out ("new sentence", 1,484 test recordings), and the outside signer's JestDili.az sentences**
 
 | Step | Log | Dev | Test | Recognized, new sentence | JestDili.az |
 |---|---|---|---|---|---|
@@ -64,7 +64,7 @@
 | gloss2text: counted word forms + agreement rules | E16 | 49.7 | 50.2 | 53.0 |  |
 | + morphology hygiene, label spelling table | E17 | 48.6 | 49.3 | 51.8 |  |
 | + native grammar read back (verb + YOX / OLMAQ / OLACAQ …) | E23 | 48.5 | 49.3 | 51.8 |  |
-| rules from the new person's errors (drop threshold, have-sentences, cases) | E26 | 46.5 | 47.2 | 50.1 | 65.3 |
+| rules from the outside signer's errors (drop threshold, have-sentences, cases) | E26 | 46.5 | 47.2 | 50.1 | 65.3 |
 | + grammar rules each checked on all four sets | E27 | 42.0 | 44.1 | 46.5 | 62.3 |
 | + fingerspelled names inside sentences (R6) | E30 | 41.9 | 42.8 | 46.3 |  |
 | + the learned word-form model under the rules (installed) | E33 | 37.9 | 39.3 | 42.5 | 57.5 |
@@ -95,12 +95,12 @@
 | recognized glosses, new sentence, 1,484 test recordings | 46.3 % (62.8) | 42.5 % (65.5) | −3.8 [−4.5, −3.2]*; 315 better, 88 worse |
 | recognized, nearest AzSLD sentence else gloss2text (new / known) | 48.1 / 4.7 % | 44.2 / 4.9 % |  |
 | R6: spelled sentences dev 23 / test 4 / recognized 96 | 41.0 / 38.5 / 47.5 % | 33.8 / 38.5 / 44.0 % | spelled words right 21/23, 4/5 (same) |
-| JestDili.az held-out 246 (new person), installed decoding (E32) | 57.5 % | 57.5 % | 0.0 [−1.8, +1.8]; 25 better, 24 worse |
+| JestDili.az held-out 246 (outside signer), installed decoding (E32) | 57.5 % | 57.5 % | 0.0 [−1.8, +1.8]; 25 better, 24 worse |
 | JestDili.az held-out, greedy decoding | 60.3 % | 60.2 % | −0.1 [−2.0, +1.7] |
 
 *Source (log): log:ml/EXPERIMENTS.md E33.*
 
-**Table: A sign language model from the pseudo-gloss corpus in the decoder (E32): the new person's 246 held-out JestDili.az sentences (held-out twin of the installed recipe)**
+**Table: A sign language model from the pseudo-gloss corpus in the decoder (E32): the outside signer's 246 held-out JestDili.az sentences (held-out twin of the installed recipe)**
 
 | Decoding | Precision | Recall (known words) | F1 | Sign to text WER |
 |---|---|---|---|---|

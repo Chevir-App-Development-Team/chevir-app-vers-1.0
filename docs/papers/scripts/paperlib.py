@@ -88,6 +88,16 @@ def resolve(ref):
 
 _CURRENT = []
 
+# Jurnaldan köçən sətir adları məqalənin adı ilə: JestDili.az-ın iştirakçısı E27-dən bəri cümlə modellərinin
+# 254 cümləsində öyrənildiyi üçün tam yeni insan deyil; məqalələr onu "outside signer" adlandırır (E47).
+LABELS = [('new person and camera', 'outside signer and camera'), ('(new person)', '(outside signer)')]
+
+
+def relabel(s):
+    for a, b in LABELS:
+        s = s.replace(a, b)
+    return s
+
 
 class Table:
     def __init__(self, tid, caption, header, note=''):
@@ -110,7 +120,7 @@ class Table:
     def add(self, *cells):
         if len(cells) != len(self.header):
             raise ValueError(f'{self.id}: {len(cells)} hüceyrə, başlıqda {len(self.header)}')
-        self.rows.append([str(c) for c in cells])
+        self.rows.append([relabel(str(c)) for c in cells])
 
     def tier(self):
         kinds = set(self.sources.values())

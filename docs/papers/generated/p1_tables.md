@@ -93,7 +93,7 @@
 | 15 % spelled letter runs | E7 | 47 | 0.793 | 0.889 | 0.619 | 0.782 | 0.857 | 0.854 |
 | 30 % spelled letter runs | E7 | 44 | 0.815 | 0.892 | 0.633 | 0.802 | 0.867 | 0.854 |
 | `seq_splice` again, this PC (baseline) | E27 | 53 | 0.788 | 0.899 | 0.650 | 0.804 | 0.865 | 0.864 |
-| + the new person's isolated clips | E27 | 45 | 0.827 | 0.895 | 0.641 | 0.789 | 0.855 | 0.858 |
+| + the outside signer's isolated clips | E27 | 45 | 0.827 | 0.895 | 0.641 | 0.789 | 0.855 | 0.858 |
 | + weight averaging (EMA) | E27 | 59 | 0.811 | 0.901 | 0.653 | 0.801 | 0.860 | 0.862 |
 | + spliced in corpus word order | E27 | 55 | 0.819 | 0.900 | 0.642 | 0.800 | 0.871 | 0.869 |
 | + CTC on 254 JestDili.az sentences | E27 | 60 | 0.838 | 0.900 | 0.653 | 0.799 | 0.853 | 0.859 |
@@ -118,7 +118,7 @@
 
 *Source (raw): results:cont_final/summary.csv, results:cont_v12/summary.csv, results:cont_v15/summary.csv.*
 
-**Table: The new person (JestDili.az, 500 sentences) against AzSLD's 39 signers: per signer the median over their sentence recordings (E38)**
+**Table: The outside signer (JestDili.az, 500 sentences) against AzSLD's 39 signers: per signer the median over their sentence recordings (E38)**
 
 | Measure | AzSLD signers min / median / max | AzSLD test people | JestDili.az | AzSLD signers below |
 |---|---|---|---|---|
@@ -135,7 +135,7 @@
 
 *Source (raw): data:eval/e38/stats.csv.*
 
-**Table: Scored the same way, the new person is level with AzSLD's own test people on new sentences (E38: sign F1 against the Azerbaijani text by word stem, order ignored; JestDili.az at 30 fps)**
+**Table: Scored the same way, the outside signer is level with AzSLD's own test people on new sentences (E38: sign F1 against the Azerbaijani text by word stem, order ignored; JestDili.az at 30 fps)**
 
 | Sentence model | AzSLD test people, seen sentences | AzSLD test people, unseen sentences | JestDili.az held out (246) |
 |---|---|---|---|
@@ -144,7 +144,7 @@
 
 *Source (log): log:ml/EXPERIMENTS.md E38.*
 
-**Table: The new person (JestDili.az: a person and camera outside AzSLD) before and after E38, and the unseen-sentence target R1**
+**Table: The outside signer (JestDili.az: a person and camera outside AzSLD; sentence models from E27 on train on 254 of their sentences) before and after E38, and the unseen-sentence target R1**
 
 | Measure | Before E38 (as measured) | Before E38, at 30 fps | After E38 |
 |---|---|---|---|
@@ -155,7 +155,7 @@
 
 *Source (log): log:ml/EXPERIMENTS.md E38.*
 
-**Table: The word model on the new person: JestDili.az dictionary clips of AzSLD words (old) and of the 101 classes added from Slovo (new), at the browser's 30 fps; AzSLD test = 5 unseen signers (the installed models trained on them, so no AzSLD score)**
+**Table: The word model on the outside signer: JestDili.az dictionary clips of AzSLD words (old) and of the 101 classes added from Slovo (new), at the browser's 30 fps; AzSLD test = 5 unseen signers (the installed models trained on them, so no AzSLD score)**
 
 | Word model | Log | AzSLD W macro-F1 | AzSLD S macro-F1 | Old words top-1 / top-5 | Old, activity span top-1 | Old, app's window top-1 | New words top-1 / top-5 |
 |---|---|---|---|---|---|---|---|
@@ -169,7 +169,7 @@
 
 *Source (raw): data:eval/e38/w_final_entry.json, data:eval/e38/w_installed.json, data:eval/e38/w_r4_v10.json, data:eval/e38/w_w1.json, data:eval/e39/w_w1_p1.json, data:eval/e39/w_w2_p2.json, data:eval/e39/w_w3_p2lr.json, data:runs/e38_w1_entry/train/summary.csv, data:runs/e39_w1_p1/train/summary.csv, data:runs/e39_w2_p2/train/summary.csv, data:runs/e39_w3_p2lr/train/summary.csv, data:runs/w_r4_v10/train/summary.csv.*
 
-**Table: Russian Sign Language (Slovo, 194 people) for AzSL words: initialization against clips as training data, on the new person by whether the word is in the RSL-AzSL map (E27, map v2)**
+**Table: Russian Sign Language (Slovo, 194 people) for AzSL words: initialization against clips as training data, on the outside signer by whether the word is in the RSL-AzSL map (E27, map v2)**
 
 | Word model | Mapped words (112 clips) | Other words (228) | All (340) |
 |---|---|---|---|
@@ -192,7 +192,7 @@
 
 *Source (log): log:ml/EXPERIMENTS.md E39.*
 
-**Table: Sentence models from the pretrained encoders with one decoding held fixed (E39; v5 protocol; JestDili.az = 246 held-out sentences of the new person, F1 / sign-to-text WER)**
+**Table: Sentence models from the pretrained encoders with one decoding held fixed (E39; v5 protocol; JestDili.az = 246 held-out sentences of the outside signer, F1 / sign-to-text WER)**
 
 | Start | Test F1 | Test unseen | Unseen, learnable | Letters | Side view | JestDili.az held out |
 |---|---|---|---|---|---|---|
@@ -202,7 +202,7 @@
 
 *Source (raw + log): data:runs/e39_fixdec/cont/summary.csv, log:ml/EXPERIMENTS.md E39.*
 
-**Table: Choosing the decoding for fast signing (E46): mean over seven v5 sentence models; every rule chooses on AzSLD val only; JestDili.az = the new person's 246 held-out sentences**
+**Table: Choosing the decoding for fast signing (E46): mean over seven v5 sentence models; every rule chooses on AzSLD val only; JestDili.az = the outside signer's 246 held-out sentences**
 
 | Rule | JestDili.az F1, mean (worst model) | AzSLD test F1 | Test unseen | Unseen, learnable | Letters | Test signed 1.5 × faster |
 |---|---|---|---|---|---|---|

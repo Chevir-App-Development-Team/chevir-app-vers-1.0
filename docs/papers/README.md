@@ -4,7 +4,7 @@ Three drafts written from `ml/EXPERIMENTS.md` (E1 to E46), in Markdown:
 
 | Draft | Subject | Log sections |
 |---|---|---|
-| [paper1_recognition.md](paper1_recognition.md) | Landmark recognition of AzSL on unseen signers, unseen sentences and a new person; what did not help; letters; questions from the face | E0–E8, E15, E26–E33, E38–E40, E44, E46 |
+| [paper1_recognition.md](paper1_recognition.md) | Landmark recognition of AzSL on unseen signers, unseen sentences and a signer outside the dataset; what did not help; letters; questions from the face | E0–E8, E15, E26–E33, E38–E40, E44, E46 |
 | [paper2_language.md](paper2_language.md) | The language layer for a low-resource sign language: morphology in both directions, native rules against dataset grammar, the word-form model, evaluation design, directional verbs and imperatives | E9, E16–E25, E30–E33, E36, E43, E45 |
 | [paper3_avatar.md](paper3_avatar.md) | The avatar lexicon from dataset landmarks, retargeting checks, and the V3 back-translation score with the swap test | E10–E14, E19, E24, E28, E34, E37, E41–E43 |
 

@@ -5143,3 +5143,69 @@ Scripts and outputs outside git: `D:/chevir/scripts/e46m1a` (check_grid.py, q_ev
       --set "DECODE_SPEEDS = (1, 1.25, 1.5, 1.75, 2)" --set "DECODE_GRID['min_len'] = (2, 3, 4, 6, 8, 10)" \
       --set "RUNS = {'s2_speed_m1a': dict(ckpt='s2_speed')}"
     # the protocol: the same without the two DECODE_ settings (--out D:/chevir/runs/e46m1a_m0, run s2_speed_m0)
+
+## E47 — Site numbers and `/icma/` counters: honest results for chevirapp.com, `public/stats.json` (no training)
+
+The website shows outdated model claims, and `/icma/`'s three counters (`src/data/community-stats.js`) are empty. Round
+3, session 19: the numbers the site may show, replacement texts for the website person, and a file that feeds the
+counters. The site's pages are the website person's: nothing of theirs was edited.
+
+**Numbers** (`docs/SITE_NUMBERS.md`, Azerbaijani with an English copy; replacement texts in AZ, EN and RU). Percentages
+are cut, never rounded up (0.669 → 66 %), error rates rounded up (54.8 → 55 %). Each number has one plain sentence,
+its source and what it does not mean.
+
+| Shown as | Measure | Source |
+|---|---|---|
+| **66 %** (the headline) | sign F1 0.669 (precision 0.735, recall 0.613) on AzSLD's 5 test people, sentences none of them trained on (165 recordings): E38's S2, today's sentence recipe on train signers, v5 protocol; known words 0.822 | E38 (`D:/chevir/runs/e38_s2_speed`, metrics.json `test_unseen_sentences`) |
+| 90 % | sign F1 0.902 on the same people, all 1,484 test recordings (89 % of their sentences learned from others) | E38 |
+| 45 % / 64 % | word model top-1 / top-5 on 340 JestDili.az dictionary clips of AzSLD words (the installed `final_all_words_entry`; JestDili.az is not in its training) | E38 |
+| 84 % | word top-1 on AzSLD's 1,290 Words_200 test clips, the recipe on train signers | E38 |
+| 73 % (with a caveat) / 65 % | JestDili.az's 246 held-out sentences: F1 0.736 for today's recipe without them; 0.652 for E27's `seq_splice_local`, which never saw the person | E38 |
+| 55 % / 61 % | sign → text WER on those 246 sentences, the same two models | E38 |
+| 802 words | both models' words after same-sign merges (701 AzSLD, 101 Slovo) | manifests, E28, E29 |
+| 3,552 signs | avatar index (786 AzSLD, 2,766 JestDili.az; 362 second signs never chosen by text) | E24, E42 |
+| ~30 fps, ~1 s | live `/danis/`: camera, MediaPipe ~31 ms, a word final 1–1.3 s after its sign ends | E35, E40 |
+
+Two findings while checking sources:
+- **The roadmap's "new person and camera" sentence number (F1 0.736) is not a fully new person.** Its model is
+  today's recipe with the 246 test sentences held out, but CTC-trained on the same person's other 254 sentences (E38:
+  `final_all_ctc_slovo_e38`, "CTC on the 254 other JestDili.az sentences"). A model that never saw the person,
+  `seq_splice_local` (E27, no JestDili.az), scores 0.652 at 30 fps. The site's headline is therefore AzSLD's unseen
+  people on unseen sentences (0.669), where neither the people nor the sentences were trained on; the 0.736 is listed
+  only with that explanation. The same applies to the face channel's 0.712 on JestDili.az (E40 fitted it on the other
+  254). `docs/ROADMAP.md` (§1, §4 V4, §5 and the note under it) and README called 0.736 "a new person (and camera)";
+  both now say the person's other 254 sentences are in training and give the never-seen model's 0.652 / 60.6 %.
+- **Old claims on the site, besides "84,85 %", "30 000" and "62 %"**: the source of 84.85 % is not in this log. The
+  pipeline's `gradcam` video and the two result videos (`predict`, `recognise`) date from 2026-09-16, before the
+  landmark models (E1, October); Grad-CAM is an image-CNN method, so they show an earlier video model. The app has no
+  speech output (no speech synthesis anywhere in `src/`), but four texts say "voice". "Outputs are checked by native
+  signers" (`difference.item.2`): no native review has happened. `/merheleler/` shows `POST /v1/translate` under "Now":
+  no such API exists. The "Hazırkı nəticələr" block is on `/haqqimizda/` now (the home page no longer renders it).
+
+**`public/stats.json`** (`tools/build_site_stats.mjs`), the schema of `.claude/ROUND3.md`:
+`{"updated", "vocabulary": {"words": 802, "goal": 1000}, "avatar_signs": {"signs": 3552, "goal": 4000}, "community":
+{"qeyd": {"value": 0, "target": 246}, "rey": {"value": 0, "target": 550}, "test": {"value": 0, "target": 150}},
+"people": 0}`. Words: labels of the word and the sentence model, minus blank and unknown, spelled and merged by
+`sign_merge.json`; the site counts the words both know (802 = 802 = 802 today). Targets: `qeyd` = 3 people × the 82
+single-sign prompts of `public/qeyd/prompts.json` (38 missing signs, 32 letters, 12 spelled names; roadmap D4's
+minimum of 3, enough to train on two and check on the third); `test` = set C's 150 sentence prompts (a second test set
+of set C's size from real corrections); `rey` = the plan's 550, the review package's question count in E36 (the
+package has 563 since E43; kept at 550, `REY_TARGET` changes it). Counter values come from session 22's intake report
+(`--intake`, `{"qeyd", "rey", "test", "people"}`); without one the file's values are kept, and if no number changed the
+date is kept too, so a rerun makes no diff. Decision for `/icma/`: a counter stays hidden until its value is 1 (nothing
+is sent yet, so 0 is a placeholder, not a measurement).
+
+**CI check** `tools/verify_site_stats.mjs` (picked up by the `verify_*` loop in `.github/workflows/verify.yml`): exact
+keys and types, a real past date, the `community` shape of `src/data/community-stats.js` (only a warning if that file
+cannot be imported in Node, so a change of theirs is not blocked), the file equal to a rebuild from the manifests, the
+avatar index's count equal to its sign files (3,552), and the builder itself (an intake report sets the values and the
+date; a rerun without one keeps both; a negative, fractional or missing count is refused). Changing a number or adding
+a key by hand makes it fail.
+
+**The `/icma/` snippet** (`docs/SITE_NUMBERS.md` C3: fetch `/stats.json` once, fill `communityStats`, insert the stat
+block before each card's button, keep it hidden on any failure or while 0). Tested in the dev server with the snippet
+added to `src/icma/main.js` temporarily (restored byte for byte, not committed): values 12 / 0 / 3 showed "12 / 246"
+and "3 / 150" and hid the 0; with no file (Vite answers with HTML, `res.json()` throws) all three stayed hidden; no
+console errors.
+
+All 16 `verify_*` scripts, `ci_gates`, `ci_gates --tagger D:/chevir/e33/r2` and `npm run build` pass.

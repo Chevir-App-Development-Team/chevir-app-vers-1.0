@@ -11,15 +11,15 @@ On 2026-11-28 (the plan's starting point, 2026-11-09, in brackets):
 
 | Part | Today | Measured | Main weakness |
 |---|---|---|---|
-| Sign → glosses, sentences (browser) | landmark model `final_all_ctc500_slovo_e38`: 804 labels (802 words), all AzSLD signers, JestDili.az's sentences (at the browser's 30 fps) and Slovo signs spliced in, a wider speed range (E27, E29, E38); decoding with a sign language model, 2–3 alternatives (E32); questions from the face (E40) | AzSLD test, the same recipe on train signers: F1 0.902 (5 unseen people); new sentences F1 0.67 all signs, 0.82 words it knows (0.62 / 0.78). JestDili.az's 246 held-out sentences (the same recipe without them; a new person and camera, at 30 fps): F1 0.736 | **new sentences** (R1) and **new people**: 0.74 against 0.90; the person signs faster than every AzSLD signer (E38); the 101 Slovo signs recognized 1 of 19 times in a new person's sentences |
+| Sign → glosses, sentences (browser) | landmark model `final_all_ctc500_slovo_e38`: 804 labels (802 words), all AzSLD signers, JestDili.az's sentences (at the browser's 30 fps) and Slovo signs spliced in, a wider speed range (E27, E29, E38); decoding with a sign language model, 2–3 alternatives (E32); questions from the face (E40) | AzSLD test, the same recipe on train signers: F1 0.902 (5 unseen people); new sentences F1 0.67 all signs, 0.82 words it knows (0.62 / 0.78). JestDili.az's 246 held-out sentences (a new camera, at 30 fps): F1 0.736 for the same recipe without them, which still trains on the person's other 254 sentences; E27's model that never saw the person 0.652 | **new sentences** (R1) and **new people**: AzSLD's unseen people 0.67 on unseen sentences against 0.90 on sentences learned from others; the JestDili.az person signs faster than every AzSLD signer (E38); the 101 Slovo signs recognized 1 of 19 times in that person's sentences |
 | Sign → glosses, words (browser) | `final_all_words_entry`: 858 classes, 802 words + unknown, with Slovo clips and 101 Slovo signs (E27, E28), trained with the hands rising before a sign and dropping after it (E38) | JestDili.az: words AzSLD has top-1 0.453 / top-5 0.641, the new words 0.660 / 0.845 | a new person: top-1 under 0.5; the rest of the gap is in the signs themselves, more people signing them would close it (E38) |
 | Fingerspelling | `final_hand_all`: 32 letters, all AzSLD signers (E30); names spelled inside a sentence come out as one word (R6, E30); in live signing and sentence mode the letter model rereads each letter, so all 32 can appear (E44) | JestDili.az's alphabet photos: 19 of 24 static letters; AzSLD test sentences with spelled words: WER 50.0 → 38.5 %; letters in sentences F1 0.790 → 0.795 with the reread (E44) | moving letters (g, ç, ö, ü, z, y) have few real examples: they need recordings (a list in `/qeyd/`, E44) |
-| Glosses → text | gloss2text: roots, form rules, counts, native markers (E16–E27), spelled names (E30), a learned word-form model under the rules (E33); "?" and -mı for yes/no questions from the face (E40) | WER test 39.3 %, recognized new sentence 42.5 % (49.3 / 51.8 %); JestDili.az held out 54.8 % at 30 fps (E38; 66.7 % in E26) | a new person's recognition errors |
+| Glosses → text | gloss2text: roots, form rules, counts, native markers (E16–E27), spelled names (E30), a learned word-form model under the rules (E33); "?" and -mı for yes/no questions from the face (E40) | WER test 39.3 %, recognized new sentence 42.5 % (49.3 / 51.8 %); JestDili.az held out 54.8 % at 30 fps (E38, the person's other 254 sentences in training; 60.6 % for E27's model that never saw the person; 66.7 % in E26) | a new person's recognition errors |
 | Text → glosses | morphology, derivation, numbers in spoken parts, native rules (E9–E25, E36), bare and negative imperatives (E45); directional verbs as a prototype behind a switch, off (E43) | words as signs 96.4 % test, 97.8 % dev, 92.4 % on set C's draft text; same-gloss F1 0.890 AzSLD style, 0.853 native | no native user has judged it yet; numbers without a sign of their own |
 | Avatar | VRM with face rig, 3,552 signs (786 AzSLD, 2,766 JestDili.az; E24, E42), grammar on the face (E25), fitted timing and movement between signs (E34), hand orientation (E37) | V3 back-translation sign F1 0.624 (E37; the signers' own clips through the same path: 0.699); 0.595 with E38's sentence model as the reader (E43) | the hand pose of about 20 signs in playback (E41); no native rating yet; Slovo signs held until a native user reviews them (E42) |
 | Live signing | `/danis/`: captions while signing, a word grey then white, a conversation list (E28, E35), questions from the face (E40), all 32 letters (E44) | ~30 fps on this laptop: MediaPipe ~31 ms per frame (the limit), model 8–14 ms per window; the face model runs on every 3rd frame (E40) | not tried on a real phone; the face model's live cost not measured on a quiet machine |
 | Data | AzSLD: 492 sentences, ~8,600 frontal recordings + side, 49k sign annotations; JestDili.az: 2,766 words, 500 sentences (permission); Slovo: landmarks of 20,400 clips; HPLT: 148k pseudo-gloss pairs in two styles | | no natural recordings of our own (D4) |
-| Evaluation | AzSLD splits (signer-independent); JestDili.az as a new person (E26–E33, E38); V3 (E34); 15 `verify_*` scripts and the gates in CI; a review package for native users (E36, directional verbs added in E43) | | **no review by native users yet; set C not recorded** |
+| Evaluation | AzSLD splits (signer-independent); JestDili.az, a person and camera outside AzSLD (E26–E33, E38; its other 254 sentences train the sentence models since E27); V3 (E34); 15 `verify_*` scripts and the gates in CI; a review package for native users (E36, directional verbs added in E43) | | **no review by native users yet; set C not recorded** |
 
 What changed the picture (E20, E21):
 - **AzSLD is partly "Azerbaijani in signs"**: its sentences were given as written text and signed word by word.
@@ -29,7 +29,7 @@ What changed the picture (E20, E21):
   countries). RSL data and dictionaries are the largest source of new signs and pretraining we can use.
 - **The recognizer generalizes poorly to new sentences** (0.62 vs 0.935), and real users only sign new sentences.
 - **There is no written grammar of AzSL** and very few experts: our rules and test sets are part of the product.
-- **Part of the new person's gap was our measuring** (E38): JestDili.az's sentences are 50 fps and were read as 30.
+- **Part of JestDili.az's gap was our measuring** (E38): JestDili.az's sentences are 50 fps and were read as 30.
   Measured right, the person is inside AzSLD's range of signers in body and camera; what differs is speed (faster
   than every AzSLD signer) and framing.
 
@@ -126,7 +126,7 @@ Text → sign:
 ### W7 Research and documentation
 
 - **Paper 1**: signer-independent landmark recognition on AzSLD (E1–E8, E15), with the unseen-sentence result and
-  the new person (E26–E33, E38–E40, E44, E46).
+  a person outside AzSLD (JestDili.az, E26–E33, E38–E40, E44, E46).
 - **Paper 2**: a language layer for a low-resource sign language: morphology, native rules vs dataset grammar
   (E16–E22), evaluation with native users (sets C, D), directional verbs and imperatives (E43, E45).
 - **Paper 3**: the avatar: a lexicon from dataset landmarks, retargeting checks, the V3 back-translation score
@@ -168,7 +168,7 @@ the recording page and set C's draft are ready (E25).
 | 1 | R3 questions from the face | ✓ on: F1 0.828 with question signs on AzSLD test (target 0.80), 0.712 on JestDili.az (E31: 0.769 / 0.52), with a threshold that adapts to the person (E40); negation from the face stays off |
 | 1 | N2 form tagger | ✓ turned on: test WER 39.3 %, recognized new sentence 42.5 % (E33) |
 | 1 | V3 back-translation | ✓ `tools/backtranslate.mjs`, sign F1 0.624 (E34, E37), 0.595 with E38's sentence model as the reader (E43); does it track V2? waits on the review |
-| 1 | V4 new cameras | ◐ JestDili.az as a new person and camera (E26–E33), its frame rate measured right and both models retrained for it (E38); phone and webcam recordings wait on D4 |
+| 1 | V4 new cameras | ◐ JestDili.az as a new person and camera (E26–E33; since E27 the sentence models train on 254 of the person's sentences and are tested on the other 246, so the person is no longer wholly new, E47), its frame rate measured right and both models retrained for it (E38); phone and webcam recordings wait on D4 |
 | 2 | R2 pretraining | ◐ Slovo initialization gave nothing for words (E27); Slovo clips as training data did (E27); self-supervised pretraining on 4.3 M frames gave nothing for words or sentences, not adopted (E39) |
 | 2 | R1 new sentences | ◐ spliced sentences with Slovo signs (E29), a wider speed range (E38): unseen F1 0.67 / 0.82, target 0.72 / 0.85; speed for AzSLD's own windows level (E46) |
 | 2 | R4 vocabulary | ◐ 701 → 802 words (E28, E29); phase 1 target 1,000 |
@@ -194,12 +194,14 @@ the recording page and set C's draft are ready (E25).
 | Set C: words as signs / native comprehension (V2) | – | 92.4 % on the draft text (E27) / – | 97 % / 3.5 | 98 % / 4.0 |
 | Set D: sign → text adequacy | – | – (package ready, E36, E43) | 3.0 | 4.0 |
 | Question detection from the face | – | F1 0.83 with question signs, AzSLD test (E40, on) | 0.80 | 0.85 |
-| New cameras: F1 drop vs AzSLD test | – | 0.17 on JestDili.az (0.74 against 0.90; new person and new sentences at once, E38) | measured | ≤ 0.10 |
+| New cameras: F1 drop vs AzSLD test | – | 0.17 on JestDili.az (0.74 against 0.90; new camera and new sentences, but the person's other 254 sentences are in that model's training; E27's model that never saw the person: 0.65, E38, E47) | measured | ≤ 0.10 |
 
 Measured outside the targets: sign → text WER on JestDili.az's held-out sentences 66.7 % (E26) → 57.5 % (E32, E33) →
-54.8 % (E38; read at the browser's 30 fps, where the model before E38 scores 55.3 %); the word model on JestDili.az's
-clips of AzSLD words top-1 0.426 → 0.453, of the new words 0.553 → 0.660 (E38); the avatar's V3 sign F1 0.539 (E34's
-defaults) → 0.624 (E37), 0.595 once E38's sentence model became the reader (E43; the avatar did not change).
+54.8 % (E38; read at the browser's 30 fps, where the model before E38 scores 55.3 %; from E27 on, these models train on
+the person's other 254 sentences, and E27's model that never saw the person scores 60.6 % at 30 fps); the word model
+on JestDili.az's clips of AzSLD words top-1 0.426 → 0.453, of the new words 0.553 → 0.660 (E38); the avatar's V3 sign
+F1 0.539 (E34's defaults) → 0.624 (E37), 0.595 once E38's sentence model became the reader (E43; the avatar did not
+change).
 
 ## 6. Decisions needed
 

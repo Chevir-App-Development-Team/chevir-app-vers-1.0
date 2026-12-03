@@ -85,7 +85,7 @@ def fig_decoding():
                    edgecolor='white', linewidth=1)
         ax.annotate(f'{b:.3f}', (b, i), xytext=(6, -3), textcoords='offset points', fontsize=7, color=INK2)
     ax.set_yticks(range(len(items)), [label.get(m, m) for m, _ in items])
-    ax.set_xlabel('sign F1 on the new person (JestDili.az, 246 held-out sentences)')
+    ax.set_xlabel('sign F1 on the outside signer (JestDili.az, 246 held-out sentences)')
     ax.set_xlim(0.4, 0.78)
     ax.grid(axis='y', visible=False)
     ax.legend(loc='upper center', bbox_to_anchor=(0.45, -0.2), ncol=2, fontsize=8)
