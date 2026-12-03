@@ -209,10 +209,13 @@ chrF [Popović 2015].
 
 Development used leave-one-out over 443 sentences; the 49 held-out sentences were scored with a model counted on the
 443. "Recognized, new sentence" runs the sentence model's detections for all 1,484 test recordings through gloss2text
-with that sentence removed from the counts and from the list of known AzSLD sentences.
+with that sentence removed from the counts and from the list of known AzSLD sentences. "JestDili.az" is the
+dictionary's signer, a person outside AzSLD (paper 1, the outside signer): their 246 held-out sentences run through the
+held-out twin of the installed sentence model, which trains on the person's other 254 sentences, so the sentences are
+new to it but the person is not.
 
 <!-- table:p2_s2t_progress -->
-**Table: Sign to text, word error rate (%) against AzSLD's Azerbaijani text: annotated glosses (dev 443 sentences leave-one-out, test 49 held out), the sentence model's recognized glosses with the sentence left out ("new sentence", 1,484 test recordings), and the new person's JestDili.az sentences**
+**Table: Sign to text, word error rate (%) against AzSLD's Azerbaijani text: annotated glosses (dev 443 sentences leave-one-out, test 49 held out), the sentence model's recognized glosses with the sentence left out ("new sentence", 1,484 test recordings), and the outside signer's JestDili.az sentences**
 
 | Step | Log | Dev | Test | Recognized, new sentence | JestDili.az |
 |---|---|---|---|---|---|
@@ -220,7 +223,7 @@ with that sentence removed from the counts and from the list of known AzSLD sent
 | gloss2text: counted word forms + agreement rules | E16 | 49.7 | 50.2 | 53.0 |  |
 | + morphology hygiene, label spelling table | E17 | 48.6 | 49.3 | 51.8 |  |
 | + native grammar read back (verb + YOX / OLMAQ / OLACAQ …) | E23 | 48.5 | 49.3 | 51.8 |  |
-| rules from the new person's errors (drop threshold, have-sentences, cases) | E26 | 46.5 | 47.2 | 50.1 | 65.3 |
+| rules from the outside signer's errors (drop threshold, have-sentences, cases) | E26 | 46.5 | 47.2 | 50.1 | 65.3 |
 | + grammar rules each checked on all four sets | E27 | 42.0 | 44.1 | 46.5 | 62.3 |
 | + fingerspelled names inside sentences (R6) | E30 | 41.9 | 42.8 | 46.3 |  |
 | + the learned word-form model under the rules (installed) | E33 | 37.9 | 39.3 | 42.5 | 57.5 |
@@ -235,7 +238,7 @@ with that sentence removed from the counts and from the list of known AzSLD sent
 *Figure 1: Sign-to-text word error rate on AzSLD by step (`p2_s2t_progress`).*
 
 Each rule after E26 was kept only if it did not hurt any of the four sets (development, test, recognized new
-sentences and the new person's sentences): have-sentences (pronoun + noun + VAR / YOX → possessive), the case of a second
+sentences and the outside signer's sentences): have-sentences (pronoun + noun + VAR / YOX → possessive), the case of a second
 pronoun from the verb, stem vowel elision (oğul → oğlum), past tense after DÜNƏN or a year, the copula on a nominal
 predicate, place cases from the verb, polite requests (MƏN + KÖMƏK + BİLMƏK → *Mənə kömək edə bilərsinizmi?*), and
 others. On development sentences the error classes were: the right root in the wrong form 28 %, another word 13 %,
@@ -285,7 +288,7 @@ model's probabilities are mixed with the counts (λ 0.6) and the rules run after
 | recognized glosses, new sentence, 1,484 test recordings | 46.3 % (62.8) | 42.5 % (65.5) | −3.8 [−4.5, −3.2]*; 315 better, 88 worse |
 | recognized, nearest AzSLD sentence else gloss2text (new / known) | 48.1 / 4.7 % | 44.2 / 4.9 % |  |
 | R6: spelled sentences dev 23 / test 4 / recognized 96 | 41.0 / 38.5 / 47.5 % | 33.8 / 38.5 / 44.0 % | spelled words right 21/23, 4/5 (same) |
-| JestDili.az held-out 246 (new person), installed decoding (E32) | 57.5 % | 57.5 % | 0.0 [−1.8, +1.8]; 25 better, 24 worse |
+| JestDili.az held-out 246 (outside signer), installed decoding (E32) | 57.5 % | 57.5 % | 0.0 [−1.8, +1.8]; 25 better, 24 worse |
 | JestDili.az held-out, greedy decoding | 60.3 % | 60.2 % | −0.1 [−2.0, +1.7] |
 
 *Source (log): log:ml/EXPERIMENTS.md E33.*
@@ -294,7 +297,7 @@ model's probabilities are mixed with the counts (λ 0.6) and the rules run after
 The gain is in the form choice itself: of 1,734 development signs with a target the counts pick the right features for
 64.6 %, the model alone 74.2 % (pronouns 59.9 → 76.6 %). The model's size and training recipe hardly mattered; the data
 (the root fix) and the interplay with the rules did, and every rule still helps or is neutral with the model on. The
-new person gains nothing: their errors are mostly recognition.
+outside signer gains nothing: their errors are mostly recognition.
 
 **A sign language model in the decoder** (E32, roadmap N3). A bigram Kneser-Ney model over the pseudo-gloss corpus in the
 recognizer's labels (61,196 sequences, 780 tokens, 347 KB) rescores each segment's candidate signs left to right, which
@@ -302,7 +305,7 @@ is what the live page fixes while a person signs; a beam gives 2 to 3 alternativ
 correction. AzSLD's own sentences are not in the LM, so its evaluation stays clean.
 
 <!-- table:p2_sign_lm -->
-**Table: A sign language model from the pseudo-gloss corpus in the decoder (E32): the new person's 246 held-out JestDili.az sentences (held-out twin of the installed recipe)**
+**Table: A sign language model from the pseudo-gloss corpus in the decoder (E32): the outside signer's 246 held-out JestDili.az sentences (held-out twin of the installed recipe)**
 
 | Decoding | Precision | Recall (known words) | F1 | Sign to text WER |
 |---|---|---|---|---|
@@ -324,7 +327,7 @@ correction. AzSLD's own sentences are not in the LM, so its evaluation stays cle
 *Source (log): log:ml/EXPERIMENTS.md E32.*
 <!-- /table:p2_lm_text -->
 
-On the new person the LM recovers 2.8 points of WER; on AzSLD, whose recognizer already knows these signers'
+On the outside signer the LM recovers 2.8 points of WER; on AzSLD, whose recognizer already knows these signers'
 sentences, 0.1 to 0.2. With perfect recognition the same AzSLD recordings give 41.3 %: the rest of the error is word
 forms, which is what the form model then addressed. A word-level rerank of the alternatives did not help, because
 gloss2text makes every alternative fluent.

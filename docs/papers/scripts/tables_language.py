@@ -132,7 +132,7 @@ def t_s2t_progress():
     """İşarə → mətn: söz xəta nisbəti (WER) addım-addım."""
     with Table('p2_s2t_progress', 'Sign to text, word error rate (%) against AzSLD\'s Azerbaijani text: annotated '
                'glosses (dev 443 sentences leave-one-out, test 49 held out), the sentence model\'s recognized glosses '
-               'with the sentence left out ("new sentence", 1,484 test recordings), and the new person\'s JestDili.az '
+               'with the sentence left out ("new sentence", 1,484 test recordings), and the outside signer\'s JestDili.az '
                'sentences', ['Step', 'Log', 'Dev', 'Test', 'Recognized, new sentence', 'JestDili.az']) as t:
         h16 = 'WER (lower is better) | gloss string'
         t.add('the label string itself (no language layer)', 'E16',
@@ -154,7 +154,7 @@ def t_s2t_progress():
               log_cell('E23', h23, r'^native grammar', 'test').split(' / ')[0],
               log_cell('E23', h23, r'^native grammar', 'recognized new sentence').split(' / ')[0], '')
         h26 = '| dev | test | recognized new | JestDili.az'
-        t.add('rules from the new person\'s errors (drop threshold, have-sentences, cases)', 'E26',
+        t.add('rules from the outside signer\'s errors (drop threshold, have-sentences, cases)', 'E26',
               *[log_cell('E26', h26, r'^stem vowel elision', c) for c in ('dev', 'test', 'recognized new', 'JestDili.az')])
         t.add('+ grammar rules each checked on all four sets', 'E27',
               *[log_cell('E27', h26, r'^xəbər / cavab', c) for c in ('dev', 'test', 'recognized new', 'JestDili.az')])
@@ -203,7 +203,7 @@ def t_corpus():
 
 
 def t_sign_lm():
-    with Table('p2_sign_lm', 'A sign language model from the pseudo-gloss corpus in the decoder (E32): the new person\'s '
+    with Table('p2_sign_lm', 'A sign language model from the pseudo-gloss corpus in the decoder (E32): the outside signer\'s '
                '246 held-out JestDili.az sentences (held-out twin of the installed recipe)',
                ['Decoding', 'Precision', 'Recall (known words)', 'F1', 'Sign to text WER']) as t:
         for r in log_rows('E32', 'precision | recall (known words) | F1 | sign → text WER',

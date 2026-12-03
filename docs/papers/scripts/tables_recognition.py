@@ -173,7 +173,7 @@ _RECIPES = [  # (dəyişiklik, E, fayl, run)
     ('15 % spelled letter runs', 'E7', R + 'cont_v14/summary.csv', 'splice_spell15'),
     ('30 % spelled letter runs', 'E7', R + 'cont_v14/summary.csv', 'splice_spell30'),
     ('`seq_splice` again, this PC (baseline)', 'E27', D + 'runs/v5_base/cont/summary.csv', 'seq_splice_local'),
-    ('+ the new person\'s isolated clips', 'E27', D + 'runs/v5_jd/cont/summary.csv', 'seq_splice_jd'),
+    ('+ the outside signer\'s isolated clips', 'E27', D + 'runs/v5_jd/cont/summary.csv', 'seq_splice_jd'),
     ('+ weight averaging (EMA)', 'E27', D + 'runs/v5_ema/cont/summary.csv', 'seq_splice_ema'),
     ('+ spliced in corpus word order', 'E27', D + 'runs/v5_corpus/cont/summary.csv', 'seq_splice_corpus'),
     ('+ CTC on 254 JestDili.az sentences', 'E27', D + 'runs/v5_ctc/cont/summary.csv', 'seq_splice_ctc'),
@@ -244,7 +244,7 @@ _DIAG = [  # (göstərici, sütun, vurma)
 
 def t_person_diag():
     ref = D + 'eval/e38/stats.csv'
-    with Table('p1_person_diag', 'The new person (JestDili.az, 500 sentences) against AzSLD\'s 39 signers: per signer '
+    with Table('p1_person_diag', 'The outside signer (JestDili.az, 500 sentences) against AzSLD\'s 39 signers: per signer '
                'the median over their sentence recordings (E38)',
                ['Measure', 'AzSLD signers min / median / max', 'AzSLD test people', 'JestDili.az',
                 'AzSLD signers below']) as t:
@@ -270,7 +270,7 @@ def t_person_diag():
 
 
 def t_person_scoring():
-    with Table('p1_person_scoring', 'Scored the same way, the new person is level with AzSLD\'s own test people on new '
+    with Table('p1_person_scoring', 'Scored the same way, the outside signer is level with AzSLD\'s own test people on new '
                'sentences (E38: sign F1 against the Azerbaijani text by word stem, order ignored; JestDili.az at 30 fps)',
                ['Sentence model', 'AzSLD test people, seen sentences', 'AzSLD test people, unseen sentences',
                 'JestDili.az held out (246)']) as t:
@@ -281,8 +281,9 @@ def t_person_scoring():
 
 
 def t_person_progress():
-    with Table('p1_person_progress', 'The new person (JestDili.az: a person and camera outside AzSLD) before and '
-               'after E38, and the unseen-sentence target R1',
+    with Table('p1_person_progress', 'The outside signer (JestDili.az: a person and camera outside AzSLD; sentence '
+               'models from E27 on train on 254 of their sentences) before and after E38, and the unseen-sentence '
+               'target R1',
                ['Measure', 'Before E38 (as measured)', 'Before E38, at 30 fps', 'After E38']) as t:
         for r in log_rows('E38', 'JestDili.az (new person and camera) | before E38',
                           ['JestDili.az (new person and camera)', 'before E38 (as measured)', 'at the browser',
@@ -311,7 +312,7 @@ _WP = [  # (ad, e, JestDili faylı, AzSLD summary, run)
 
 
 def t_words_person():
-    with Table('p1_words_person', 'The word model on the new person: JestDili.az dictionary clips of AzSLD words '
+    with Table('p1_words_person', 'The word model on the outside signer: JestDili.az dictionary clips of AzSLD words '
                '(old) and of the 101 classes added from Slovo (new), at the browser\'s 30 fps; AzSLD test = 5 unseen '
                'signers (the installed models trained on them, so no AzSLD score)',
                ['Word model', 'Log', 'AzSLD W macro-F1', 'AzSLD S macro-F1', 'Old words top-1 / top-5',
@@ -339,7 +340,7 @@ def t_words_person():
 
 def t_slovo():
     with Table('p1_slovo', 'Russian Sign Language (Slovo, 194 people) for AzSL words: initialization against clips '
-               'as training data, on the new person by whether the word is in the RSL-AzSL map (E27, map v2)',
+               'as training data, on the outside signer by whether the word is in the RSL-AzSL map (E27, map v2)',
                ['Word model', 'Mapped words (112 clips)', 'Other words (228)', 'All (340)']) as t:
         for r in log_rows('E27', 'JestDili.az top-1 / top-5 | mapped (112 clips)',
                           ['JestDili.az top-1 / top-5', 'mapped (112 clips)', 'other (228)', 'all (340)']):
@@ -358,7 +359,7 @@ def t_ssl_probe():
 def t_ssl_fixed():
     ref = D + 'runs/e39_fixdec/cont/summary.csv'
     with Table('p1_ssl_fixed', 'Sentence models from the pretrained encoders with one decoding held fixed (E39; '
-               'v5 protocol; JestDili.az = 246 held-out sentences of the new person, F1 / sign-to-text WER)',
+               'v5 protocol; JestDili.az = 246 held-out sentences of the outside signer, F1 / sign-to-text WER)',
                ['Start', 'Test F1', 'Test unseen', 'Unseen, learnable', 'Letters', 'Side view',
                 'JestDili.az held out']) as t:
         for run, name, lr in [('s2_speed_fix', 'random (E38 S2)', r'^E38 S2'), ('s1_p1_fix', 'masked frames (P1)', r'^from P1'),
@@ -383,7 +384,7 @@ _METHODS = [('M0_protocol', 'M0: the protocol (val unseen learnable, min_len 4-1
 def t_decoding():
     ref = D + 'eval/e46/summary.json'
     with Table('p1_decoding', 'Choosing the decoding for fast signing (E46): mean over seven v5 sentence models; '
-               'every rule chooses on AzSLD val only; JestDili.az = the new person\'s 246 held-out sentences',
+               'every rule chooses on AzSLD val only; JestDili.az = the outside signer\'s 246 held-out sentences',
                ['Rule', 'JestDili.az F1, mean (worst model)', 'AzSLD test F1', 'Test unseen', 'Unseen, learnable',
                 'Letters', 'Test signed 1.5 × faster']) as t:
         by = defaultdict(list)
