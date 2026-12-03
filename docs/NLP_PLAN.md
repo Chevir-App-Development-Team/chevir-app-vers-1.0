@@ -4,7 +4,7 @@ The whole system's plan (data, recognition, avatar, product) is [ROADMAP.md](ROA
 (items N1–N10 there map to S1–S7 and T1–T4 here; the "Roadmap" columns below give the pairs).
 
 The language layer between Azerbaijani text and AzSL signs, in both directions. Numbers are from
-`ml/EXPERIMENTS.md` (E16–E46; AzSLD, fixed splits; JestDili.az as a new person). Every step below has a measurable exit
+`ml/EXPERIMENTS.md` (E16–E46; AzSLD, fixed splits; JestDili.az as a person outside AzSLD). Every step below has a measurable exit
 criterion. The interview with a native AzSL user was held (E21; questions and material in
 [SIGNER_INTERVIEW.md](SIGNER_INTERVIEW.md)) and its decisions are in both directions (E22, E23). What is still open waits
 on two things: the native review package (E36) and set C's recordings (§3).
@@ -62,7 +62,7 @@ camera ─► landmarks ─► recognizer ─► sign decoder ─► gloss2text 
 |---|---|---|
 | A. AzSLD pairs | 492 (text, signs): dev 443 (leave-one-out), test 49 held-out sentences; both directions | in place (`eval_text_gloss.mjs`, `eval_gloss_text.mjs`) |
 | B. Recognized signs | sentence model on 1,484 test recordings; "new sentence" removes it from the model and the list | in place (`eval_gloss_text.mjs --detections`, `eval_nbest_text.mjs` for alternatives) |
-| J. A new person | JestDili.az: 500 natively signed sentences (text only, no glosses); 246 held out by the installed recipe's twin | in place (`score_jestdili.mjs`, `compare_jestdili.mjs`, E26–E33) |
+| J. A person outside AzSLD | JestDili.az: 500 natively signed sentences (text only, no glosses); 246 held out by the installed recipe's twin, which trains on the other 254 (E27's model, which never saw the person: F1 0.652, WER 60.6 %) | in place (`score_jestdili.mjs`, `compare_jestdili.mjs`, E26–E33) |
 | C. Fresh text | ~150 sentences from the product's domains (social services, health, bank, daily life), signed by 2–3 native users, glossed by the AzSLD conventions | drafted (`ml/setc/`, E25); words as signs 92.4 % on its text; **not recorded** |
 | D. People | native users: t2s "what did the avatar say?" + 1–5; s2t meaning and language 1–5; 50 items per release | review page `/rey/` (E25) and the offline package (E36) ready; **not held** |
 
@@ -135,6 +135,6 @@ Also in sign → text: names spelled inside a sentence become one word, capitali
 
 - AzSLD is small and domain-specific (government services): counts overfit. S2, S3 and set C address it.
 - Pseudo-glosses may differ from real signing: weight AzSLD up, select on dev, check on set C.
-- Recognition errors dominate on new signers and cameras (JestDili.az: 54.8 % against 42.5 % on AzSLD): S5 and the UX
+- Recognition errors dominate on unseen sentences and on JestDili.az (54.8 % against 42.5 % on AzSLD): S5 and the UX
   loop (S6) limit the damage; new recordings (D4) are the fix.
 - Morphology edge cases (irregular verbs, loanwords): inflect.js tests grow with every error class found.

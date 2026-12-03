@@ -19,7 +19,7 @@ On 2026-11-28 (the plan's starting point, 2026-11-09, in brackets):
 | Avatar | VRM with face rig, 3,552 signs (786 AzSLD, 2,766 JestDili.az; E24, E42), grammar on the face (E25), fitted timing and movement between signs (E34), hand orientation (E37) | V3 back-translation sign F1 0.624 (E37; the signers' own clips through the same path: 0.699); 0.595 with E38's sentence model as the reader (E43) | the hand pose of about 20 signs in playback (E41); no native rating yet; Slovo signs held until a native user reviews them (E42) |
 | Live signing | `/danis/`: captions while signing, a word grey then white, a conversation list (E28, E35), questions from the face (E40), all 32 letters (E44) | ~30 fps on this laptop: MediaPipe ~31 ms per frame (the limit), model 8–14 ms per window; the face model runs on every 3rd frame (E40) | not tried on a real phone; the face model's live cost not measured on a quiet machine |
 | Data | AzSLD: 492 sentences, ~8,600 frontal recordings + side, 49k sign annotations; JestDili.az: 2,766 words, 500 sentences (permission); Slovo: landmarks of 20,400 clips; HPLT: 148k pseudo-gloss pairs in two styles | | no natural recordings of our own (D4) |
-| Evaluation | AzSLD splits (signer-independent); JestDili.az as a new person (E26–E33, E38); V3 (E34); 15 `verify_*` scripts and the gates in CI; a review package for native users (E36, directional verbs added in E43) | | **no review by native users yet; set C not recorded** |
+| Evaluation | AzSLD splits (signer-independent); JestDili.az, a person and camera outside AzSLD (E26–E33, E38; its other 254 sentences train the sentence models since E27); V3 (E34); 15 `verify_*` scripts and the gates in CI; a review package for native users (E36, directional verbs added in E43) | | **no review by native users yet; set C not recorded** |
 
 What changed the picture (E20, E21):
 - **AzSLD is partly "Azerbaijani in signs"**: its sentences were given as written text and signed word by word.
@@ -29,7 +29,7 @@ What changed the picture (E20, E21):
   countries). RSL data and dictionaries are the largest source of new signs and pretraining we can use.
 - **The recognizer generalizes poorly to new sentences** (0.62 vs 0.935), and real users only sign new sentences.
 - **There is no written grammar of AzSL** and very few experts: our rules and test sets are part of the product.
-- **Part of the new person's gap was our measuring** (E38): JestDili.az's sentences are 50 fps and were read as 30.
+- **Part of JestDili.az's gap was our measuring** (E38): JestDili.az's sentences are 50 fps and were read as 30.
   Measured right, the person is inside AzSLD's range of signers in body and camera; what differs is speed (faster
   than every AzSLD signer) and framing.
 
@@ -126,7 +126,7 @@ Text → sign:
 ### W7 Research and documentation
 
 - **Paper 1**: signer-independent landmark recognition on AzSLD (E1–E8, E15), with the unseen-sentence result and
-  the new person (E26–E33, E38–E40, E44, E46).
+  a person outside AzSLD (JestDili.az, E26–E33, E38–E40, E44, E46).
 - **Paper 2**: a language layer for a low-resource sign language: morphology, native rules vs dataset grammar
   (E16–E22), evaluation with native users (sets C, D), directional verbs and imperatives (E43, E45).
 - **Paper 3**: the avatar: a lexicon from dataset landmarks, retargeting checks, the V3 back-translation score
