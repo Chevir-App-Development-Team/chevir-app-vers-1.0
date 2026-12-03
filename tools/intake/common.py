@@ -112,7 +112,7 @@ def load_prompts(path: Path = PROMPTS):
 
 
 def prompt_weight(prompt) -> int:
-    """COMMUNITY.md §4: işarə, hərf, hərf-hərf ad 1; set C cümləsi sözlərinin sayı."""
+    """İşarə, hərf, hərf-hərf ad 1; set C cümləsi sözlərinin sayı (yalnız hesabatın setc hissəsi üçün)."""
     return 1 if prompt['kind'] in SINGLE_KINDS else len(prompt['text'].split())
 
 

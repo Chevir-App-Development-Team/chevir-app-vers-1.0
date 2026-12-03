@@ -5214,8 +5214,9 @@ All 16 `verify_*` scripts, `ci_gates`, `ci_gates --tagger D:/chevir/e33/r2` and 
 
 Round 3, session 22a: the half of the intake that needs no Google Cloud. Session 21 (the friend's branch
 `round3/upload-service`, not merged) uploads each `/qeyd/` recording as one ZIP to a private bucket, with a Firestore
-record; 22b will pull them. Built from `docs/UPLOAD.md` §4 and `docs/COMMUNITY.md` §2.1, §4 as they are on the
-friend's branches (read with `git show`), `src/qeyd/main.js` (`chevir-qeyd-1`) and `tools/build_site_stats.mjs`.
+record; 22b will pull them. Built from `docs/UPLOAD.md` §4 and `docs/COMMUNITY.md` §2.1 as they are on the
+friend's branches (read with `git show`), `src/qeyd/main.js` (`chevir-qeyd-1`), and for the counters main's
+`docs/SITE_NUMBERS.md` and `tools/build_site_stats.mjs`.
 
 **Code** (`tools/intake/`, Python, run as `D:/chevir/venv/Scripts/python -I tools/intake/<script>`):
 - `intake.py` runs everything: `D:/chevir/contrib/` → `D:/chevir/intake/<date>/gate.json` and `gate.csv` (one row per
@@ -5257,13 +5258,17 @@ friend's branches (read with `git show`), `src/qeyd/main.js` (`chevir-qeyd-1`) a
   every run, so a deleted or later rejected recording drops out; only a folder carrying the script's marker is
   replaced.
 - `counts.py` → `report.json`: `{"qeyd", "rey", "test", "people"}` and breakdowns, the shape
-  `node tools/build_site_stats.mjs --intake` reads (targets unchanged). Rules of COMMUNITY.md §4: `qeyd` once per
-  contributor key and prompt, a sign, letter or spelled name 1, a set C sentence its word count; `rey` a `/rey/` row
-  whose direction's two ratings are 1–5, plus review-package rows with a firm answer (yes, no, other, both; unsure is
-  not counted), once per person, release and item; `test` a corrected sentence whose final text differs from the
-  first one shown, once (by sentence id once session 20 adds one; until then an edit whose shown text is the previous
-  edit's choice on the same page continues that sentence), empty texts and repeats dropped; `people` distinct
-  contributor keys (codes where there is no key) with an accepted contribution.
+  `node tools/build_site_stats.mjs --intake` reads (targets unchanged: 246, 550, 150). The definitions are main's
+  `docs/SITE_NUMBERS.md` (the user's decision of 2026-12-03, "keep main's numbers", over COMMUNITY.md §4, which counted
+  set C sentences by their words): `qeyd` accepted single-sign recordings (sign, letter, spelled name) once per
+  contributor key and prompt; set C sentence recordings are in no counter and are reported apart (`setc`: recordings
+  once per key and prompt, dev and test halves, sentences, words, people); `rey` one person's answer to one question:
+  a `/rey/` row whose direction's two ratings are 1–5, or a review-package row with a firm answer (yes, no, other,
+  both; unsure is not counted), once per person, release and item; `test` a corrected sentence whose final text
+  differs from the first one shown, once (by sentence id once session 20 adds one; until then an edit whose shown text
+  is the previous edit's choice on the same page continues that sentence), empty texts and repeats dropped; `people`
+  distinct contributor keys with an accepted contribution (a set C recording included; codes only where a file has no
+  key). /icma/ shows a counter from 1 and hides it at 0 (SITE_NUMBERS.md C3); nothing in the intake changes that.
 - `synth.py` and `check.py`: synthetic ZIPs in the exact format (sinusoid hands, codes SYN-*, fixed keys; written to a
   temp folder, never committed), 36 cases: good sign, letter, spelled name, set C dev and test recordings, a second
   take, another person with the same prompt, a person who picked someone else's code; low body, low hands, 10 fps with
@@ -5272,7 +5277,7 @@ friend's branches (read with `git show`), `src/qeyd/main.js` (`chevir-qeyd-1`) a
   prompts, a NaN literal, a short array, a wrong kind, two clips in one upload, a hand-over (STORE, with video), a
   hand-over of an uploaded recording under old consent, a look that rejects and one that confirms; ZIPs with `../`,
   absolute and backslash names, a script, duplicate names, a 40 MiB bomb and a non-ZIP; review CSVs and corrections.
-  All 69 checks pass, among them `LandmarkStore` + `features.preprocess` on the 9 converted recordings (656 features,
+  All 68 checks pass, among them `LandmarkStore` + `features.preprocess` on the 9 converted recordings (656 features,
   finite), no codes or keys in report.json and the manifests, the same report on a rerun, a foreign folder left alone,
   no write inside the repo, nothing written from the unsafe names, `--consent qeyd-2,1` accepting the old version,
   and `build_site_stats.mjs --intake` setting the values with the targets unchanged.
@@ -5284,10 +5289,9 @@ Findings:
   writes `hand: c.hand` ("right" / "left") and then the landmark field `hand` over it, so the hand the person chose
   never reaches the file. The intake stores no hand column. A fix needs a renamed key (for example `dominant`) in
   `/qeyd/`, through session 21 or the website person.
-- **The counter definitions disagree.** COMMUNITY.md §4 (followed here) counts set C sentences in `qeyd` by their words
-  (one full pass 685); SITE_NUMBERS.md and the builder's target of 246 count single signs only. `report.json` gives
-  both (`qeyd_parts`), and `--qeyd signs` switches the top-level number. Also `people`: SITE_NUMBERS.md says codes, the
-  intake counts keys (two people with one code are two). The team decides both.
+- **`people` counts contributor keys, not codes.** SITE_NUMBERS.md says "distinct contributor codes", but two people
+  may pick the same code (UPLOAD.md: codes are not unique, the key keeps them apart), so the intake counts keys. One
+  person who sends from two browsers has two keys and counts twice; codes would undercount instead.
 - Today's `/qeyd/` writes consent version `1` (a number), so hand-overs from it fail `consent` by default;
   `--consent qeyd-2,1` would accept them if the team decides they may be used.
 - UPLOAD.md's pull folder is `data/contrib/`, ROUND3's `D:/chevir/contrib/`: the intake reads `CHEVIR_DATA` (default

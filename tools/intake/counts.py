@@ -1,15 +1,19 @@
 """
-/icma/ sayğacları (COMMUNITY.md §4) qəbulun nəticələrindən; report.json-a yalnız saylar düşür (kod, açar, mətn yox).
+/icma/ sayğacları (docs/SITE_NUMBERS.md-nin tərifləri, istifadəçinin qərarı 2026-12-03) qəbulun nəticələrindən;
+report.json-a yalnız saylar düşür (kod, açar, mətn yox).
 
-  qeyd    keyfiyyətdən keçən yazılar, bir iştirakçı açarı + tapşırıq bir dəfə (eyni adamın təkrar yazıları artırmır,
-          başqa adamın eyni tapşırığı yenə sayılır). İşarə, hərf, hərf-hərf ad 1; set C cümləsi sözlərinin sayı
-          (150 cümlə = 603 söz, bütöv keçid 685). --qeyd signs: yalnız tək işarələr (docs/SITE_NUMBERS.md-nin tərifi,
-          hədəf 246 bununla hesablanıb); hər iki say report.json-un qeyd_parts-ındadır.
-  rey     rəy cavabları: /rey/ sətri "done" olanda (istiqamətinin iki qiyməti 1–5), bir açar (CSV-də kod) + buraxılış +
-          bənd bir dəfə; rəy paketinin (E36) sətirləri qəti cavab verilibsə (yes, no, other, both), eyni qayda ilə.
+  qeyd    keyfiyyətdən keçən TƏK işarə yazıları (işarə, hərf, hərf-hərf ad), bir iştirakçı açarı + tapşırıq bir dəfə
+          (eyni adamın təkrar yazıları artırmır, başqa adamın eyni tapşırığı yenə sayılır). Hədəf 246 = 82 × 3.
+  setc    set C cümlələrinin yazıları heç bir sayğaca düşmür: report.json-da ayrıca (açar + tapşırıq bir dəfə; dev və
+          test yarısı, cümlələr, sözlər).
+  rey     rəy cavabları, bir adamın bir suala cavabı 1: /rey/ sətri tam cavab olanda (istiqamətinin iki qiyməti 1–5),
+          bir açar (CSV-də kod) + buraxılış + bənd bir dəfə; rəy paketinin (E36) sətirləri qəti cavab verilibsə
+          (yes, no, other, both), eyni qayda ilə.
   test    düzəldilmiş cümlələr (/tercume/, /danis/; sessiya 20): son mətn ilk göstərilən mətndən fərqlidirsə bir cümlə
           bir dəfə; boş mətnlər və təkrarlar düşür.
-  people  ən azı bir qəbul olunmuş töhfəsi olan fərqli iştirakçılar (açar; açarsız fayllarda kod).
+  people  ən azı bir qəbul olunmuş töhfəsi olan fərqli iştirakçı AÇARLARI (kod yox: iki adam eyni kodu seçə bilər;
+          açarsız fayllarda kod). SITE_NUMBERS.md "kodlar" deyir; fərq E48-dədir.
+Sayğac 0-dırsa /icma/ onu göstərmir, 1-dən görünür (SITE_NUMBERS.md C3-ün snippet-i); hədəflər build_site_stats.mjs-dədir.
 
 Rəy CSV-ləri və düzəliş JSON-ları da etibarsız girişdir: yalnız csv / JSON oxunur, ölçü həddi var.
 """
@@ -28,15 +32,19 @@ ANSWERS = {'yes', 'no', 'other', 'both'}          # apply_native_review.py-nin "
 
 
 def count_qeyd(results, prompts):
-    """→ {signs, sentence_words, community, prompts, people (açarlar)}."""
+    """→ qeyd (tək işarələr: {qeyd, prompts}), set C ({recordings, dev, test, sentences, words}), people (açarlar)."""
     seen = {}
     for r in results:
         if r['status'] == 'passed' and r['prompt'] in prompts:
             seen.setdefault((r['signer'], r['prompt']), prompts[r['prompt']])
-    signs = sum(1 for p in seen.values() if p['kind'] in SINGLE_KINDS)
-    words = sum(prompt_weight(p) for p in seen.values() if p['kind'] not in SINGLE_KINDS)
-    return {'signs': signs, 'sentence_words': words, 'community': signs + words,
-            'prompts': len({p for _, p in seen}), 'people': {s for s, _ in seen}}
+    single = {k: p for k, p in seen.items() if p['kind'] in SINGLE_KINDS}
+    setc = {k: p for k, p in seen.items() if p['kind'] not in SINGLE_KINDS}
+    return {'qeyd': len(single), 'prompts': len({p for _, p in single}),
+            'setc': {'recordings': len(setc), 'dev': sum(p.get('split') != 'test' for p in setc.values()),
+                     'test': sum(p.get('split') == 'test' for p in setc.values()),
+                     'sentences': len({p for _, p in setc}), 'words': sum(prompt_weight(p) for p in setc.values()),
+                     'people': len({s for s, _ in setc})},
+            'people': {s for s, _ in seen}}
 
 
 def _rating(v):
@@ -134,8 +142,8 @@ def count_test(files, log=print):
     return {'test': len(done), 'people': people}
 
 
-def build_report(results, prompts, review_files, corr_files, qeyd_rule='community', stores=None, date=None, log=print):
-    """report.json: build_site_stats.mjs --intake-in oxuduğu {qeyd, rey, test, people} və sayların izahı."""
+def build_report(results, prompts, review_files, corr_files, stores=None, date=None, log=print):
+    """report.json: build_site_stats.mjs --intake-in oxuduğu {qeyd, rey, test, people}, set C ayrıca, sayların izahı."""
     q = count_qeyd(results, prompts)
     rv = count_rey(review_files, log)
     ts = count_test(corr_files, log)
@@ -148,14 +156,14 @@ def build_report(results, prompts, review_files, corr_files, qeyd_rule='communit
     for r in passed:
         by_kind[r['kind']] = by_kind.get(r['kind'], 0) + 1
     return {
-        'qeyd': q['community'] if qeyd_rule == 'community' else q['signs'],
+        'qeyd': q['qeyd'],
         'rey': rv['rey'],
         'test': ts['test'],
         'people': len(q['people'] | rv['people'] | ts['people']),
         'updated': date,
-        'qeyd_rule': qeyd_rule,
-        'qeyd_parts': {'signs': q['signs'], 'sentence_words': q['sentence_words'], 'prompts': q['prompts'],
-                       'people': len(q['people'])},
+        'rules': 'docs/SITE_NUMBERS.md (user, 2026-12-03); people = contributor keys, not codes',
+        'qeyd_parts': {'prompts': q['prompts'], 'people': len(q['people'])},
+        'setc': q['setc'],
         'rey_parts': {'page': rv['page'], 'package': rv['package'], 'people': len(rv['people'])},
         'test_parts': {'people_with_code': len(ts['people'])},
         'clips': {'total': len(results), 'passed': len(passed),

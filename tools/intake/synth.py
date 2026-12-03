@@ -295,15 +295,17 @@ def build(out: Path):
         {'t': '2026-12-02T10:00:09Z', 'sentence_id': 's-1', 'code': 'SYN-T', 'page': 'danis', 'via': 'edit',
          'shown': s('Bu gün gəl'), 'chosen': s('Bu gün gəlin')}]), encoding='utf-8')
 
-    # gözlənən sayğaclar: keçən (adam, tapşırıq) cütləri
+    # gözlənən sayğaclar: keçən (adam, tapşırıq) cütləri; qeyd yalnız tək işarələr, set C ayrıca (SITE_NUMBERS.md)
     passed = {('A', 'n01'), ('A', 'l01'), ('A', 'c001'), ('A', 'c002'), ('C', 'c004'), ('B', 'n01'),
               ('B', 'n07'), ('H', 'n01'), ('H', 's02')}
-    signs = sum(PROMPTS[p]['kind'] != 'sentence' for _, p in passed)
-    words = sum(prompt_weight(PROMPTS[p]) for _, p in passed if PROMPTS[p]['kind'] == 'sentence')
+    sent = [p for _, p in passed if PROMPTS[p]['kind'] == 'sentence']
     expected = {
         'clips': b.expected,
-        'counts': {'qeyd': signs + words, 'qeyd_signs': signs, 'rey': 5, 'test': 3,
+        'counts': {'qeyd': len(passed) - len(sent), 'rey': 5, 'test': 3,
                    'people': 4 + 3 + 1},    # yazanlar A B C H; rəy SYN-R SYN-N və açarlı SYN-Q; düzəliş SYN-T
+        'setc': {'recordings': len(sent), 'dev': sum(PROMPTS[p].get('split') != 'test' for p in sent),
+                 'test': sum(PROMPTS[p].get('split') == 'test' for p in sent), 'sentences': len(set(sent)),
+                 'words': sum(prompt_weight(PROMPTS[p]) for p in sent), 'people': 2},
         'stores': {'contrib_words': 6, 'contrib_sentences': 1, 'contrib_test': 2},
         'looked_ok': 1,
         'test_in_train': {signer_id(key_of(A), 'SYN-A'): 1, signer_id(key_of(C), 'SYN-A'): 0},

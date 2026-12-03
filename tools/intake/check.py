@@ -137,13 +137,10 @@ def main():
         rep = json.loads((out / 'report.json').read_text(encoding='utf-8'))
         for k in ('qeyd', 'rey', 'test', 'people'):
             ok(rep[k] == exp['counts'][k], f'{k} {rep[k]} (gözlənən {exp["counts"][k]})')
-        ok(rep['qeyd_parts']['signs'] == exp['counts']['qeyd_signs'], f"tək işarələr {rep['qeyd_parts']['signs']}")
+        ok(rep['setc'] == exp['setc'], f"set C heç bir sayğacda deyil, ayrıca: {rep['setc']}")
         ok(rep['clips']['looked_ok'] == exp['looked_ok'], 'looks.csv: baxışda təsdiq sayılır, rədd keçməyə çevrilir')
         text = (out / 'report.json').read_text(encoding='utf-8')
         ok(not any(s in text for s in exp['secrets']), 'report.json-da kod və açar yoxdur')
-        p2 = intake('--contrib', tmp / 'contrib', '--out', tmp / 'out2', '--no-convert', '--qeyd', 'signs')
-        rep2 = json.loads((tmp / 'out2' / 'report.json').read_text(encoding='utf-8')) if not p2.returncode else {}
-        ok(rep2.get('qeyd') == exp['counts']['qeyd_signs'], '--qeyd signs: yalnız tək işarələr')
         p6 = intake('--contrib', tmp / 'contrib', '--out', tmp / 'out6', '--no-convert', '--consent', 'qeyd-2,1')
         g6 = json.loads((tmp / 'out6' / 'gate.json').read_text(encoding='utf-8'))['clips'] if not p6.returncode else []
         old = {r['prompt']: (r['status'], r['reason']) for r in g6 if r['consent_version'] == 1}
