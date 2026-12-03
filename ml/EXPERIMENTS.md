@@ -5209,3 +5209,94 @@ and "3 / 150" and hid the 0; with no file (Vite answers with HTML, `res.json()` 
 console errors.
 
 All 16 `verify_*` scripts, `ci_gates`, `ci_gates --tagger D:/chevir/e33/r2` and `npm run build` pass.
+
+## E48 — Intake, part 1 (session 22a): quality gate, landmarks for training, counters (no training)
+
+Round 3, session 22a: the half of the intake that needs no Google Cloud. Session 21 (the friend's branch
+`round3/upload-service`, not merged) uploads each `/qeyd/` recording as one ZIP to a private bucket, with a Firestore
+record; 22b will pull them. Built from `docs/UPLOAD.md` §4 and `docs/COMMUNITY.md` §2.1, §4 as they are on the
+friend's branches (read with `git show`), `src/qeyd/main.js` (`chevir-qeyd-1`) and `tools/build_site_stats.mjs`.
+
+**Code** (`tools/intake/`, Python, run as `D:/chevir/venv/Scripts/python -I tools/intake/<script>`):
+- `intake.py` runs everything: `D:/chevir/contrib/` → `D:/chevir/intake/<date>/gate.json` and `gate.csv` (one row per
+  recording: status, reason, measures; codes inside, local only), `report.json` (counts only) and the landmark stores.
+  It refuses an output path inside the repo.
+- Input layout (`common.py`): `contrib/clips/<day>/<code>/<upload_id>.zip` with a sidecar `<upload_id>.record.json`
+  (the Firestore upload record, written by 22b's pull: the contributor key is not inside the ZIP) and the video if it
+  was sent; `contrib/handed/` for ZIPs handed over from `/qeyd/`'s download button (no record, so the signer id comes
+  from the code); `contrib/reviews/*.csv`, `contrib/corrections/*.json`; `contrib/looks.csv` for the team's look
+  (uid, ok / reject, reason).
+- `safezip.py`: every upload is untrusted. Nothing is extracted to disk or run. Only `consent.json` and
+  `clips/<prompt>_t<take>.json|webm|mp4` are allowed; any other name, `..`, absolute or backslash paths, duplicate
+  names, encryption or another compression method fails the whole ZIP (`zip`). JSON entries are capped at 32 MiB, by
+  the header and again while inflating; at most 2,000 entries. JSON is strict (UTF-8, no NaN / Infinity, no duplicate
+  keys) and every number is type-checked (no bools or strings), finite and |x| ≤ 100.
+- `gate.py`, reason codes (the first one found is the reason; 22b writes it to Firestore): `sha256` (ZIP against the
+  record); `zip`; `format` (not chevir-qeyd-1, array lengths, times not increasing, record and clip disagree, an upload
+  id that `server/src/ids.js` would not derive from the record, a kind other than the prompt's); `prompt` (unknown, or
+  retired in `public/qeyd/prompts.json`); `consent` (no consent.json, a version that is not current: `qeyd-2` by
+  default, `--consent` changes it; another code; the record's version differs); `quality` (body < 0.8 or hands < 0.3,
+  recomputed from the points as the page does; < 15 fps without a video; longer than the page's limit for the kind
+  + 1 s: sign 15 s, letter 8 s, spelled name 20 s, sentence 40 s, never above the server's 45 s; < 10 frames or
+  < 0.3 s); `duplicate`; `review` (rejected in looks.csv). Duplicates: the same bytes; the same points under another
+  code or prompt (a hash of the arrays); or the same prompt's points within a mean absolute difference of 0.002 with
+  the shorter slid inside the longer (a copy re-rounded or re-exported). The first copy that passes stays (recording
+  time, then uploads before hand-overs, then server arrival), so a hand-over under old consent cannot block a valid
+  upload of the same recording. Below 15 fps with a video the recording passes as `needs_video` (its points are to be
+  re-extracted from the video; not converted now). Failed recordings are only marked; deleted records are skipped.
+- `convert.py`: passed recordings → `ml/azsl/store.PartWriter` parts and manifests, as `tools/extract_jestdili.py`
+  writes them, so `LandmarkStore` and the notebooks read them like AzSLD. `contrib_words`: signs, letters, spelled
+  names (manifest `name`, `category`, `kind`, `letter`; split `train`). `contrib_sentences`: set C's dev half (`text`;
+  split `dev`). `contrib_test`: set C's test half, test material only, never training (`in_train` = this person also
+  has training recordings, for a signer-independent reading). The browser's fields are a subset of the store's (pose
+  9 × 3, face 102 × 2, no hand_score); the store's arrays are filled at POSE_IDX and x, y, the rest NaN, so
+  `features.reduce()` gets the same input as from the browser. Frames move onto a 30 fps grid by the device's own
+  timestamps (linear, NaN beside NaN, as `continuous.refill`): `fps` 30, `src_fps` the device's. New source, new
+  signers: `user` = `c-` + a hash of the contributor key (`h-` + a hash of the code for hand-overs); neither the key nor
+  the code is in the store, and none of these people is in any test split. The stores are rebuilt from scratch on
+  every run, so a deleted or later rejected recording drops out; only a folder carrying the script's marker is
+  replaced.
+- `counts.py` → `report.json`: `{"qeyd", "rey", "test", "people"}` and breakdowns, the shape
+  `node tools/build_site_stats.mjs --intake` reads (targets unchanged). Rules of COMMUNITY.md §4: `qeyd` once per
+  contributor key and prompt, a sign, letter or spelled name 1, a set C sentence its word count; `rey` a `/rey/` row
+  whose direction's two ratings are 1–5, plus review-package rows with a firm answer (yes, no, other, both; unsure is
+  not counted), once per person, release and item; `test` a corrected sentence whose final text differs from the
+  first one shown, once (by sentence id once session 20 adds one; until then an edit whose shown text is the previous
+  edit's choice on the same page continues that sentence), empty texts and repeats dropped; `people` distinct
+  contributor keys (codes where there is no key) with an accepted contribution.
+- `synth.py` and `check.py`: synthetic ZIPs in the exact format (sinusoid hands, codes SYN-*, fixed keys; written to a
+  temp folder, never committed), 36 cases: good sign, letter, spelled name, set C dev and test recordings, a second
+  take, another person with the same prompt, a person who picked someone else's code; low body, low hands, 10 fps with
+  and without video, too long, old consent, another consent code, a wrong SHA-256, a deleted record, an exact copy
+  under another key, a copy re-rounded to 4 decimals, the same points under another prompt, unknown and retired
+  prompts, a NaN literal, a short array, a wrong kind, two clips in one upload, a hand-over (STORE, with video), a
+  hand-over of an uploaded recording under old consent, a look that rejects and one that confirms; ZIPs with `../`,
+  absolute and backslash names, a script, duplicate names, a 40 MiB bomb and a non-ZIP; review CSVs and corrections.
+  All 69 checks pass, among them `LandmarkStore` + `features.preprocess` on the 9 converted recordings (656 features,
+  finite), no codes or keys in report.json and the manifests, the same report on a rerun, a foreign folder left alone,
+  no write inside the repo, nothing written from the unsafe names, `--consent qeyd-2,1` accepting the old version,
+  and `build_site_stats.mjs --intake` setting the values with the targets unchanged.
+- `pull_contributions.py`: a stub for 22b with UPLOAD.md §4.3's interface (`pull`, `mark --gate`, `reviews`,
+  `purge`); no cloud library, no key.
+
+Findings:
+- **`chevir-qeyd-1` loses the person's hand.** `clipJson` (`src/qeyd/main.js`, the same on `round3/upload-service`)
+  writes `hand: c.hand` ("right" / "left") and then the landmark field `hand` over it, so the hand the person chose
+  never reaches the file. The intake stores no hand column. A fix needs a renamed key (for example `dominant`) in
+  `/qeyd/`, through session 21 or the website person.
+- **The counter definitions disagree.** COMMUNITY.md §4 (followed here) counts set C sentences in `qeyd` by their words
+  (one full pass 685); SITE_NUMBERS.md and the builder's target of 246 count single signs only. `report.json` gives
+  both (`qeyd_parts`), and `--qeyd signs` switches the top-level number. Also `people`: SITE_NUMBERS.md says codes, the
+  intake counts keys (two people with one code are two). The team decides both.
+- Today's `/qeyd/` writes consent version `1` (a number), so hand-overs from it fail `consent` by default;
+  `--consent qeyd-2,1` would accept them if the team decides they may be used.
+- UPLOAD.md's pull folder is `data/contrib/`, ROUND3's `D:/chevir/contrib/`: the intake reads `CHEVIR_DATA` (default
+  `D:/chevir`). ROUND3 mentions a service key, while UPLOAD.md §8.4 has the intake use the team lead's own Google login
+  and no key file; the stub follows UPLOAD.md.
+
+Not done (22b, after session 21 is merged and deployed): the pull and the Firestore statuses, reviews from Firestore,
+deletions (remove local copies, rerun), corrections into the NLP test material (checked by hand first), re-extraction
+from video below 15 fps, and the threshold for turning missing signs into recognizer classes (the user's). No real
+contribution exists yet; nothing was written to `D:/chevir`.
+
+All verify_* scripts, `ci_gates` and `npm run build` pass.
